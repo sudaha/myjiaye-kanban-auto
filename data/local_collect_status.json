@@ -1,14 +1,1 @@
-{
-  "date": "2026-11-30",
-  "slot": "09:30",
-  "items": {
-    "rail_mall": "skipped_no_ukey",
-    "rail_public": "ok",
-    "poly": "ok",
-    "win_news": "none_new",
-    "zycg_mkt": "ok",
-    "zycgmain": "ok"
-  },
-  "finished_at": "10:06:39",
-  "deployed": true
-}
+{"date":"2026-11-30","slot":"14:00","items":{"rail_mall":"skipped_no_ukey","rail_public":"ok","poly":"ok","win_news":"none_new","zycg_mkt":"ok","zycgmain":"ok"},"finished_at":"14:02:19","deployed":false}
