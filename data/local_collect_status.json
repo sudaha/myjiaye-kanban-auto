@@ -1,14 +1,14 @@
 {
-  "date": "2026-11-27",
-  "slot": "15:00",
+  "date": "2026-11-30",
+  "slot": "09:30",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
     "poly": "ok",
     "win_news": "none_new",
     "zycg_mkt": "ok",
-    "zycgmain": "none_new"
+    "zycgmain": "ok"
   },
-  "finished_at": "14:33:52",
-  "deployed": false
+  "finished_at": "10:06:39",
+  "deployed": true
 }
