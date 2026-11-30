@@ -1,8 +1,26 @@
 {
  "source": "zycg.gov.cn main site",
- "updated_at": "2026-11-26 10:25:10",
- "count": 127,
+ "updated_at": "2026-11-30 10:02:11",
+ "count": 138,
  "items": [
+  {
+   "id": "b0ae81d1-ea33-11f1-9615-fa163ee0ead6",
+   "title": "国家气象信息中心面向短临预报的气象大数据云平台解码入库及仿真环境支撑算力存储扩充采购项目招标公告",
+   "date": "2026-11-27",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/9a7e8384-17a3-4f60-b9a5-449ebfd9ee68.html",
+   "source": "zycg-main",
+   "buyer": "国家气象信息中心(中国气象局气象数据中心)"
+  },
+  {
+   "id": "5d6c296e-ea11-11f1-9615-fa163ee0ead6",
+   "title": "贵州省气象数据中心(贵州省气象探测中心、贵州省气象档案馆)2026年面向短临预报的贵州省气象大数据云平台支撑算力及存储扩充采购项目招标公告",
+   "date": "2026-11-27",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/46123337-b3fb-4a98-a9cc-610f500604e8.html",
+   "source": "zycg-main",
+   "buyer": "贵州省气象数据中心(贵州省气象探测中心、贵州省气象档案馆)"
+  },
   {
    "id": "53474279-e8a9-11f1-9615-fa163ee0ead6",
    "title": "国家广播电视总局无线电台管理局大湾区覆盖项目调频电视发射台台站运维系统信息化系统设备采购项目招标公告",
@@ -754,6 +772,15 @@
    "source": "zycg-main"
   },
   {
+   "id": "e5b3ea85-d9ae-11f1-9615-fa163ee0ead6",
+   "title": "中国医学科学院皮肤病医院（中国医学科学院皮肤病研究所）信息化基础设施平台建设采购项目招标公告",
+   "date": "2026-11-06",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/8610b9c5-f65c-4eb1-9d8b-0443f911c45f.html",
+   "source": "zycg-main",
+   "buyer": "中国医学科学院皮肤病医院(中国医学 科学院皮肤病研究所)"
+  },
+  {
    "buyer": "珠江水利委员会珠江水利科学研究院",
    "date": "2026-11-05 15:20:22",
    "id": "5d17ae2d-d8e9-11f1-9615-fa163ee0ead6",
@@ -854,6 +881,15 @@
    "source": "zycg-main"
   },
   {
+   "id": "0e477cf0-d7f8-11f1-9615-fa163ee0ead6",
+   "title": "华中科技大学同济医学院附属协和医院2026年计算存储资源扩容采购项目招标公告",
+   "date": "2026-11-04",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/94dfb40b-4602-487a-b91c-b39450d9d36a.html",
+   "source": "zycg-main",
+   "buyer": "华中科技大学同济医学院附属协和医院"
+  },
+  {
    "buyer": "中国科学技术信息研究所",
    "date": "2026-11-03 15:47:25",
    "id": "cfaa4ed6-d75a-11f1-9615-fa163ee0ead6",
@@ -864,6 +900,15 @@
    "source": "zycg-main"
   },
   {
+   "id": "7dc3758e-d757-11f1-9615-fa163ee0ead6",
+   "title": "中国生物技术发展中心信息化软硬件采购项目招标公告",
+   "date": "2026-11-03",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/29570dc0-d51c-4e56-a785-b599c321121f.html",
+   "source": "zycg-main",
+   "buyer": "中国生物技术发展中心"
+  },
+  {
    "buyer": "北京大学人民医院(北京大学第二临床医学院)",
    "date": "2026-11-02 16:37:47",
    "id": "aee82378-d698-11f1-9615-fa163ee0ead6",
@@ -872,6 +917,15 @@
    "title": "北京大学人民医院服务器存储灾备一体机防火墙采购项目招标公告",
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/2cedfdc3-cc82-4e8e-9b66-f917ab9bddc2.html",
    "source": "zycg-main"
+  },
+  {
+   "id": "7416872c-d694-11f1-9615-fa163ee0ead6",
+   "title": "华中科技大学同济医学院附属协和医院数据中心机房交换机升级采购项目招标公告",
+   "date": "2026-11-02",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/428ef1df-92d7-4e52-8745-6369f33214bb.html",
+   "source": "zycg-main",
+   "buyer": "华中科技大学同济医学院附属协和医院"
   },
   {
    "buyer": "中国矿业大学(北京)",
@@ -892,6 +946,33 @@
    "title": "民航总医院服务器和存储设备扩容采购项目招标公告",
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/f6c6c3b8-875b-4f5c-85eb-243a4c784825.html",
    "source": "zycg-main"
+  },
+  {
+   "id": "83a9521e-d444-11f1-9615-fa163ee0ead6",
+   "title": "中国医学科学院肿瘤医院管理服务器、分布式存储采购项目招标公告",
+   "date": "2026-10-30",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/4958026d-9d0c-44f5-9227-bda2d8c8ff40.html",
+   "source": "zycg-main",
+   "buyer": "中国医学科学院肿瘤医院"
+  },
+  {
+   "id": "74e3e3c9-d43b-11f1-9615-fa163ee0ead6",
+   "title": "中国医学科学院肿瘤医院疑难病诊治能力同质化智慧平台服务器及硬盘采购项目招标公告",
+   "date": "2026-10-30",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/8a7d0f17-ca27-4a86-a66c-05434f8c50bd.html",
+   "source": "zycg-main",
+   "buyer": "中国医学科学院肿瘤医院"
+  },
+  {
+   "id": "9651c54c-d375-11f1-9615-fa163ee0ead6",
+   "title": "国家体育总局体育彩票管理中心加密机及签名验签服务器采购项目招标公告",
+   "date": "2026-10-29",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/b9694dcd-7a8a-46eb-bcc1-9b8c471f10ea.html",
+   "source": "zycg-main",
+   "buyer": "国家体育总局体育彩票管理中心"
   },
   {
    "buyer": "某单位1",
@@ -922,6 +1003,24 @@
    "title": "新华通讯社重庆分社业务用房基础设施更新改造机房基础设施采购项目招标公告",
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/2e3f7c7a-7a88-4320-b4d3-06308916c44b.html",
    "source": "zycg-main"
+  },
+  {
+   "id": "be9a1eda-d2a8-11f1-9615-fa163ee0ead6",
+   "title": "中国医学科学院肿瘤医院医学研究中心高性能服务器(机架式)采购项目招标公告",
+   "date": "2026-10-28",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/a2b01792-4f68-4c6e-9401-d0b5c59309e8.html",
+   "source": "zycg-main",
+   "buyer": "中国医学科学院肿瘤医院"
+  },
+  {
+   "id": "82968f00-d26e-11f1-9615-fa163ee0ead6",
+   "title": "北京大学人民医院国家紧急医学救援基地-信息化安全设备采购项目招标公告",
+   "date": "2026-10-28",
+   "seen_date": "2026-11-30",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/cde952a6-c18f-4c2d-beac-c7949062d6d6.html",
+   "source": "zycg-main",
+   "buyer": "北京大学人民医院(北京大学第二临床医学院)"
   },
   {
    "buyer": "国家统计局天津调查总队",
