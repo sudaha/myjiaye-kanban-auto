@@ -8,12 +8,13 @@
     bid: { name: "招标公告·新源", sub: "央采主站（招标/征求/更正）+ 中国政府采购网（中央/地方）· 已筛 IT 硬件", hint: "点开卡片跳转原公告页查看采购人与预算；关键词/日期筛选可用" },
     docs: { name: "商务单证", sub: "报价单 / 货物签收单 · 整块粘贴信息，一键生成下载", hint: "选择报价单或货物签收单，整块粘贴信息后生成正式文件；支持 PDF / Word / Excel 三种版本（数据不上传）" },
     picker: { name: "选型助手", sub: "基于央采卖场真实成交记录建库 · 需求一键选型 + 成交价参考", hint: "粘贴需求文本或挑一条公告，按品类/CPU/品牌匹配机型库（含真实成交价带）" },
-    records: { name: "参与投标记录", sub: "参与项目档案留存 · 中标率分析 · 竞品型号价格查漏补缺", hint: "点央采/保利卡片上的「参与」自动归档；此处按发布标书时间与品类分类，长期积累不删除" }
+    records: { name: "参与投标记录", sub: "参与项目档案留存 · 中标率分析 · 竞品型号价格查漏补缺", hint: "点央采/保利卡片上的「参与」自动归档；此处按发布标书时间与品类分类，长期积累不删除" },
+    crm: { name: "内部协作", sub: "客户/项目档案 · 销售进程跟进 · 资料附件 · 云端同步（二级密码区）", hint: "内部资料区：进入需二级密码；档案、跟进记录、附件全设备云端同步" }
   };
   function platFromHash() {
     var h = (location.hash || "").replace("#", "");
     // bid（招标公告·新源）2026-11-17 应用户要求暂时下线，#bid 回退到央采
-    return h === "poly" || h === "rail" || h === "picker" || h === "docs" || h === "records" ? h : "zycg";
+    return h === "poly" || h === "rail" || h === "picker" || h === "docs" || h === "records" || h === "crm" ? h : "zycg";
   }
   var plat = platFromHash();
   var state = { page: 1, pageSize: 20, total: 0, filters: {}, items: [], loaded: false, picked: {}, availableDates: {}, dateBreakdown: {}, dateMonth: null, railSource: "", zycgSource: "", abandoned: {} };
@@ -71,7 +72,8 @@
     var isPicker = p === "picker";
     var isDocs = p === "docs";
     var isRecords = p === "records";
-    var noList = isPicker || isDocs || isRecords;
+    var isCrm = p === "crm";
+    var noList = isPicker || isDocs || isRecords || isCrm;
     $("filterbar").classList.toggle("hide", noList);
     if ($("rail-source-status")) $("rail-source-status").classList.toggle("hide", p !== "rail");
     if ($("zycg-source-status")) $("zycg-source-status").classList.toggle("hide", p !== "zycg");
@@ -82,6 +84,7 @@
     $("pickerbox").classList.toggle("hide", !isPicker);
     if ($("docsbox")) $("docsbox").classList.toggle("hide", !isDocs);
     if ($("recordsbox")) $("recordsbox").classList.toggle("hide", !isRecords);
+    if ($("crmbox")) $("crmbox").classList.toggle("hide", !isCrm);
     $("list").classList.toggle("hide", noList);
     $("pager").classList.toggle("hide", noList);
     document.querySelector(".brand h1").textContent = isPicker
@@ -105,6 +108,11 @@
       $("st-active-lab").textContent = "我方中标";
       $("st-latest-lab").textContent = "中标率";
       winsStat.style.display = "none"; // 该视图 st-active 已是「我方中标」，避免双口径混淆
+    } else if (isCrm) {
+      $("st-total-lab").textContent = "档案总数";
+      $("st-active-lab").textContent = "跟进中";
+      $("st-latest-lab").textContent = "已投标";
+      winsStat.style.display = "none";
     } else if (p === "bid") {
       $("st-total-lab").textContent = "IT 公告";
       $("st-active-lab").textContent = "覆盖天数";
@@ -144,6 +152,12 @@
       $("result-count").textContent = "";
       $("upd-time").textContent = "";
       renderRecords();
+      return;
+    }
+    if (isCrm) {
+      $("result-count").textContent = "";
+      $("upd-time").textContent = "";
+      renderCrm();
       return;
     }
     loadStatus(); loadCategories(); loadList();
@@ -2805,6 +2819,311 @@
   $("d-close").addEventListener("click", closeDetail);
   $("overlay").addEventListener("click", function (e) { if (e.target === $("overlay")) closeDetail(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDetail(); });
+
+  // ---------- 内部协作 CRM（二级密码 API 级防护，KV 云端同步） ----------
+  var CRM_STAGES = ["线索", "跟进中", "已投标", "中标", "丢单"];
+  var CRM_SOURCES = ["央采", "国铁", "保利", "其他"];
+  var crmState = { records: [], editing: null };
+
+  function crmToken() {
+    try { return sessionStorage.getItem("jiaye_crm_token"); } catch (e) { return null; }
+  }
+  function crmSetToken(t) {
+    try {
+      if (t) sessionStorage.setItem("jiaye_crm_token", t);
+      else sessionStorage.removeItem("jiaye_crm_token");
+    } catch (e) {}
+  }
+  function crmApi(action, body) {
+    var b = { action: action };
+    if (body) Object.keys(body).forEach(function (k) { b[k] = body[k]; });
+    var headers = { "Content-Type": "application/json" };
+    var t = crmToken();
+    if (t && action !== "auth") headers["x-crm-token"] = t;
+    return fetch("api/crm", { method: "POST", headers: headers, body: JSON.stringify(b) }).then(function (r) {
+      if (r.status === 403 && action !== "auth") {
+        crmSetToken(null);
+        throw new Error("auth expired");
+      }
+      return r.json().then(function (d) {
+        if (!d || !d.ok) throw new Error((d && d.error) || "HTTP " + r.status);
+        return d;
+      });
+    });
+  }
+  function crmStageCls(s) {
+    return { "线索": "lead", "跟进中": "doing", "已投标": "bid", "中标": "won", "丢单": "lost" }[s] || "lead";
+  }
+  function crmSizeTxt(n) {
+    if (!n) return "";
+    if (n > 1048576) return (n / 1048576).toFixed(1) + " MB";
+    if (n > 1024) return (n / 1024).toFixed(0) + " KB";
+    return n + " B";
+  }
+  function crmMime(name) {
+    var ext = String(name || "").split(".").pop().toLowerCase();
+    return ({ pdf: "application/pdf", doc: "application/msword",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", txt: "text/plain" }[ext]) || "application/octet-stream";
+  }
+
+  function renderCrm() {
+    var box = $("crmbox");
+    if (!box) return;
+    if (!crmToken()) { renderCrmLogin(box); return; }
+    crmApi("list").then(function (d) {
+      if (plat !== "crm") return;
+      crmState.records = d.records || [];
+      if (crmState.editing) renderCrmEditor(box, crmState.editing);
+      else renderCrmList(box);
+    }).catch(function (e) {
+      if (String(e.message) === "auth expired") { renderCrmLogin(box, "验证已失效，请重新输入二级密码"); return; }
+      box.innerHTML = '<div class="crm-err">加载失败：' + esc(e.message) + "</div>";
+    });
+  }
+
+  function renderCrmLogin(box, msg) {
+    if ($("st-total")) $("st-total").textContent = "-";
+    box.innerHTML =
+      '<div class="crm-pw"><div class="crm-pw-card">' +
+      '<h3>内部协作区</h3>' +
+      '<p class="crm-pw-sub">本区存放内部客户档案、销售进程与资料附件，进入需二级密码。<br>密码向管理员索取；连续 5 次错误将锁定 15 分钟。</p>' +
+      (msg ? '<div class="crm-pw-err">' + esc(msg) + "</div>" : "") +
+      '<input type="password" id="crm-pw-input" placeholder="请输入二级密码" autocomplete="current-password">' +
+      '<button id="crm-pw-go" class="btn primary" type="button">进入内部协作区</button>' +
+      "</div></div>";
+    var go = function () {
+      var pw = $("crm-pw-input").value;
+      var errEl = box.querySelector(".crm-pw-err");
+      if (errEl) errEl.textContent = "";
+      crmApi("auth", { password: pw }).then(function (d) {
+        crmSetToken(d.token); // 必须先落地 token，renderCrm 才会进入列表
+        renderCrm();
+      }).catch(function (e) {
+        var msg = e.message === "locked" ? "错误次数过多，已锁定，请 15 分钟后再试" : "密码错误，请重试";
+        var el = box.querySelector(".crm-pw-err");
+        if (!el) {
+          el = document.createElement("div");
+          el.className = "crm-pw-err";
+          box.querySelector(".crm-pw-card").insertBefore(el, $("crm-pw-input"));
+        }
+        el.textContent = msg;
+      });
+    };
+    $("crm-pw-go").addEventListener("click", go);
+    $("crm-pw-input").addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+    $("crm-pw-input").focus();
+  }
+
+  function renderCrmList(box) {
+    var recs = crmState.records;
+    var doing = recs.filter(function (r) { return r.stage === "跟进中"; }).length;
+    var bid = recs.filter(function (r) { return r.stage === "已投标"; }).length;
+    if ($("st-total")) $("st-total").textContent = recs.length;
+    if ($("st-active")) $("st-active").textContent = doing;
+    if ($("st-latest")) $("st-latest").textContent = bid;
+
+    var html = '<div class="crm-toolbar">' +
+      '<button id="crm-new" class="btn primary" type="button">＋ 新建档案</button>' +
+      '<span class="crm-tip">客户/项目档案 · 跟进记录 · 附件，云端实时同步</span>' +
+      '<button id="crm-out" class="btn ghost" type="button">退出验证</button>' +
+      "</div>";
+    if (!recs.length) {
+      html += '<div class="crm-empty">还没有档案。点左上「＋ 新建档案」录入第一个客户/项目。</div>';
+    } else {
+      html += '<div class="crm-grid">';
+      recs.forEach(function (r) {
+        html += '<div class="crm-card" data-id="' + esc(r.id) + '">' +
+          '<div class="crm-card-top"><span class="tag cat">' + esc(r.source) + "</span>" +
+          '<span class="crm-stage ' + crmStageCls(r.stage) + '">' + esc(r.stage) + "</span></div>" +
+          '<div class="crm-card-name">' + esc(r.name) + "</div>" +
+          '<div class="crm-card-meta">' +
+          (r.contact ? "联系人 " + esc(r.contact) + " · " : "") +
+          (r.budget ? "预算 " + esc(r.budget) + " · " : "") +
+          "更新 " + esc(r.updated || "") + "</div>" +
+          '<div class="crm-card-foot">' +
+          (r.follows && r.follows.length ? r.follows.length + " 条跟进 · " : "") +
+          (r.files && r.files.length ? r.files.length + " 个附件" : "") +
+          "</div></div>";
+      });
+      html += "</div>";
+    }
+    box.innerHTML = html;
+    $("crm-new").addEventListener("click", function () { crmState.editing = null; renderCrmEditor(box, null); });
+    $("crm-out").addEventListener("click", function () { crmSetToken(null); renderCrm(); });
+    box.querySelectorAll(".crm-card").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var r = crmState.records.filter(function (x) { return x.id === el.dataset.id; })[0];
+        if (r) { crmState.editing = r.id; renderCrmEditor(box, r); }
+      });
+    });
+  }
+
+  function renderCrmEditor(box, r) {
+    var isNew = !r;
+    r = r || { id: "r" + Date.now(), name: "", source: "央采", contact: "", budget: "", stage: "线索", notes: "", follows: [], files: [] };
+    crmState.editing = r.id;
+    var opt = function (arr, cur) {
+      return arr.map(function (o) {
+        return '<option value="' + esc(o) + '"' + (o === cur ? " selected" : "") + ">" + esc(o) + "</option>";
+      }).join("");
+    };
+    var html = '<div class="crm-editor">' +
+      '<button id="crm-back" class="btn ghost" type="button">← 返回档案列表</button>' +
+      '<h3 class="crm-ed-title">' + (isNew ? "新建档案" : "编辑档案") + "</h3>" +
+      '<div class="crm-form">' +
+      '<label>名称 <input id="crm-f-name" maxlength="120" value="' + esc(r.name) + '" placeholder="客户/项目名称"></label>' +
+      '<div class="crm-row">' +
+      '<label>来源 <select id="crm-f-source">' + opt(CRM_SOURCES, r.source) + "</select></label>" +
+      '<label>阶段 <select id="crm-f-stage">' + opt(CRM_STAGES, r.stage) + "</select></label>" +
+      "</div>" +
+      '<div class="crm-row">' +
+      '<label>联系人 <input id="crm-f-contact" maxlength="120" value="' + esc(r.contact) + '" placeholder="姓名/单位/电话"></label>' +
+      '<label>预算 <input id="crm-f-budget" maxlength="40" value="' + esc(r.budget) + '" placeholder="如 500万 或 5000000"></label>' +
+      "</div>" +
+      '<label>备注 <textarea id="crm-f-notes" rows="3" maxlength="4000" placeholder="需求要点、竞争对手、内部判断等">' + esc(r.notes) + "</textarea></label>" +
+      "</div>" +
+      '<div class="crm-sec"><h4>销售进程 / 跟进记录</h4>' +
+      '<div class="crm-follows" id="crm-follows">' +
+      (r.follows || []).slice().reverse().map(function (f) {
+        return '<div class="crm-follow"><span class="crm-follow-at">' + esc(f.at) + "</span> " + esc(f.text) + "</div>";
+      }).join("") || '<div class="crm-none">暂无跟进记录</div>' +
+      "</div>" +
+      '<div class="crm-follow-add">' +
+      '<input id="crm-follow-in" maxlength="2000" placeholder="今天谈到哪一步了？记录一下">' +
+      '<button id="crm-follow-go" class="btn primary" type="button">添加跟进</button>' +
+      "</div></div>" +
+      '<div class="crm-sec"><h4>资料附件（单文件 ≤ 25MB）</h4>' +
+      '<div class="crm-files" id="crm-files">' +
+      (r.files || []).map(function (f) {
+        return '<div class="crm-file"><span class="crm-file-name">' + esc(f.name) + "</span>" +
+          '<span class="crm-file-meta">' + crmSizeTxt(f.size) + " · " + esc(f.at) + "</span>" +
+          '<button type="button" class="crm-file-dl" data-fid="' + esc(f.id) + '">下载</button>' +
+          '<button type="button" class="crm-file-del" data-fid="' + esc(f.id) + '">删除</button></div>';
+      }).join("") || '<div class="crm-none">暂无附件</div>' +
+      "</div>" +
+      '<div class="crm-file-add">' +
+      '<button id="crm-file-go" class="btn primary" type="button">＋ 上传附件</button>' +
+      '<input id="crm-file-in" type="file" multiple class="hide">' +
+      '<span id="crm-file-status" class="crm-file-status"></span>' +
+      "</div></div>" +
+      '<div class="crm-ed-actions">' +
+      '<button id="crm-save" class="btn primary" type="button">保存档案</button>' +
+      (isNew ? "" : '<button id="crm-del" class="btn danger" type="button">删除档案</button>') +
+      '<span id="crm-save-status" class="crm-file-status"></span>' +
+      "</div></div>";
+    box.innerHTML = html;
+
+    function collect() {
+      r.name = $("crm-f-name").value.trim();
+      r.source = $("crm-f-source").value;
+      r.stage = $("crm-f-stage").value;
+      r.contact = $("crm-f-contact").value.trim();
+      r.budget = $("crm-f-budget").value.trim();
+      r.notes = $("crm-f-notes").value;
+    }
+    function status(msg, ok) {
+      var el = $("crm-save-status");
+      if (el) { el.textContent = msg; el.style.color = ok === false ? "#c0392b" : "#1e7e44"; }
+    }
+    $("crm-back").addEventListener("click", function () { crmState.editing = null; renderCrmList(box); });
+    $("crm-save").addEventListener("click", function () {
+      collect();
+      if (!r.name) { status("名称必填", false); return; }
+      status("保存中…");
+      crmApi("save", { record: r }).then(function () {
+        status("已保存 ✓");
+        return crmApi("list").then(function (d) { crmState.records = d.records || []; });
+      }).catch(function (e) { status("保存失败：" + e.message, false); });
+    });
+    if (!isNew) {
+      $("crm-del").addEventListener("click", function () {
+        if (!confirm("确认删除档案「" + r.name + "」？附件一并删除，不可恢复。")) return;
+        crmApi("del", { id: r.id }).then(function () {
+          crmState.records = crmState.records.filter(function (x) { return x.id !== r.id; });
+          crmState.editing = null;
+          renderCrmList(box);
+        }).catch(function (e) { status("删除失败：" + e.message, false); });
+      });
+    }
+    $("crm-follow-go").addEventListener("click", function () {
+      collect();
+      var t = $("crm-follow-in").value.trim();
+      if (!t) return;
+      r.follows = r.follows || [];
+      r.follows.push({ at: new Date().toISOString().slice(0, 16).replace("T", " "), text: t });
+      crmApi("save", { record: r }).then(function () {
+        status("跟进已记录 ✓");
+        var boxEl = box;
+        crmState.editing = r.id;
+        renderCrmEditor(boxEl, r);
+      }).catch(function (e) { status("记录失败：" + e.message, false); });
+    });
+    $("crm-file-go").addEventListener("click", function () { $("crm-file-in").click(); });
+    $("crm-file-in").addEventListener("change", function () {
+      var files = Array.prototype.slice.call($("crm-file-in").files || []);
+      if (!files.length) return;
+      collect();
+      var i = 0;
+      function next() {
+        if (i >= files.length) {
+          $("crm-file-status").textContent = "上传完成，已保存 ✓";
+          crmState.editing = r.id;
+          renderCrmEditor(box, r);
+          return;
+        }
+        var f = files[i++];
+        if (f.size > 25 * 1024 * 1024) {
+          $("crm-file-status").textContent = "「" + f.name + "」超过 25MB，已跳过";
+          next();
+          return;
+        }
+        $("crm-file-status").textContent = "上传中：" + f.name;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var b64 = String(reader.result || "").split(",")[1] || "";
+          crmApi("file_put", { record_id: r.id, name: f.name, b64: b64 }).then(function () {
+            next();
+          }).catch(function (e) {
+            $("crm-file-status").textContent = "「" + f.name + "」上传失败：" + e.message;
+            next();
+          });
+        };
+        reader.readAsDataURL(f);
+      }
+      next();
+    });
+    box.querySelectorAll(".crm-file-dl").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var f = (r.files || []).filter(function (x) { return x.id === b.dataset.fid; })[0];
+        if (!f) return;
+        b.disabled = true;
+        crmApi("file_get", { file_id: f.id }).then(function (d) {
+          var bin = atob(d.b64);
+          var arr = new Uint8Array(bin.length);
+          for (var j = 0; j < bin.length; j++) arr[j] = bin.charCodeAt(j);
+          var url = URL.createObjectURL(new Blob([arr], { type: crmMime(f.name) }));
+          var a = document.createElement("a");
+          a.href = url; a.download = f.name;
+          document.body.appendChild(a); a.click();
+          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 3000);
+        }).catch(function (e) {
+          alert("下载失败：" + e.message);
+          b.disabled = false;
+        });
+      });
+    });
+    box.querySelectorAll(".crm-file-del").forEach(function (b) {
+      b.addEventListener("click", function () {
+        crmApi("file_del", { record_id: r.id, file_id: b.dataset.fid }).then(function () {
+          crmState.editing = r.id;
+          renderCrmEditor(box, r);
+        }).catch(function (e) { alert("删除失败：" + e.message); });
+      });
+    });
+  }
 
   recLoad();
   recUpdateBadge();
