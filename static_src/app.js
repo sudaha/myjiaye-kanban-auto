@@ -2901,7 +2901,7 @@
       '<input type="password" id="crm-li-pw" placeholder="密码" autocomplete="current-password">' +
       '<button id="crm-li-go" class="btn primary" type="button">登录</button>' +
       '<div class="crm-li-link"><a id="crm-li-reg" href="javascript:void 0">没有账号？申请使用账号</a>' +
-      '　<a id="crm-li-fg" href="javascript:void 0">忘记密码？</a></div>' +
+      '<a id="crm-li-fg" href="javascript:void 0" style="margin-left:22px">忘记密码？</a></div>' +
       "</div>" +
       '<div id="crm-forgot-pane" class="hide">' +
       '<input type="email" id="crm-fg-email" placeholder="注册时使用的邮箱" maxlength="80">' +
