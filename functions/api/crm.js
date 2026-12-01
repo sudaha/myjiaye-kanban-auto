@@ -22,6 +22,12 @@ const PBKDF2_ITER = 100000;
 
 const STAGES = ["线索", "跟进中", "已投标", "中标", "丢单"];
 const SOURCES = ["央采", "国铁", "保利", "其他"];
+const KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
+
+// 档案归属：旧数据无 owner 视为管理员创建
+function ownerOf(rec) { return (rec && rec.owner) || "admin"; }
+// 管理员可操作全部；成员仅可操作自己的
+function canTouch(identity, owner) { return identity === "admin" || owner === identity; }
 
 function json(obj, status) {
   return new Response(JSON.stringify(obj), {
@@ -106,6 +112,20 @@ function cleanRecord(r) {
   if (!rec.name) return null;
   rec.updated = new Date().toISOString().slice(0, 16).replace("T", " ");
   return rec;
+}
+
+function cleanKB(k) {
+  if (!k || typeof k !== "object" || !k.id) return null;
+  const item = {
+    id: String(k.id).slice(0, 64),
+    title: String(k.title || "").slice(0, 120),
+    category: KB_CATS.indexOf(k.category) >= 0 ? k.category : "其他",
+    content: String(k.content || "").slice(0, 20000),
+    scope: k.scope === "private" ? "private" : "all",
+  };
+  if (!item.title) return null;
+  item.updated = new Date().toISOString().slice(0, 16).replace("T", " ");
+  return item;
 }
 
 function userView(u) {
@@ -223,7 +243,7 @@ export async function onRequestPost(context) {
       if (await env.ABANDONED.get("crm:lock")) return json({ ok: false, error: "locked" }, 403);
       if (pw && (await sha256hex(pw)) === ADMIN_SHA) {
         await env.ABANDONED.delete("crm:fail");
-        return json({ ok: true, token: await issueToken(env, "admin"), role: "admin" });
+        return json({ ok: true, token: await issueToken(env, "admin"), role: "admin", identity: "admin" });
       }
       return json({ ok: false, error: await failCount(env, "crm:fail", "crm:lock") }, 403);
     }
@@ -241,7 +261,7 @@ export async function onRequestPost(context) {
     await env.ABANDONED.delete("crm:fail:" + email);
     u.last_login = new Date().toISOString().slice(0, 16).replace("T", " ");
     await env.ABANDONED.put("crm:users", JSON.stringify(users));
-    return json({ ok: true, token: await issueToken(env, email), role: "user", name: u.name || "" });
+    return json({ ok: true, token: await issueToken(env, email), role: "user", name: u.name || "", identity: email });
   }
 
   // ---- forgot_pw：发送重置验证码（账号须存在且已审批；验证码 10 分钟有效；每邮箱 10 分钟最多 5 次） ----
@@ -352,11 +372,13 @@ export async function onRequestPost(context) {
     return json({ ok: true, email, new_password: pw, generated });
   }
 
-  // ---- 数据接口（管理员与成员同权） ----
+  // ---- 数据接口：客户档案按归属私有化（管理员可见全部并标注归属） ----
   if (action === "list") {
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
-    const records = Object.values(map).sort((a, b) =>
-      String(b.updated || "").localeCompare(String(a.updated || "")));
+    const records = Object.values(map)
+      .filter((r) => canTouch(identity, ownerOf(r)))
+      .sort((a, b) =>
+        String(b.updated || "").localeCompare(String(a.updated || "")));
     return json({ ok: true, records, identity });
   }
 
@@ -365,6 +387,11 @@ export async function onRequestPost(context) {
     if (!rec) return json({ ok: false, error: "bad record" }, 400);
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
     const existed = !!map[rec.id];
+    if (existed && !canTouch(identity, ownerOf(map[rec.id]))) {
+      return json({ ok: false, error: "无权修改他人档案" }, 403);
+    }
+    if (!existed) rec.owner = identity; // 新建：归属服务端写入，不信任前端
+    else rec.owner = ownerOf(map[rec.id]); // 更新：保持原归属
     map[rec.id] = rec;
     await env.ABANDONED.put("crm:records", JSON.stringify(map));
     await addLog(env, identity, existed ? "更新档案" : "新建档案", rec.name, rec.id);
@@ -376,6 +403,7 @@ export async function onRequestPost(context) {
     const id = String(body.id || "").slice(0, 64);
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
     if (!map[id]) return json({ ok: false, error: "not found" }, 404);
+    if (!canTouch(identity, ownerOf(map[id]))) return json({ ok: false, error: "无权操作他人档案" }, 403);
     const rec = map[id];
     delete map[id];
     await env.ABANDONED.put("crm:records", JSON.stringify(map));
@@ -389,7 +417,9 @@ export async function onRequestPost(context) {
   if (action === "trash") {
     await purgeTrash(env);
     const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
-    const items = Object.keys(trash).map((k) => {
+    const items = Object.keys(trash)
+      .filter((k) => canTouch(identity, ownerOf(trash[k] && trash[k].record)))
+      .map((k) => {
       const t = trash[k];
       return { id: k, name: (t.record || {}).name || "", stage: (t.record || {}).stage || "",
         source: (t.record || {}).source || "", deleted_at: (t.deleted_at || "").slice(0, 16).replace("T", " "),
@@ -402,6 +432,7 @@ export async function onRequestPost(context) {
     const id = String(body.id || "").slice(0, 64);
     const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
     if (!trash[id]) return json({ ok: false, error: "not found" }, 404);
+    if (!canTouch(identity, ownerOf(trash[id].record))) return json({ ok: false, error: "无权操作他人档案" }, 403);
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
     if (map[id]) return json({ ok: false, error: "id conflict" }, 409);
     const rec = trash[id].record;
@@ -417,6 +448,7 @@ export async function onRequestPost(context) {
     const id = String(body.id || "").slice(0, 64);
     const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
     if (!trash[id]) return json({ ok: false, error: "not found" }, 404);
+    if (!canTouch(identity, ownerOf(trash[id].record))) return json({ ok: false, error: "无权操作他人档案" }, 403);
     const rec = trash[id].record || {};
     for (const f of rec.files || []) await env.ABANDONED.delete("crm:file:" + f.id);
     delete trash[id];
@@ -437,6 +469,7 @@ export async function onRequestPost(context) {
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
     const rec = map[rid];
     if (!rec) return json({ ok: false, error: "record not found" }, 404);
+    if (!canTouch(identity, ownerOf(rec))) return json({ ok: false, error: "无权操作他人档案" }, 403);
     rec.files = rec.files || [];
     rec.files.push({ id: fid, name, size: Math.round(b64.length * 0.75), at: new Date().toISOString().slice(0, 16).replace("T", " ") });
     map[rid] = rec;
@@ -455,8 +488,12 @@ export async function onRequestPost(context) {
   if (action === "file_del") {
     const rid = String(body.record_id || "").slice(0, 64);
     const fid = String(body.file_id || "").slice(0, 64);
+    const map0 = (await env.ABANDONED.get("crm:records", "json")) || {};
+    if (map0[rid] && !canTouch(identity, ownerOf(map0[rid]))) {
+      return json({ ok: false, error: "无权操作他人档案" }, 403);
+    }
     await env.ABANDONED.delete("crm:file:" + fid);
-    const map = (await env.ABANDONED.get("crm:records", "json")) || {};
+    const map = map0;
     const rec = map[rid];
     if (rec && rec.files) {
       const fName = (rec.files.filter((f) => f.id === fid)[0] || {}).name || fid;
@@ -472,6 +509,43 @@ export async function onRequestPost(context) {
     if (identity !== "admin") return json({ ok: false, error: "forbidden" }, 403);
     const logs = (await env.ABANDONED.get("crm:log", "json")) || [];
     return json({ ok: true, logs: logs.slice(0, 200) });
+  }
+
+  // ---- 知识库：scope=all 全员可见 / scope=private 仅自己可见 ----
+  if (action === "kb_list") {
+    const kb = (await env.ABANDONED.get("crm:kb", "json")) || {};
+    const items = Object.values(kb)
+      .filter((k) => k.scope === "all" || canTouch(identity, ownerOf(k)))
+      .sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || "")));
+    return json({ ok: true, items, identity });
+  }
+
+  if (action === "kb_save") {
+    const item = cleanKB(body.item);
+    if (!item) return json({ ok: false, error: "bad item" }, 400);
+    const kb = (await env.ABANDONED.get("crm:kb", "json")) || {};
+    const existed = !!kb[item.id];
+    if (existed && !canTouch(identity, ownerOf(kb[item.id]))) {
+      return json({ ok: false, error: "无权修改他人条目" }, 403);
+    }
+    if (!existed) item.owner = identity;
+    else item.owner = ownerOf(kb[item.id]);
+    kb[item.id] = item;
+    await env.ABANDONED.put("crm:kb", JSON.stringify(kb));
+    await addLog(env, identity, existed ? "更新知识" : "新增知识", item.title, item.id);
+    return json({ ok: true, id: item.id });
+  }
+
+  if (action === "kb_del") {
+    const id = String(body.id || "").slice(0, 64);
+    const kb = (await env.ABANDONED.get("crm:kb", "json")) || {};
+    if (!kb[id]) return json({ ok: false, error: "not found" }, 404);
+    if (!canTouch(identity, ownerOf(kb[id]))) return json({ ok: false, error: "无权删除他人条目" }, 403);
+    const title = kb[id].title || id;
+    delete kb[id];
+    await env.ABANDONED.put("crm:kb", JSON.stringify(kb));
+    await addLog(env, identity, "删除知识", title, id);
+    return json({ ok: true, id });
   }
 
   return json({ ok: false, error: "unknown action" }, 400);

@@ -2824,6 +2824,7 @@
   // ---------- 内部协作 CRM（二级密码 API 级防护，KV 云端同步） ----------
   var CRM_STAGES = ["线索", "跟进中", "已投标", "中标", "丢单"];
   var CRM_SOURCES = ["央采", "国铁", "保利", "其他"];
+  var CRM_KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
   var crmState = { records: [], view: "list", editing: null };
 
   function crmToken() {
@@ -2841,6 +2842,8 @@
   }
   function crmRole() { try { return sessionStorage.getItem("jiaye_crm_role"); } catch (e) { return null; } }
   function crmName() { try { return sessionStorage.getItem("jiaye_crm_name"); } catch (e) { return null; } }
+  // 登录身份（admin 或成员邮箱），与后端 owner 字段同口径，用于权限比对
+  function crmEmail() { try { return sessionStorage.getItem("jiaye_crm_email") || ""; } catch (e) { return ""; } }
   function crmApi(action, body) {
     var b = { action: action };
     if (body) Object.keys(body).forEach(function (k) { b[k] = body[k]; });
@@ -2892,7 +2895,10 @@
         if (crmState.records[i].id === crmState.editing) { rec = crmState.records[i]; break; }
       }
       crmRenderEditor(box, rec);
-    } else if (v === "users") crmRenderUsers(box);
+    } else if (v === "kb_all") crmRenderKB(box, "all");
+    else if (v === "kb_private") crmRenderKB(box, "private");
+    else if (v === "kb_edit") crmRenderKBEditor(box, crmState.editingKB);
+    else if (v === "users") crmRenderUsers(box);
     else if (v === "trash") crmRenderTrash(box);
     else crmRenderList(box);
   }
@@ -2920,7 +2926,7 @@
   function crmFrame(active, contentHtml) {
     var isAdmin = crmRole() === "admin";
     var who = isAdmin ? "管理员" : (crmName() || "成员");
-    var navs = [["list", "档案列表"], ["new", "新建档案"], ["trash", "回收站"]];
+    var navs = [["list", "我的客户"], ["kb_all", "公司知识库"], ["kb_private", "我的私有资料"], ["trash", "回收站"]];
     if (isAdmin) navs.push(["users", "用户管理"]);
     return '<div class="crm-app">' +
       '<aside class="crm-side">' +
@@ -2941,8 +2947,9 @@
     box.querySelectorAll(".crm-nav-item").forEach(function (b) {
       b.addEventListener("click", function () {
         var v = b.dataset.nav;
-        if (v === "new") { crmState.editing = null; crmState.view = "editor"; crmRenderEditor(box, null); }
-        else if (v === "list") { crmState.view = "list"; crmRenderList(box); }
+        if (v === "list") { crmState.view = "list"; crmRenderList(box); }
+        else if (v === "kb_all") { crmState.view = "kb_all"; crmRenderKB(box, "all"); }
+        else if (v === "kb_private") { crmState.view = "kb_private"; crmRenderKB(box, "private"); }
         else if (v === "trash") { crmState.view = "trash"; crmRenderTrash(box); }
         else if (v === "users" && crmRole() === "admin") { crmState.view = "users"; crmRenderUsers(box); }
       });
@@ -3000,6 +3007,7 @@
       try {
         sessionStorage.setItem("jiaye_crm_role", d.role || "user");
         sessionStorage.setItem("jiaye_crm_name", d.name || (d.role === "admin" ? "管理员" : ""));
+        sessionStorage.setItem("jiaye_crm_email", d.identity || ""); // 权限比对用身份
       } catch (e) {}
     }
     function errText(code) {
@@ -3090,9 +3098,10 @@
     var recs = crmState.records;
     var doing = recs.filter(function (r) { return r.stage === "跟进中"; }).length;
     var bid = recs.filter(function (r) { return r.stage === "已投标"; }).length;
+    var isAdmin = crmRole() === "admin";
     var head = '<div class="crm-view-head">' +
-      '<div><div class="crm-view-title">档案列表</div>' +
-      '<div class="crm-view-sub">客户/项目档案 · 跟进记录 · 附件，云端实时同步</div></div>' +
+      '<div><div class="crm-view-title">我的客户</div>' +
+      '<div class="crm-view-sub">仅自己可见的客户/项目档案（管理员可见全部并标注归属） · 跟进记录 · 附件</div></div>' +
       '<div class="crm-chips"><span class="crm-chip">全部 <b>' + recs.length + "</b></span>" +
       '<span class="crm-chip">跟进中 <b>' + doing + "</b></span>" +
       '<span class="crm-chip">已投标 <b>' + bid + "</b></span></div>" +
@@ -3100,15 +3109,17 @@
       "</div>";
     var body;
     if (!recs.length) {
-      body = '<div class="crm-empty">还没有档案。点右上「＋ 新建档案」录入第一个客户/项目。</div>';
+      body = '<div class="crm-empty">还没有客户档案。点右上「＋ 新建档案」录入第一个客户/项目。<br>你的档案只有你自己能看见，不会泄露给其他成员。</div>';
     } else {
       body = '<div class="crm-grid">';
       recs.forEach(function (r) {
+        var owner = r.owner || "admin";
         body += '<div class="crm-card" data-id="' + esc(r.id) + '">' +
           '<div class="crm-card-top"><span class="tag cat">' + esc(r.source) + "</span>" +
           '<span class="crm-stage ' + crmStageCls(r.stage) + '">' + esc(r.stage) + "</span></div>" +
           '<div class="crm-card-name">' + esc(r.name) + "</div>" +
           '<div class="crm-card-meta">' +
+          (isAdmin ? '<span class="crm-owner">归属 ' + esc(owner === "admin" ? "管理员" : owner) + " · </span>" : "") +
           (r.contact ? "联系人 " + esc(r.contact) + " · " : "") +
           (r.budget ? "预算 " + esc(r.budget) + " · " : "") +
           "更新 " + esc(r.updated || "") + "</div>" +
@@ -3128,6 +3139,147 @@
         if (r) { crmState.editing = r.id; crmState.view = "editor"; crmRenderEditor(box, r); }
       });
     });
+  }
+
+  function crmRenderKB(box, scope) {
+    crmState.view = scope === "private" ? "kb_private" : "kb_all";
+    crmApi("kb_list").then(function (d) {
+      if (plat !== "crm") return;
+      var me = d.identity;
+      var items = (d.items || []).filter(function (k) { return k.scope === scope; });
+      var title = scope === "all" ? "公司知识库" : "我的私有资料";
+      var sub = scope === "all"
+        ? "全员可见的公司知识 · 任何人都能查阅，维护权归创建者/管理员"
+        : (me === "admin"
+          ? "仅自己可见的工作笔记与资料 · 管理员身份可查看全部成员的私有资料"
+          : "仅自己可见的工作笔记与资料 · 不会出现在公司知识库");
+      var head = '<div class="crm-view-head">' +
+        '<div><div class="crm-view-title">' + title + "</div>" +
+        '<div class="crm-view-sub">' + sub + "</div></div>" +
+        '<div class="crm-chips"><span class="crm-chip">条目 <b>' + items.length + "</b></span></div>" +
+        '<button id="crm-kb-new" class="crm-btn primary" type="button">＋ 新增知识</button>' +
+        "</div>";
+      var body;
+      if (!items.length) {
+        body = '<div class="crm-empty">' + (scope === "all" ? "知识库还没有条目。" : "还没有私有资料。") +
+          '点右上「＋ 新增知识」创建第一条。</div>';
+      } else {
+        body = '<div class="crm-kb-list">';
+        items.forEach(function (k) {
+          var canEdit = me === "admin" || k.owner === me;
+          var preview = (k.content || "").replace(/\s+/g, " ").slice(0, 90);
+          body += '<div class="crm-kb-card' + (canEdit ? "" : " locked") + '" data-id="' + esc(k.id) + '">' +
+            '<div class="crm-kb-top"><span class="crm-kb-cat">' + esc(k.category) + "</span>" +
+            '<span class="crm-kb-owner">' + esc(k.owner === "admin" ? "管理员" : (k.owner || "")) + "</span></div>" +
+            '<div class="crm-kb-title">' + esc(k.title) + "</div>" +
+            '<div class="crm-kb-prev">' + esc(preview) + "</div>" +
+            '<div class="crm-kb-foot">更新 ' + esc(k.updated || "") +
+            (canEdit ? ' <span class="crm-kb-edit" data-edit="' + esc(k.id) + '">编辑</span>' : "") +
+            "</div></div>";
+        });
+        body += "</div>";
+      }
+      box.innerHTML = crmFrame(scope === "private" ? "kb_private" : "kb_all", head + body);
+      crmBindFrame(box);
+      $("crm-kb-new").addEventListener("click", function () {
+        crmState.editingKB = { id: "kb" + Date.now(), title: "", category: "其他", content: "", scope: scope };
+        crmState.view = "kb_edit";
+        crmRenderKBEditor(box, crmState.editingKB);
+      });
+      box.querySelectorAll(".crm-kb-card").forEach(function (el) {
+        el.addEventListener("click", function () {
+          var item = items.filter(function (x) { return x.id === el.dataset.id; })[0];
+          if (!item) return;
+          item._exists = true; // 已有条目：编辑器显示「编辑知识」+删除按钮
+          crmState.editingKB = item;
+          crmState.view = "kb_edit";
+          crmRenderKBEditor(box, item);
+        });
+      });
+    }).catch(function (e) {
+      box.innerHTML = crmFrame(scope === "private" ? "kb_private" : "kb_all",
+        '<div class="crm-err">知识库加载失败：' + esc(e.message) + "</div>");
+      crmBindFrame(box);
+    });
+  }
+
+  function crmRenderKBEditor(box, k) {
+    crmState.view = "kb_edit";
+    k = k || { id: "kb" + Date.now(), title: "", category: "其他", content: "", scope: "all" };
+    var isNew = !k._exists;
+    var me = crmEmail() || (crmRole() === "admin" ? "admin" : ""); // 与后端 owner 同口径（admin 或邮箱）
+    var canEdit = isNew || me === "admin" || k.owner === me; // 只读模式：非创建者且非管理员
+    var opt = function (arr, cur) {
+      return arr.map(function (o) {
+        return '<option value="' + esc(o) + '"' + (o === cur ? " selected" : "") + ">" + esc(o) + "</option>";
+      }).join("");
+    };
+    var body = '<div class="crm-ed-bar">' +
+      '<button id="crm-kb-back" class="crm-btn ghost" type="button">← 返回</button>' +
+      '<h3 class="crm-ed-title">' + (isNew ? "新增知识" : (canEdit ? "编辑知识" : "阅读知识")) + "</h3>" +
+      '<span id="crm-kb-status" class="crm-save-status"></span>' +
+      (canEdit ? '<button id="crm-kb-save" class="crm-btn primary" type="button">保存</button>' : "") +
+      (isNew || !canEdit ? "" : '<button id="crm-kb-del" class="crm-btn danger" type="button">删除</button>') +
+      "</div>" +
+      '<div class="crm-ed-card"><div class="crm-form">' +
+      '<label>标题 <input id="crm-kb-f-title" maxlength="120" value="' + esc(k.title) + '" placeholder="如：国铁批采投标报价注意事项"' + (canEdit ? "" : " readonly") + '></label>' +
+      '<div class="crm-row">' +
+      '<label>分类 <select id="crm-kb-f-cat"' + (canEdit ? "" : " disabled") + '>' + opt(CRM_KB_CATS, k.category) + "</select></label>" +
+      '<label>可见范围 <select id="crm-kb-f-scope"' + (canEdit ? "" : " disabled") + '>' +
+      '<option value="all"' + (k.scope === "all" ? " selected" : "") + '>全员可见（公司知识库）</option>' +
+      '<option value="private"' + (k.scope === "private" ? " selected" : "") + ">仅自己可见（我的私有资料）</option>" +
+      "</select></label>" +
+      "</div>" +
+      '<label>正文 <textarea id="crm-kb-f-content" rows="12" maxlength="20000" ' + (canEdit ? "" : "readonly ") +
+      'placeholder="知识内容，支持多行文本…">' + esc(k.content) + "</textarea></label>" +
+      (!canEdit && !isNew ? '<div class="crm-kb-readonly">只读：该条目由 ' + esc(k.owner === "admin" ? "管理员" : (k.owner || "他人")) + " 创建，你无修改权限。</div>" : "") +
+      "</div></div>";
+    box.innerHTML = crmFrame(k.scope === "private" ? "kb_private" : "kb_all", body);
+    crmBindFrame(box);
+    function status(msg, ok) {
+      var el = $("crm-kb-status");
+      if (el) { el.textContent = msg; el.style.color = ok === false ? "#c0392b" : "#1e7e44"; }
+    }
+    $("crm-kb-back").addEventListener("click", function () {
+      var backTo = k.scope === "private" ? "kb_private" : "kb_all";
+      crmState.view = backTo;
+      crmRenderKB(box, k.scope);
+    });
+    if (!canEdit) return;
+    $("crm-kb-save").addEventListener("click", function () {
+      if (!$("crm-kb-f-title").value.trim()) { status("标题必填", false); $("crm-kb-f-title").focus(); return; }
+      var btn = $("crm-kb-save");
+      btn.disabled = true;
+      status("保存中…");
+      crmApi("kb_save", {
+        item: {
+          id: k.id,
+          title: $("crm-kb-f-title").value.trim(),
+          category: $("crm-kb-f-cat").value,
+          content: $("crm-kb-f-content").value,
+          scope: $("crm-kb-f-scope").value,
+        }
+      }).then(function () {
+        status("已保存 ✓");
+        setTimeout(function () {
+          var sc = $("crm-kb-f-scope").value;
+          crmState.view = sc === "private" ? "kb_private" : "kb_all";
+          crmRenderKB(box, sc);
+        }, 400);
+      }).catch(function (e) {
+        status("保存失败：" + e.message, false);
+        btn.disabled = false;
+      });
+    });
+    if (!isNew) {
+      $("crm-kb-del").addEventListener("click", function () {
+        if (!confirm("确认删除知识「" + k.title + "」？删除后不可恢复。")) return;
+        crmApi("kb_del", { id: k.id }).then(function () {
+          crmState.view = k.scope === "private" ? "kb_private" : "kb_all";
+          crmRenderKB(box, k.scope);
+        }).catch(function (e) { alert("删除失败：" + e.message); });
+      });
+    }
   }
 
   function crmRenderUsers(box) {
