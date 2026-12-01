@@ -3054,9 +3054,25 @@
           return row(u, '<button type="button" class="crm-u-act ok" data-act="unban" data-email="' + esc(u.email) + '">恢复</button>' +
             '<button type="button" class="crm-u-act no" data-act="user_del" data-email="' + esc(u.email) + '">删除</button>');
         }).join("") : '<div class="crm-none">暂无已停用账号</div>') +
-        "</div></div>";
+        "</div>" +
+        '<div class="crm-sec"><h4>操作日志（最近 200 条）</h4><div id="crm-log" class="crm-log"><div class="crm-none">加载中…</div></div></div>';
       box.innerHTML = html;
       $("crm-back2").addEventListener("click", function () { renderCrmList(box); });
+      crmApi("log").then(function (d) {
+        var el = $("crm-log");
+        if (!el) return;
+        var logs = d.logs || [];
+        el.innerHTML = logs.length ? logs.map(function (l) {
+          return '<div class="crm-log-row"><span class="crm-log-at">' + esc(l.at) + "</span>" +
+            '<span class="crm-log-who">' + esc(l.who === "admin" ? "管理员" : l.who) + "</span>" +
+            '<span class="crm-log-act">' + esc(l.action) + "</span>" +
+            (l.target ? '<span class="crm-log-target">' + esc(l.target) + "</span>" : "") +
+            "</div>";
+        }).join("") : '<div class="crm-none">暂无操作记录</div>';
+      }).catch(function () {
+        var el = $("crm-log");
+        if (el) el.innerHTML = '<div class="crm-none">日志加载失败</div>';
+      });
       box.querySelectorAll(".crm-u-act").forEach(function (b) {
         b.addEventListener("click", function () {
           var email = b.dataset.email, act = b.dataset.act;

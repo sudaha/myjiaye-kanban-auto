@@ -112,6 +112,21 @@ function userView(u) {
   return { email: u.email, name: u.name || "", status: u.status, created: u.created || "", last_login: u.last_login || "" };
 }
 
+// 操作日志：谁在什么时候对什么做了什么，最多保留 500 条（KV 键 crm:log）
+async function addLog(env, who, action, target, detail) {
+  try {
+    const logs = (await env.ABANDONED.get("crm:log", "json")) || [];
+    logs.unshift({
+      at: new Date().toISOString().slice(0, 16).replace("T", " "),
+      who: String(who || "").slice(0, 80),
+      action: String(action || "").slice(0, 20),
+      target: String(target || "").slice(0, 120),
+      detail: String(detail || "").slice(0, 64),
+    });
+    await env.ABANDONED.put("crm:log", JSON.stringify(logs.slice(0, 500)));
+  } catch (e) {}
+}
+
 export async function onRequestPost(context) {
   const env = context.env;
   let body;
@@ -143,6 +158,7 @@ export async function onRequestPost(context) {
     };
     users[email] = u;
     await env.ABANDONED.put("crm:users", JSON.stringify(users));
+    await addLog(env, email, "注册申请", name || "");
     return json({ ok: true, status: "pending" });
   }
 
@@ -190,6 +206,7 @@ export async function onRequestPost(context) {
     const email = String(body.email || "").trim().toLowerCase().slice(0, 80);
     const users = (await env.ABANDONED.get("crm:users", "json")) || {};
     if (!users[email]) return json({ ok: false, error: "not found" }, 404);
+    const _actName = { approve: "审批通过", ban: "停用账号", unban: "恢复账号", user_del: "删除账号" }[action];
     if (action === "approve") users[email].status = "active";
     if (action === "unban") users[email].status = "active";
     if (action === "ban") {
@@ -201,6 +218,7 @@ export async function onRequestPost(context) {
       delete users[email];
     }
     await env.ABANDONED.put("crm:users", JSON.stringify(users));
+    await addLog(env, "admin", _actName, email);
     return json({ ok: true, email, status: users[email] ? users[email].status : "deleted" });
   }
 
@@ -216,8 +234,10 @@ export async function onRequestPost(context) {
     const rec = cleanRecord(body.record);
     if (!rec) return json({ ok: false, error: "bad record" }, 400);
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
+    const existed = !!map[rec.id];
     map[rec.id] = rec;
     await env.ABANDONED.put("crm:records", JSON.stringify(map));
+    await addLog(env, identity, existed ? "更新档案" : "新建档案", rec.name, rec.id);
     return json({ ok: true, id: rec.id });
   }
 
@@ -225,8 +245,10 @@ export async function onRequestPost(context) {
     const id = String(body.id || "").slice(0, 64);
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
     if (!map[id]) return json({ ok: false, error: "not found" }, 404);
+    const delName = map[id].name || id;
     delete map[id];
     await env.ABANDONED.put("crm:records", JSON.stringify(map));
+    await addLog(env, identity, "删除档案", delName, id);
     return json({ ok: true, id });
   }
 
@@ -246,6 +268,7 @@ export async function onRequestPost(context) {
     rec.files.push({ id: fid, name, size: Math.round(b64.length * 0.75), at: new Date().toISOString().slice(0, 16).replace("T", " ") });
     map[rid] = rec;
     await env.ABANDONED.put("crm:records", JSON.stringify(map));
+    await addLog(env, identity, "上传附件", name, rec.name);
     return json({ ok: true, file_id: fid });
   }
 
@@ -263,11 +286,19 @@ export async function onRequestPost(context) {
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
     const rec = map[rid];
     if (rec && rec.files) {
+      const fName = (rec.files.filter((f) => f.id === fid)[0] || {}).name || fid;
       rec.files = rec.files.filter((f) => f.id !== fid);
       map[rid] = rec;
       await env.ABANDONED.put("crm:records", JSON.stringify(map));
+      await addLog(env, identity, "删除附件", fName, rec.name);
     }
     return json({ ok: true });
+  }
+
+  if (action === "log") {
+    if (identity !== "admin") return json({ ok: false, error: "forbidden" }, 403);
+    const logs = (await env.ABANDONED.get("crm:log", "json")) || [];
+    return json({ ok: true, logs: logs.slice(0, 200) });
   }
 
   return json({ ok: false, error: "unknown action" }, 400);

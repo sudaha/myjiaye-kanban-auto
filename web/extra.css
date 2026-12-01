@@ -608,3 +608,12 @@
 .crm-u-act.warn:hover { background: #fff2e0; }
 .crm-u-act.no { color: #c0392b; border-color: #f0b4ae; }
 .crm-u-act.no:hover { background: #fde8e6; }
+
+/* ---------- 内部协作 v3：操作日志 ---------- */
+.crm-log { max-height: 300px; overflow-y: auto; }
+.crm-log-row { display: flex; gap: 10px; padding: 7px 12px; background: #f6f8fa;
+  border-radius: 8px; margin-bottom: 5px; font-size: 13px; align-items: baseline; }
+.crm-log-at { color: #9aa4b0; font-size: 12.5px; flex: none; }
+.crm-log-who { color: #2b3648; font-weight: 600; flex: none; }
+.crm-log-act { color: #1f6feb; flex: none; }
+.crm-log-target { color: #68758a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
