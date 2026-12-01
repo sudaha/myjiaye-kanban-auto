@@ -2895,7 +2895,7 @@
     box.innerHTML =
       '<div class="crm-pw"><div class="crm-pw-card">' +
       '<h3>内部协作区</h3>' +
-      '<p class="crm-pw-sub">本区存放内部客户档案、销售进程与资料附件。<br>请使用管理员审批的账号登录。<br>连续 5 次错误将锁定 15 分钟。</p>' +
+      '<p class="crm-pw-sub">本区存放内部客户档案、销售进程与资料附件。<br>使用前请点击蓝色字体提交账号申请。请使用管理员审批的账号登录。<br>连续 5 次错误将锁定 15 分钟。</p>' +
       '<div id="crm-login-pane">' +
       '<input type="email" id="crm-li-email" placeholder="邮箱" autocomplete="username">' +
       '<input type="password" id="crm-li-pw" placeholder="密码" autocomplete="current-password">' +
