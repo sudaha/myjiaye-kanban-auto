@@ -240,6 +240,27 @@ export async function onRequestPost(context) {
     await addLog(env, "admin", _actName, email);
     return json({ ok: true, email, status: users[email] ? users[email].status : "deleted" });
   }
+  if (action === "reset_pw") {
+    if (identity !== "admin") return json({ ok: false, error: "forbidden" }, 403);
+    const email = String(body.email || "").trim().toLowerCase().slice(0, 80);
+    const users = (await env.ABANDONED.get("crm:users", "json")) || {};
+    if (!users[email]) return json({ ok: false, error: "not found" }, 404);
+    let pw = String(body.password || "");
+    let generated = false;
+    if (pw.length < 8) {
+      const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+      pw = Array.from(crypto.getRandomValues(new Uint8Array(10))).map((b) => abc[b % abc.length]).join("");
+      generated = true;
+    }
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    users[email].salt = hex(salt);
+    users[email].hash = await pbkdf2hex(pw, salt);
+    users[email].status = "active"; // 重置即恢复可用
+    await env.ABANDONED.put("crm:users", JSON.stringify(users));
+    await revokeUserTokens(env, email); // 旧会话立即作废
+    await addLog(env, "admin", "重置密码", email);
+    return json({ ok: true, email, new_password: pw, generated });
+  }
 
   // ---- 数据接口（管理员与成员同权） ----
   if (action === "list") {

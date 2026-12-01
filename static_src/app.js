@@ -3047,13 +3047,15 @@
         "</div>";
       html += '<div class="crm-sec"><h4>成员（' + active.length + "）</h4>" +
         (active.length ? active.map(function (u) {
-          return row(u, '<button type="button" class="crm-u-act warn" data-act="ban" data-email="' + esc(u.email) + '">停用（踢出）</button>' +
+          return row(u, '<button type="button" class="crm-u-act warn" data-act="reset_pw" data-email="' + esc(u.email) + '">重置密码</button>' +
+            '<button type="button" class="crm-u-act warn" data-act="ban" data-email="' + esc(u.email) + '">停用（踢出）</button>' +
             '<button type="button" class="crm-u-act no" data-act="user_del" data-email="' + esc(u.email) + '">删除</button>');
         }).join("") : '<div class="crm-none">暂无成员</div>') +
         "</div>";
       html += '<div class="crm-sec"><h4>已停用（' + banned.length + "）</h4>" +
         (banned.length ? banned.map(function (u) {
           return row(u, '<button type="button" class="crm-u-act ok" data-act="unban" data-email="' + esc(u.email) + '">恢复</button>' +
+            '<button type="button" class="crm-u-act warn" data-act="reset_pw" data-email="' + esc(u.email) + '">重置密码</button>' +
             '<button type="button" class="crm-u-act no" data-act="user_del" data-email="' + esc(u.email) + '">删除</button>');
         }).join("") : '<div class="crm-none">暂无已停用账号</div>') +
         "</div>" +
@@ -3080,6 +3082,14 @@
           var email = b.dataset.email, act = b.dataset.act;
           if (act === "user_del" && !confirm("删除账号 " + email + "？其登录资格立即取消，不可恢复。")) return;
           if (act === "ban" && !confirm("停用 " + email + "？其登录资格立即取消，已登录设备也会被踢出。")) return;
+          if (act === "reset_pw") {
+            if (!confirm("重置 " + email + " 的密码？\n将自动生成新密码，该成员原密码立即失效、已登录设备被踢出。")) return;
+            crmApi("reset_pw", { email: email }).then(function (d) {
+              alert("新密码：" + d.new_password + "\n\n请复制发给本人。\n此密码只显示这一次，关闭后无法再查看。");
+              renderCrmUsers(box);
+            }).catch(function (e) { alert("重置失败：" + e.message); });
+            return;
+          }
           crmApi(act, { email: email }).then(function () { renderCrmUsers(box); })
             .catch(function (e) { alert("操作失败：" + e.message); });
         });
