@@ -112,6 +112,25 @@ function userView(u) {
   return { email: u.email, name: u.name || "", status: u.status, created: u.created || "", last_login: u.last_login || "" };
 }
 
+// 回收站：删除的档案先入 crm:trash，7 天内可恢复，超期惰性清除（含其附件）
+const TRASH_TTL = 7 * 24 * 60 * 60 * 1000;
+
+async function purgeTrash(env) {
+  const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
+  const now = Date.now();
+  const expired = Object.keys(trash).filter((k) => now - Date.parse(trash[k].deleted_at) > TRASH_TTL);
+  if (!expired.length) return;
+  for (const k of expired) {
+    const name = ((trash[k] || {}).record || {}).name || k;
+    for (const f of ((trash[k] || {}).record || {}).files || []) {
+      await env.ABANDONED.delete("crm:file:" + f.id);
+    }
+    delete trash[k];
+    await addLog(env, "system", "回收站超期清除", name, k);
+  }
+  await env.ABANDONED.put("crm:trash", JSON.stringify(trash));
+}
+
 // 操作日志：谁在什么时候对什么做了什么，最多保留 500 条（KV 键 crm:log）
 async function addLog(env, who, action, target, detail) {
   try {
@@ -242,13 +261,56 @@ export async function onRequestPost(context) {
   }
 
   if (action === "del") {
+    // 删除 = 移入回收站（7 天内可恢复）
     const id = String(body.id || "").slice(0, 64);
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
     if (!map[id]) return json({ ok: false, error: "not found" }, 404);
-    const delName = map[id].name || id;
+    const rec = map[id];
     delete map[id];
     await env.ABANDONED.put("crm:records", JSON.stringify(map));
-    await addLog(env, identity, "删除档案", delName, id);
+    const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
+    trash[id] = { record: rec, deleted_at: new Date().toISOString(), deleted_by: identity };
+    await env.ABANDONED.put("crm:trash", JSON.stringify(trash));
+    await addLog(env, identity, "移入回收站", rec.name || id, id);
+    return json({ ok: true, id });
+  }
+
+  if (action === "trash") {
+    await purgeTrash(env);
+    const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
+    const items = Object.keys(trash).map((k) => {
+      const t = trash[k];
+      return { id: k, name: (t.record || {}).name || "", stage: (t.record || {}).stage || "",
+        source: (t.record || {}).source || "", deleted_at: (t.deleted_at || "").slice(0, 16).replace("T", " "),
+        deleted_by: t.deleted_by || "" };
+    }).sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at)));
+    return json({ ok: true, items });
+  }
+
+  if (action === "restore") {
+    const id = String(body.id || "").slice(0, 64);
+    const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
+    if (!trash[id]) return json({ ok: false, error: "not found" }, 404);
+    const map = (await env.ABANDONED.get("crm:records", "json")) || {};
+    if (map[id]) return json({ ok: false, error: "id conflict" }, 409);
+    const rec = trash[id].record;
+    map[id] = rec;
+    delete trash[id];
+    await env.ABANDONED.put("crm:records", JSON.stringify(map));
+    await env.ABANDONED.put("crm:trash", JSON.stringify(trash));
+    await addLog(env, identity, "从回收站恢复", rec.name || id, id);
+    return json({ ok: true, id });
+  }
+
+  if (action === "trash_del") {
+    const id = String(body.id || "").slice(0, 64);
+    const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
+    if (!trash[id]) return json({ ok: false, error: "not found" }, 404);
+    const rec = trash[id].record || {};
+    for (const f of rec.files || []) await env.ABANDONED.delete("crm:file:" + f.id);
+    delete trash[id];
+    await env.ABANDONED.put("crm:trash", JSON.stringify(trash));
+    await addLog(env, identity, "彻底删除", rec.name || id, id);
     return json({ ok: true, id });
   }
 

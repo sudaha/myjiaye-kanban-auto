@@ -2985,6 +2985,7 @@
       '<span class="crm-tip">客户/项目档案 · 跟进记录 · 附件，云端实时同步</span>' +
       '<span class="crm-who">' + (isAdmin ? '<span class="crm-admin-badge">管理员</span> ' : "") + esc(who) + "</span>" +
       (isAdmin ? '<button id="crm-users" class="btn ghost" type="button">用户管理</button>' : "") +
+      '<button id="crm-trash" class="btn ghost" type="button">回收站</button>' +
       '<button id="crm-out" class="btn ghost" type="button">退出登录</button>' +
       "</div>";
     if (!recs.length) {
@@ -3013,6 +3014,7 @@
     if (isAdmin && $("crm-users")) {
       $("crm-users").addEventListener("click", function () { renderCrmUsers(box); });
     }
+    $("crm-trash").addEventListener("click", function () { renderCrmTrash(box); });
     box.querySelectorAll(".crm-card").forEach(function (el) {
       el.addEventListener("click", function () {
         var r = crmState.records.filter(function (x) { return x.id === el.dataset.id; })[0];
@@ -3087,6 +3089,45 @@
     });
   }
 
+  function renderCrmTrash(box) {
+    crmApi("trash").then(function (d) {
+      if (plat !== "crm") return;
+      var items = d.items || [];
+      var html = '<div class="crm-editor"><button id="crm-back3" class="btn ghost" type="button">← 返回档案列表</button>' +
+        '<h3 class="crm-ed-title">回收站</h3>' +
+        '<p class="crm-pw-sub">删除的档案在此保留 7 天，可恢复；超期自动彻底清除（含附件）。</p>';
+      if (!items.length) {
+        html += '<div class="crm-none">回收站是空的</div>';
+      } else {
+        html += '<div class="crm-trash-list">';
+        items.forEach(function (it) {
+          html += '<div class="crm-trash-row">' +
+            '<span class="crm-trash-name">' + esc(it.name) + "</span>" +
+            '<span class="crm-trash-meta">' + esc(it.source) + " · " + esc(it.stage) +
+            " · 删除于 " + esc(it.deleted_at) + " · 操作人 " + esc(it.deleted_by === "admin" ? "管理员" : it.deleted_by) + "</span>" +
+            '<span class="crm-trash-acts">' +
+            '<button type="button" class="crm-u-act ok" data-act="restore" data-id="' + esc(it.id) + '">恢复</button>' +
+            '<button type="button" class="crm-u-act no" data-act="trash_del" data-id="' + esc(it.id) + '">彻底删除</button>' +
+            "</span></div>";
+        });
+        html += "</div>";
+      }
+      html += "</div>";
+      box.innerHTML = html;
+      $("crm-back3").addEventListener("click", function () { renderCrmList(box); });
+      box.querySelectorAll(".crm-u-act").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var id = b.dataset.id, act = b.dataset.act;
+          if (act === "trash_del" && !confirm("彻底删除？附件一并清除，不可恢复。")) return;
+          crmApi(act, { id: id }).then(function () { renderCrmTrash(box); })
+            .catch(function (e) { alert("操作失败：" + e.message); });
+        });
+      });
+    }).catch(function (e) {
+      box.innerHTML = '<div class="crm-err">回收站加载失败：' + esc(e.message) + "</div>";
+    });
+  }
+
   function renderCrmEditor(box, r) {
     var isNew = !r;
     r = r || { id: "r" + Date.now(), name: "", source: "央采", contact: "", budget: "", stage: "线索", notes: "", follows: [], files: [] };
@@ -3137,7 +3178,7 @@
       "</div></div>" +
       '<div class="crm-ed-actions">' +
       '<button id="crm-save" class="btn primary" type="button">保存档案</button>' +
-      (isNew ? "" : '<button id="crm-del" class="btn danger" type="button">删除档案</button>') +
+      (isNew ? "" : '<button id="crm-del" class="btn danger" type="button">移入回收站</button>') +
       '<span id="crm-save-status" class="crm-file-status"></span>' +
       "</div></div>";
     box.innerHTML = html;
@@ -3166,7 +3207,7 @@
     });
     if (!isNew) {
       $("crm-del").addEventListener("click", function () {
-        if (!confirm("确认删除档案「" + r.name + "」？附件一并删除，不可恢复。")) return;
+        if (!confirm("确认将档案「" + r.name + "」移入回收站？\n7 天内可在回收站恢复，超期自动彻底清除。")) return;
         crmApi("del", { id: r.id }).then(function () {
           crmState.records = crmState.records.filter(function (x) { return x.id !== r.id; });
           crmState.editing = null;

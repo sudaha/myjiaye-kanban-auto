@@ -617,3 +617,11 @@
 .crm-log-who { color: #2b3648; font-weight: 600; flex: none; }
 .crm-log-act { color: #1f6feb; flex: none; }
 .crm-log-target { color: #68758a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 内部协作 v4：回收站 ---------- */
+.crm-trash-list { margin-top: 6px; }
+.crm-trash-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+  background: #f6f8fa; border-radius: 8px; margin-bottom: 6px; font-size: 13.5px; flex-wrap: wrap; }
+.crm-trash-name { color: #2b3648; font-weight: 600; }
+.crm-trash-meta { flex: 1; color: #9aa4b0; font-size: 12.5px; min-width: 200px; }
+.crm-trash-acts { display: flex; gap: 6px; }
