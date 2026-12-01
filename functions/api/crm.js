@@ -13,7 +13,7 @@
 //   crm:fail:<email>   -> 成员连续失败次数（TTL 10 分钟）
 //   crm:lock / crm:lock:<email> -> "1"（TTL 15 分钟）
 //   crm:file:<uuid>    -> base64 附件内容
-const ADMIN_SHA = "5bb266ad8bf26fde46039477f4009729dc624661c1a31805e1281f91d710fa0c";
+const ADMIN_SHA = "54e90aecfb2e1783422add27903eaa5ba85d9491802de80542af4803c1deb431";
 const TOKEN_TTL = 60 * 60 * 24 * 7;
 const MAX_FAIL = 5;
 const LOCK_TTL = 15 * 60;
