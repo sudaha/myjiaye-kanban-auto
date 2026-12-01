@@ -2900,7 +2900,17 @@
       '<input type="email" id="crm-li-email" placeholder="邮箱" autocomplete="username">' +
       '<input type="password" id="crm-li-pw" placeholder="密码" autocomplete="current-password">' +
       '<button id="crm-li-go" class="btn primary" type="button">登录</button>' +
-      '<div class="crm-li-link"><a id="crm-li-reg" href="javascript:void 0">没有账号？申请使用账号</a></div>' +
+      '<div class="crm-li-link"><a id="crm-li-reg" href="javascript:void 0">没有账号？申请使用账号</a>' +
+      '　<a id="crm-li-fg" href="javascript:void 0">忘记密码？</a></div>' +
+      "</div>" +
+      '<div id="crm-forgot-pane" class="hide">' +
+      '<input type="email" id="crm-fg-email" placeholder="注册时使用的邮箱" maxlength="80">' +
+      '<button id="crm-fg-send" class="btn primary" type="button">发送验证码</button>' +
+      '<input type="text" id="crm-fg-code" placeholder="6 位验证码" maxlength="6">' +
+      '<input type="password" id="crm-fg-pw" placeholder="新密码（至少 8 位）" maxlength="64">' +
+      '<button id="crm-fg-go" class="btn primary" type="button">确认重置</button>' +
+      '<div id="crm-fg-status" class="crm-file-status"></div>' +
+      '<div class="crm-li-link"><a id="crm-fg-back" href="javascript:void 0">返回登录</a></div>' +
       "</div>" +
       '<div id="crm-reg-pane" class="hide">' +
       '<input type="text" id="crm-reg-name" placeholder="姓名/备注（选填）" maxlength="40">' +
@@ -2965,6 +2975,47 @@
         pane.innerHTML = '<div class="crm-reg-done">申请已提交，请等待管理员审批。<br><a id="crm-reg-back2" href="javascript:void 0">返回登录</a></div>';
         $("crm-reg-back2").addEventListener("click", function () { renderCrmLogin(box); });
       }).catch(function (e) { showErr(e.message); });
+    });
+    // 忘记密码：邮箱验证码自助重置
+    function showForgotPane() {
+      $("crm-login-pane").classList.add("hide");
+      $("crm-reg-pane").classList.add("hide");
+      $("crm-forgot-pane").classList.remove("hide");
+      clearErr();
+    }
+    $("crm-li-fg").addEventListener("click", showForgotPane);
+    $("crm-fg-back").addEventListener("click", function () {
+      $("crm-forgot-pane").classList.add("hide");
+      $("crm-login-pane").classList.remove("hide");
+      clearErr();
+    });
+    $("crm-fg-send").addEventListener("click", function () {
+      var st = $("crm-fg-status");
+      st.textContent = "发送中…";
+      crmApi("forgot_pw", { email: $("crm-fg-email").value.trim() }).then(function () {
+        st.textContent = "验证码已发送至邮箱，10 分钟内有效";
+        var btn = $("crm-fg-send"), n = 60;
+        btn.disabled = true;
+        var iv = setInterval(function () {
+          btn.textContent = n-- + " 秒后重发";
+          if (n <= 0) { clearInterval(iv); btn.disabled = false; btn.textContent = "发送验证码"; }
+        }, 1000);
+      }).catch(function (e) { st.textContent = e.message; });
+    });
+    $("crm-fg-go").addEventListener("click", function () {
+      var st = $("crm-fg-status");
+      crmApi("reset_by_code", {
+        email: $("crm-fg-email").value.trim(),
+        code: $("crm-fg-code").value.trim(),
+        password: $("crm-fg-pw").value
+      }).then(function () {
+        st.textContent = "重置成功，请返回登录";
+        setTimeout(function () {
+          $("crm-forgot-pane").classList.add("hide");
+          $("crm-login-pane").classList.remove("hide");
+          $("crm-li-pw").focus();
+        }, 1200);
+      }).catch(function (e) { st.textContent = e.message; });
     });
     if (msg) showErr(msg);
     $("crm-li-email").focus();

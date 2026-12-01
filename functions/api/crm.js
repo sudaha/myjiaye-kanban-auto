@@ -112,6 +112,39 @@ function userView(u) {
   return { email: u.email, name: u.name || "", status: u.status, created: u.created || "", last_login: u.last_login || "" };
 }
 
+// ---- 阿里云邮件推送（DirectMail）RPC v1.0 签名发送 ----
+// 凭据存 KV crm:mailcfg = {ak, sk, from}，不进代码仓库。
+async function hmacSha1B64(secret, data) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret + "&"),
+    { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
+  return btoa(String.fromCharCode(...new Uint8Array(sig)));
+}
+
+async function aliSendMail(cfg, to, subject, html) {
+  const enc = (s) => encodeURIComponent(s).replace(/\+/g, "%20").replace(/\*/g, "%2A").replace(/%7E/g, "~");
+  const params = {
+    Action: "SendMail", Version: "2017-06-15", RegionId: "cn-hangzhou",
+    Format: "JSON", AccessKeyId: cfg.ak,
+    SignatureMethod: "HMAC-SHA1", SignatureVersion: "1.0",
+    Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    SignatureNonce: crypto.randomUUID(),
+    AccountFrom: cfg.from, ToAddress: to, Subject: subject, HtmlBody: html,
+    ReplyToAddress: "true", AddressType: "1",
+  };
+  const canon = Object.keys(params).sort().map((k) => enc(k) + "=" + enc(params[k])).join("&");
+  const sign = await hmacSha1B64(cfg.sk, "POST&%2F&" + enc(canon));
+  const body = new URLSearchParams({ ...params, Signature: sign }).toString();
+  const r = await fetch("https://dm.aliyuncs.com/", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const d = await r.json();
+  if (d.Code) throw new Error(d.Message || "SendMail " + d.Code);
+  return d;
+}
+
 // 回收站：删除的档案先入 crm:trash，7 天内可恢复，超期惰性清除（含其附件）
 const TRASH_TTL = 7 * 24 * 60 * 60 * 1000;
 
@@ -209,6 +242,62 @@ export async function onRequestPost(context) {
     u.last_login = new Date().toISOString().slice(0, 16).replace("T", " ");
     await env.ABANDONED.put("crm:users", JSON.stringify(users));
     return json({ ok: true, token: await issueToken(env, email), role: "user", name: u.name || "" });
+  }
+
+  // ---- forgot_pw：发送重置验证码（账号须存在且已审批；验证码 10 分钟有效；每邮箱 10 分钟最多 5 次） ----
+  if (action === "forgot_pw") {
+    const email = String(body.email || "").trim().toLowerCase().slice(0, 80);
+    const users = (await env.ABANDONED.get("crm:users", "json")) || {};
+    const u = users[email];
+    if (!u || u.status !== "active") return json({ ok: false, error: "账号不存在或未激活" }, 404);
+    const rcnt = (Number(await env.ABANDONED.get("crm:pwcr:" + email)) || 0) + 1;
+    if (rcnt > 5) return json({ ok: false, error: "发送过于频繁，请 10 分钟后再试" }, 429);
+    await env.ABANDONED.get("crm:mailcfg", "json").then(async (cfg) => {
+      if (!cfg || !cfg.ak) throw new Error("邮件通道未配置，请联系管理员");
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b % 10).join("");
+      await env.ABANDONED.put("crm:pwc:" + email, code, { expirationTtl: 10 * 60 });
+      await env.ABANDONED.put("crm:pwcr:" + email, String(rcnt), { expirationTtl: 10 * 60 });
+      const html = '<div style="font-family:sans-serif;max-width:480px">' +
+        "<h3 style=\"color:#1f4634\">内部协作区密码重置</h3>" +
+        "<p>你收到此邮件是因为在 " + "kanban.myjiaye.top" + " 申请了密码重置。</p>" +
+        '<p style="font-size:24px;letter-spacing:6px;font-weight:700;color:#1f4634">' + code + "</p>" +
+        "<p>验证码 10 分钟内有效。如非本人操作，请忽略此邮件。</p></div>";
+      await aliSendMail(cfg, email, "内部协作区密码重置验证码", html);
+    }).catch(async (e) => {
+      await env.ABANDONED.delete("crm:pwc:" + email);
+      throw e;
+    });
+    return json({ ok: true });
+  }
+
+  // ---- reset_by_code：凭邮箱验证码重置密码（验证码 5 次试错即作废） ----
+  if (action === "reset_by_code") {
+    const email = String(body.email || "").trim().toLowerCase().slice(0, 80);
+    const code = String(body.code || "").replace(/\D/g, "");
+    const pw = String(body.password || "");
+    if (pw.length < 8) return json({ ok: false, error: "密码至少 8 位" }, 400);
+    const fk = "crm:pwcfail:" + email;
+    if ((Number(await env.ABANDONED.get(fk)) || 0) >= 5) {
+      return json({ ok: false, error: "验证码试错次数过多，请重新获取" }, 403);
+    }
+    const stored = await env.ABANDONED.get("crm:pwc:" + email);
+    if (!stored || stored !== code) {
+      const n = (Number(await env.ABANDONED.get(fk)) || 0) + 1;
+      await env.ABANDONED.put(fk, String(n), { expirationTtl: 10 * 60 });
+      return json({ ok: false, error: "验证码错误或已过期" }, 403);
+    }
+    const users = (await env.ABANDONED.get("crm:users", "json")) || {};
+    if (!users[email]) return json({ ok: false, error: "账号不存在" }, 404);
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    users[email].salt = hex(salt);
+    users[email].hash = await pbkdf2hex(pw, salt);
+    await env.ABANDONED.put("crm:users", JSON.stringify(users));
+    await env.ABANDONED.delete("crm:pwc:" + email);
+    await env.ABANDONED.delete(fk);
+    await env.ABANDONED.delete("crm:pwcr:" + email);
+    await revokeUserTokens(env, email);
+    await addLog(env, email, "自助重置密码", "");
+    return json({ ok: true });
   }
 
   // ---- 以下接口全部需要有效会话 ----
