@@ -124,12 +124,12 @@ async function hmacSha1B64(secret, data) {
 async function aliSendMail(cfg, to, subject, html) {
   const enc = (s) => encodeURIComponent(s).replace(/\+/g, "%20").replace(/\*/g, "%2A").replace(/%7E/g, "~");
   const params = {
-    Action: "SendMail", Version: "2017-06-15", RegionId: "cn-hangzhou",
+    Action: "SingleSendMail", Version: "2015-11-23", RegionId: "cn-hangzhou",
     Format: "JSON", AccessKeyId: cfg.ak,
     SignatureMethod: "HMAC-SHA1", SignatureVersion: "1.0",
     Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     SignatureNonce: crypto.randomUUID(),
-    AccountFrom: cfg.from, ToAddress: to, Subject: subject, HtmlBody: html,
+    AccountName: cfg.from, ToAddress: to, Subject: subject, HtmlBody: html,
     ReplyToAddress: "true", AddressType: "1",
   };
   const canon = Object.keys(params).sort().map((k) => enc(k) + "=" + enc(params[k])).join("&");
@@ -252,7 +252,8 @@ export async function onRequestPost(context) {
     if (!u || u.status !== "active") return json({ ok: false, error: "账号不存在或未激活" }, 404);
     const rcnt = (Number(await env.ABANDONED.get("crm:pwcr:" + email)) || 0) + 1;
     if (rcnt > 5) return json({ ok: false, error: "发送过于频繁，请 10 分钟后再试" }, 429);
-    await env.ABANDONED.get("crm:mailcfg", "json").then(async (cfg) => {
+    try {
+      const cfg = await env.ABANDONED.get("crm:mailcfg", "json");
       if (!cfg || !cfg.ak) throw new Error("邮件通道未配置，请联系管理员");
       const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b % 10).join("");
       await env.ABANDONED.put("crm:pwc:" + email, code, { expirationTtl: 10 * 60 });
@@ -263,10 +264,10 @@ export async function onRequestPost(context) {
         '<p style="font-size:24px;letter-spacing:6px;font-weight:700;color:#1f4634">' + code + "</p>" +
         "<p>验证码 10 分钟内有效。如非本人操作，请忽略此邮件。</p></div>";
       await aliSendMail(cfg, email, "内部协作区密码重置验证码", html);
-    }).catch(async (e) => {
+    } catch (e) {
       await env.ABANDONED.delete("crm:pwc:" + email);
-      throw e;
-    });
+      return json({ ok: false, error: "验证码发送失败：" + (e && e.message ? e.message : e) }, 503);
+    }
     return json({ ok: true });
   }
 
