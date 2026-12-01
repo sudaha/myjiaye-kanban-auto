@@ -1,20 +1,24 @@
-// 内部协作 CRM API（Cloudflare Pages Functions + KV，复用 ABANDONED namespace）
-// 二级密码 API 级防护：
-//   - 口令只存 SHA-256 哈希，前端不持有密码；
-//   - auth 成功后签发随机 token（KV session，7 天 TTL），后续所有数据接口必须带
-//     x-crm-token，无 token / token 失效一律 403，连数据存在性都不泄露；
-//   - 连续 5 次密码错误锁定 15 分钟。
+// 内部协作 CRM API v2（Cloudflare Pages Functions + KV，复用 ABANDONED namespace）
+// 多账号体系：邮箱注册 → 管理员审批 → 登录使用；管理员可停用/启用/删除成员。
+// 管理员：主密码（SHA-256 哈希存于下方）登录，登录时 email 填 "admin" 或留空。
+// 成员密码：PBKDF2-SHA256（10 万轮，随机盐）哈希存储，前端不持有明文。
+// 会话：crm:tok:<token> -> "admin" 或 邮箱（TTL 7 天）；crm:utok:<email> -> token 列表（踢出用）。
+// 限流：成员按邮箱 5 次失败锁 15 分钟；管理员 5 次失败锁 15 分钟。
 // KV 键：
 //   crm:records        -> {id: record} 全部客户/项目档案
-//   crm:tok:<token>    -> "1"（TTL 7 天）
-//   crm:fail           -> 连续失败次数（TTL 10 分钟）
-//   crm:lock           -> "1"（TTL 15 分钟，锁定标记）
+//   crm:users          -> {email: {email,name,salt,hash,status,created,last_login}}
+//   crm:tok:<token>    -> "admin" | email（TTL 7 天）
+//   crm:utok:<email>   -> JSON [token]（TTL 7 天，随会话）
+//   crm:fail           -> 管理员连续失败次数（TTL 10 分钟）
+//   crm:fail:<email>   -> 成员连续失败次数（TTL 10 分钟）
+//   crm:lock / crm:lock:<email> -> "1"（TTL 15 分钟）
 //   crm:file:<uuid>    -> base64 附件内容
-const PASSWORD_SHA = "5bb266ad8bf26fde46039477f4009729dc624661c1a31805e1281f91d710fa0c";
+const ADMIN_SHA = "5bb266ad8bf26fde46039477f4009729dc624661c1a31805e1281f91d710fa0c";
 const TOKEN_TTL = 60 * 60 * 24 * 7;
 const MAX_FAIL = 5;
 const LOCK_TTL = 15 * 60;
 const MAX_B64 = 34000000; // ≈25MB 二进制
+const PBKDF2_ITER = 100000;
 
 const STAGES = ["线索", "跟进中", "已投标", "中标", "丢单"];
 const SOURCES = ["央采", "国铁", "保利", "其他"];
@@ -26,14 +30,52 @@ function json(obj, status) {
   });
 }
 
+const hex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+
 async function sha256hex(s) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 }
 
-async function validToken(env, t) {
-  if (!t || typeof t !== "string" || t.length !== 36) return false;
-  return (await env.ABANDONED.get("crm:tok:" + t)) === "1";
+async function pbkdf2hex(password, saltBuf) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: saltBuf, iterations: PBKDF2_ITER, hash: "SHA-256" }, key, 256));
+}
+
+async function issueToken(env, identity) {
+  const token = crypto.randomUUID();
+  await env.ABANDONED.put("crm:tok:" + token, identity, { expirationTtl: TOKEN_TTL });
+  if (identity !== "admin") {
+    const key = "crm:utok:" + identity;
+    let arr = (await env.ABANDONED.get(key, "json")) || [];
+    arr.push(token);
+    await env.ABANDONED.put(key, JSON.stringify(arr.slice(-20)), { expirationTtl: TOKEN_TTL });
+  }
+  return token;
+}
+
+async function revokeUserTokens(env, email) {
+  const arr = (await env.ABANDONED.get("crm:utok:" + email, "json")) || [];
+  for (const t of arr) await env.ABANDONED.delete("crm:tok:" + t);
+  await env.ABANDONED.delete("crm:utok:" + email);
+}
+
+// 返回身份："admin" 或 邮箱字符串；无效返回 null
+async function identityOf(env, t) {
+  if (!t || typeof t !== "string" || t.length !== 36) return null;
+  const v = await env.ABANDONED.get("crm:tok:" + t);
+  if (!v) return null;
+  return v === "1" ? "admin" : v; // "1" 为 v1 共享口令遗留会话，等同管理员
+}
+
+async function failCount(env, key, lockKey) {
+  const n = (Number(await env.ABANDONED.get(key)) || 0) + 1;
+  if (n >= MAX_FAIL) {
+    await env.ABANDONED.put(lockKey, "1", { expirationTtl: LOCK_TTL });
+    await env.ABANDONED.delete(key);
+    return "locked";
+  }
+  await env.ABANDONED.put(key, String(n), { expirationTtl: 10 * 60 });
+  return "bad password";
 }
 
 function cleanRecord(r) {
@@ -66,6 +108,10 @@ function cleanRecord(r) {
   return rec;
 }
 
+function userView(u) {
+  return { email: u.email, name: u.name || "", status: u.status, created: u.created || "", last_login: u.last_login || "" };
+}
+
 export async function onRequestPost(context) {
   const env = context.env;
   let body;
@@ -75,40 +121,95 @@ export async function onRequestPost(context) {
     return json({ ok: false, error: "bad json" }, 400);
   }
   const action = body.action;
+  const identity = await identityOf(env, context.request.headers.get("x-crm-token"));
 
-  // ---- auth：二级密码换 token ----
-  if (action === "auth") {
-    if (await env.ABANDONED.get("crm:lock")) {
-      return json({ ok: false, error: "locked" }, 403);
-    }
+  // ---- register：自助注册（不发验证邮件，邮箱即账号，需管理员审批） ----
+  if (action === "register") {
+    const email = String(body.email || "").trim().toLowerCase().slice(0, 80);
+    const name = String(body.name || "").slice(0, 40);
     const pw = String(body.password || "");
-    if (pw && (await sha256hex(pw)) === PASSWORD_SHA) {
-      await env.ABANDONED.delete("crm:fail");
-      const token = crypto.randomUUID();
-      await env.ABANDONED.put("crm:tok:" + token, "1", { expirationTtl: TOKEN_TTL });
-      return json({ ok: true, token });
-    }
-    const fails = (Number(await env.ABANDONED.get("crm:fail")) || 0) + 1;
-    if (fails >= MAX_FAIL) {
-      await env.ABANDONED.put("crm:lock", "1", { expirationTtl: LOCK_TTL });
-      await env.ABANDONED.delete("crm:fail");
-      return json({ ok: false, error: "locked" }, 403);
-    }
-    await env.ABANDONED.put("crm:fail", String(fails), { expirationTtl: 10 * 60 });
-    return json({ ok: false, error: "bad password" }, 403);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: "邮箱格式不正确" }, 400);
+    if (pw.length < 8) return json({ ok: false, error: "密码至少 8 位" }, 400);
+    const users = (await env.ABANDONED.get("crm:users", "json")) || {};
+    if (users[email]) return json({ ok: false, error: "该邮箱已注册或已提交申请" }, 409);
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const u = {
+      email, name,
+      salt: hex(salt),
+      hash: await pbkdf2hex(pw, salt),
+      status: "pending",
+      created: new Date().toISOString().slice(0, 16).replace("T", " "),
+      last_login: "",
+    };
+    users[email] = u;
+    await env.ABANDONED.put("crm:users", JSON.stringify(users));
+    return json({ ok: true, status: "pending" });
   }
 
-  // ---- 以下接口全部需要有效 token ----
-  const token = context.request.headers.get("x-crm-token");
-  if (!(await validToken(env, token))) {
-    return json({ ok: false, error: "forbidden" }, 403);
+  // ---- auth：管理员主密码 或 成员邮箱+密码 ----
+  if (action === "auth") {
+    const email = String(body.email || "").trim().toLowerCase().slice(0, 80);
+    const pw = String(body.password || "");
+    // 管理员：邮箱留空或填 admin，校验主密码
+    if (!email || email === "admin") {
+      if (await env.ABANDONED.get("crm:lock")) return json({ ok: false, error: "locked" }, 403);
+      if (pw && (await sha256hex(pw)) === ADMIN_SHA) {
+        await env.ABANDONED.delete("crm:fail");
+        return json({ ok: true, token: await issueToken(env, "admin"), role: "admin" });
+      }
+      return json({ ok: false, error: await failCount(env, "crm:fail", "crm:lock") }, 403);
+    }
+    // 成员
+    if (await env.ABANDONED.get("crm:lock:" + email)) return json({ ok: false, error: "locked" }, 403);
+    const users = (await env.ABANDONED.get("crm:users", "json")) || {};
+    const u = users[email];
+    if (!u) return json({ ok: false, error: "账号不存在" }, 404);
+    if (u.status === "pending") return json({ ok: false, error: "pending" }, 403);
+    if (u.status === "banned") return json({ ok: false, error: "banned" }, 403);
+    const salt = Uint8Array.from(u.salt.match(/../g).map((b) => parseInt(b, 16)));
+    if ((await pbkdf2hex(pw, salt)) !== u.hash) {
+      return json({ ok: false, error: await failCount(env, "crm:fail:" + email, "crm:lock:" + email) }, 403);
+    }
+    await env.ABANDONED.delete("crm:fail:" + email);
+    u.last_login = new Date().toISOString().slice(0, 16).replace("T", " ");
+    await env.ABANDONED.put("crm:users", JSON.stringify(users));
+    return json({ ok: true, token: await issueToken(env, email), role: "user", name: u.name || "" });
   }
 
+  // ---- 以下接口全部需要有效会话 ----
+  if (!identity) return json({ ok: false, error: "forbidden" }, 403);
+
+  // ---- 管理员：用户管理 ----
+  if (action === "users") {
+    if (identity !== "admin") return json({ ok: false, error: "forbidden" }, 403);
+    const users = (await env.ABANDONED.get("crm:users", "json")) || {};
+    return json({ ok: true, users: Object.values(users).map(userView) });
+  }
+  if (["approve", "ban", "unban", "user_del"].indexOf(action) >= 0) {
+    if (identity !== "admin") return json({ ok: false, error: "forbidden" }, 403);
+    const email = String(body.email || "").trim().toLowerCase().slice(0, 80);
+    const users = (await env.ABANDONED.get("crm:users", "json")) || {};
+    if (!users[email]) return json({ ok: false, error: "not found" }, 404);
+    if (action === "approve") users[email].status = "active";
+    if (action === "unban") users[email].status = "active";
+    if (action === "ban") {
+      users[email].status = "banned";
+      await revokeUserTokens(env, email); // 踢出：立即作废其会话
+    }
+    if (action === "user_del") {
+      await revokeUserTokens(env, email);
+      delete users[email];
+    }
+    await env.ABANDONED.put("crm:users", JSON.stringify(users));
+    return json({ ok: true, email, status: users[email] ? users[email].status : "deleted" });
+  }
+
+  // ---- 数据接口（管理员与成员同权） ----
   if (action === "list") {
     const map = (await env.ABANDONED.get("crm:records", "json")) || {};
     const records = Object.values(map).sort((a, b) =>
       String(b.updated || "").localeCompare(String(a.updated || "")));
-    return json({ ok: true, records });
+    return json({ ok: true, records, identity });
   }
 
   if (action === "save") {

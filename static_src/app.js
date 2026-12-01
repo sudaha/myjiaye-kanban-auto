@@ -2831,9 +2831,15 @@
   function crmSetToken(t) {
     try {
       if (t) sessionStorage.setItem("jiaye_crm_token", t);
-      else sessionStorage.removeItem("jiaye_crm_token");
+      else {
+        sessionStorage.removeItem("jiaye_crm_token");
+        sessionStorage.removeItem("jiaye_crm_role");
+        sessionStorage.removeItem("jiaye_crm_name");
+      }
     } catch (e) {}
   }
+  function crmRole() { try { return sessionStorage.getItem("jiaye_crm_role"); } catch (e) { return null; } }
+  function crmName() { try { return sessionStorage.getItem("jiaye_crm_name"); } catch (e) { return null; } }
   function crmApi(action, body) {
     var b = { action: action };
     if (body) Object.keys(body).forEach(function (k) { b[k] = body[k]; });
@@ -2889,32 +2895,79 @@
     box.innerHTML =
       '<div class="crm-pw"><div class="crm-pw-card">' +
       '<h3>内部协作区</h3>' +
-      '<p class="crm-pw-sub">本区存放内部客户档案、销售进程与资料附件，进入需二级密码。<br>密码向管理员索取；连续 5 次错误将锁定 15 分钟。</p>' +
-      (msg ? '<div class="crm-pw-err">' + esc(msg) + "</div>" : "") +
-      '<input type="password" id="crm-pw-input" placeholder="请输入二级密码" autocomplete="current-password">' +
-      '<button id="crm-pw-go" class="btn primary" type="button">进入内部协作区</button>' +
+      '<p class="crm-pw-sub">本区存放内部客户档案、销售进程与资料附件。<br>请使用管理员审批的账号登录；管理员邮箱栏填 admin。<br>连续 5 次错误将锁定 15 分钟。</p>' +
+      '<div id="crm-login-pane">' +
+      '<input type="email" id="crm-li-email" placeholder="邮箱（管理员填 admin）" autocomplete="username">' +
+      '<input type="password" id="crm-li-pw" placeholder="密码" autocomplete="current-password">' +
+      '<button id="crm-li-go" class="btn primary" type="button">登录</button>' +
+      '<div class="crm-li-link"><a id="crm-li-reg" href="javascript:void 0">没有账号？申请使用账号</a></div>' +
+      "</div>" +
+      '<div id="crm-reg-pane" class="hide">' +
+      '<input type="text" id="crm-reg-name" placeholder="姓名/备注（选填）" maxlength="40">' +
+      '<input type="email" id="crm-reg-email" placeholder="邮箱（作为登录账号）" maxlength="80">' +
+      '<input type="password" id="crm-reg-pw" placeholder="设置密码（至少 8 位）" maxlength="64">' +
+      '<button id="crm-reg-go" class="btn primary" type="button">提交申请</button>' +
+      '<div class="crm-li-link"><a id="crm-reg-back" href="javascript:void 0">已有账号，返回登录</a></div>' +
+      "</div>" +
+      '<div id="crm-pw-err" class="crm-pw-err hide"></div>' +
       "</div></div>";
-    var go = function () {
-      var pw = $("crm-pw-input").value;
-      var errEl = box.querySelector(".crm-pw-err");
-      if (errEl) errEl.textContent = "";
-      crmApi("auth", { password: pw }).then(function (d) {
-        crmSetToken(d.token); // 必须先落地 token，renderCrm 才会进入列表
+
+    function showErr(m) {
+      var el = $("crm-pw-err");
+      el.textContent = m;
+      el.classList.remove("hide");
+    }
+    function clearErr() {
+      var el = $("crm-pw-err");
+      el.textContent = "";
+      el.classList.add("hide");
+    }
+    function saveSession(d) {
+      crmSetToken(d.token); // 必须先落地 token，renderCrm 才会进入列表
+      try {
+        sessionStorage.setItem("jiaye_crm_role", d.role || "user");
+        sessionStorage.setItem("jiaye_crm_name", d.name || (d.role === "admin" ? "管理员" : ""));
+      } catch (e) {}
+    }
+    function errText(code) {
+      return ({ pending: "账号待管理员审批，请等待", banned: "已进入停用名单，请联系管理员",
+        locked: "错误次数过多，已锁定，请 15 分钟后再试" }[code]) || "邮箱或密码错误";
+    }
+    function doLogin() {
+      clearErr();
+      var email = $("crm-li-email").value.trim();
+      crmApi("auth", { email: email, password: $("crm-li-pw").value }).then(function (d) {
+        saveSession(d);
         renderCrm();
-      }).catch(function (e) {
-        var msg = e.message === "locked" ? "错误次数过多，已锁定，请 15 分钟后再试" : "密码错误，请重试";
-        var el = box.querySelector(".crm-pw-err");
-        if (!el) {
-          el = document.createElement("div");
-          el.className = "crm-pw-err";
-          box.querySelector(".crm-pw-card").insertBefore(el, $("crm-pw-input"));
-        }
-        el.textContent = msg;
-      });
-    };
-    $("crm-pw-go").addEventListener("click", go);
-    $("crm-pw-input").addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
-    $("crm-pw-input").focus();
+      }).catch(function (e) { showErr(errText(e.message)); });
+    }
+    $("crm-li-go").addEventListener("click", doLogin);
+    $("crm-li-pw").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+    $("crm-li-email").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+    $("crm-li-reg").addEventListener("click", function () {
+      $("crm-login-pane").classList.add("hide");
+      $("crm-reg-pane").classList.remove("hide");
+      clearErr();
+    });
+    $("crm-reg-back").addEventListener("click", function () {
+      $("crm-reg-pane").classList.add("hide");
+      $("crm-login-pane").classList.remove("hide");
+      clearErr();
+    });
+    $("crm-reg-go").addEventListener("click", function () {
+      clearErr();
+      crmApi("register", {
+        name: $("crm-reg-name").value.trim(),
+        email: $("crm-reg-email").value.trim(),
+        password: $("crm-reg-pw").value
+      }).then(function () {
+        var pane = $("crm-reg-pane");
+        pane.innerHTML = '<div class="crm-reg-done">申请已提交，请等待管理员审批。<br><a id="crm-reg-back2" href="javascript:void 0">返回登录</a></div>';
+        $("crm-reg-back2").addEventListener("click", function () { renderCrmLogin(box); });
+      }).catch(function (e) { showErr(e.message); });
+    });
+    if (msg) showErr(msg);
+    $("crm-li-email").focus();
   }
 
   function renderCrmList(box) {
@@ -2925,10 +2978,14 @@
     if ($("st-active")) $("st-active").textContent = doing;
     if ($("st-latest")) $("st-latest").textContent = bid;
 
+    var isAdmin = crmRole() === "admin";
+    var who = isAdmin ? "管理员" : (crmName() || "成员");
     var html = '<div class="crm-toolbar">' +
       '<button id="crm-new" class="btn primary" type="button">＋ 新建档案</button>' +
       '<span class="crm-tip">客户/项目档案 · 跟进记录 · 附件，云端实时同步</span>' +
-      '<button id="crm-out" class="btn ghost" type="button">退出验证</button>' +
+      '<span class="crm-who">' + (isAdmin ? '<span class="crm-admin-badge">管理员</span> ' : "") + esc(who) + "</span>" +
+      (isAdmin ? '<button id="crm-users" class="btn ghost" type="button">用户管理</button>' : "") +
+      '<button id="crm-out" class="btn ghost" type="button">退出登录</button>' +
       "</div>";
     if (!recs.length) {
       html += '<div class="crm-empty">还没有档案。点左上「＋ 新建档案」录入第一个客户/项目。</div>';
@@ -2953,11 +3010,64 @@
     box.innerHTML = html;
     $("crm-new").addEventListener("click", function () { crmState.editing = null; renderCrmEditor(box, null); });
     $("crm-out").addEventListener("click", function () { crmSetToken(null); renderCrm(); });
+    if (isAdmin && $("crm-users")) {
+      $("crm-users").addEventListener("click", function () { renderCrmUsers(box); });
+    }
     box.querySelectorAll(".crm-card").forEach(function (el) {
       el.addEventListener("click", function () {
         var r = crmState.records.filter(function (x) { return x.id === el.dataset.id; })[0];
         if (r) { crmState.editing = r.id; renderCrmEditor(box, r); }
       });
+    });
+  }
+
+  function renderCrmUsers(box) {
+    crmApi("users").then(function (d) {
+      if (plat !== "crm") return;
+      var users = d.users || [];
+      var pending = users.filter(function (u) { return u.status === "pending"; });
+      var active = users.filter(function (u) { return u.status === "active"; });
+      var banned = users.filter(function (u) { return u.status === "banned"; });
+      function row(u, actions) {
+        return '<div class="crm-user"><span class="crm-user-mail">' + esc(u.email) + "</span>" +
+          (u.name ? '<span class="crm-user-name">' + esc(u.name) + "</span>" : "") +
+          '<span class="crm-user-meta">申请 ' + esc(u.created) +
+          (u.last_login ? " · 最近登录 " + esc(u.last_login) : "") + "</span>" +
+          '<span class="crm-user-acts">' + actions + "</span></div>";
+      }
+      var html = '<div class="crm-editor"><button id="crm-back2" class="btn ghost" type="button">← 返回档案列表</button>' +
+        '<h3 class="crm-ed-title">用户管理</h3>';
+      html += '<div class="crm-sec"><h4>待审批（' + pending.length + "）</h4>" +
+        (pending.length ? pending.map(function (u) {
+          return row(u, '<button type="button" class="crm-u-act ok" data-act="approve" data-email="' + esc(u.email) + '">通过</button>' +
+            '<button type="button" class="crm-u-act no" data-act="user_del" data-email="' + esc(u.email) + '">拒绝</button>');
+        }).join("") : '<div class="crm-none">暂无待审批申请</div>') +
+        "</div>";
+      html += '<div class="crm-sec"><h4>成员（' + active.length + "）</h4>" +
+        (active.length ? active.map(function (u) {
+          return row(u, '<button type="button" class="crm-u-act warn" data-act="ban" data-email="' + esc(u.email) + '">停用（踢出）</button>' +
+            '<button type="button" class="crm-u-act no" data-act="user_del" data-email="' + esc(u.email) + '">删除</button>');
+        }).join("") : '<div class="crm-none">暂无成员</div>') +
+        "</div>";
+      html += '<div class="crm-sec"><h4>已停用（' + banned.length + "）</h4>" +
+        (banned.length ? banned.map(function (u) {
+          return row(u, '<button type="button" class="crm-u-act ok" data-act="unban" data-email="' + esc(u.email) + '">恢复</button>' +
+            '<button type="button" class="crm-u-act no" data-act="user_del" data-email="' + esc(u.email) + '">删除</button>');
+        }).join("") : '<div class="crm-none">暂无已停用账号</div>') +
+        "</div></div>";
+      box.innerHTML = html;
+      $("crm-back2").addEventListener("click", function () { renderCrmList(box); });
+      box.querySelectorAll(".crm-u-act").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var email = b.dataset.email, act = b.dataset.act;
+          if (act === "user_del" && !confirm("删除账号 " + email + "？其登录资格立即取消，不可恢复。")) return;
+          if (act === "ban" && !confirm("停用 " + email + "？其登录资格立即取消，已登录设备也会被踢出。")) return;
+          crmApi(act, { email: email }).then(function () { renderCrmUsers(box); })
+            .catch(function (e) { alert("操作失败：" + e.message); });
+        });
+      });
+    }).catch(function (e) {
+      box.innerHTML = '<div class="crm-err">用户列表加载失败：' + esc(e.message) + "</div>";
     });
   }
 

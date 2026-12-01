@@ -584,3 +584,27 @@
 .crm-ed-actions { display: flex; align-items: center; gap: 12px; border-top: 1px solid #edf0f3; padding-top: 16px; }
 .btn.danger { background: #fff; color: #c0392b; border: 1px solid #f0b4ae; }
 .btn.danger:hover { background: #fde8e6; }
+
+/* ---------- 内部协作 v2：邮箱登录 / 注册 / 用户管理 ---------- */
+.crm-pw-card input { margin-bottom: 10px; }
+.crm-li-link { margin-top: 12px; font-size: 13px; text-align: center; }
+.crm-li-link a { color: #1f6feb; cursor: pointer; }
+.crm-reg-done { padding: 14px 4px; font-size: 14px; color: #1e7e44; line-height: 1.9; }
+.crm-reg-done a { color: #1f6feb; cursor: pointer; }
+.crm-who { font-size: 13px; color: #46536b; }
+.crm-admin-badge { display: inline-block; background: #1f4634; color: #fff; font-size: 11.5px;
+  border-radius: 9px; padding: 1px 9px; margin-right: 4px; }
+.crm-user { display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+  background: #f6f8fa; border-radius: 8px; margin-bottom: 6px; font-size: 13.5px; flex-wrap: wrap; }
+.crm-user-mail { color: #2b3648; font-weight: 600; }
+.crm-user-name { color: #46536b; }
+.crm-user-meta { flex: 1; color: #9aa4b0; font-size: 12.5px; min-width: 160px; }
+.crm-user-acts { display: flex; gap: 6px; }
+.crm-u-act { border: 1px solid #d7dde3; background: #fff; border-radius: 6px;
+  padding: 3px 10px; font-size: 12.5px; cursor: pointer; }
+.crm-u-act.ok { color: #1e7e44; border-color: #b7e2c8; }
+.crm-u-act.ok:hover { background: #e2f6ec; }
+.crm-u-act.warn { color: #b26a00; border-color: #f0d9b0; }
+.crm-u-act.warn:hover { background: #fff2e0; }
+.crm-u-act.no { color: #c0392b; border-color: #f0b4ae; }
+.crm-u-act.no:hover { background: #fde8e6; }
