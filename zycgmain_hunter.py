@@ -72,7 +72,9 @@ def main():
     since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     existing = load_existing()
     known = set(it["id"] for it in existing)
-    deadline = time.time() + 2 * 3600
+    # 单次运行时间上限：默认 120 分钟，可用 ZYCGMAX_MINUTES 覆盖（晨抓固定 30 分钟）
+    limit_min = float(os.environ.get("ZYCGMAX_MINUTES", "120") or 120)
+    deadline = time.time() + limit_min * 60
     print("窗口: %s 起，库内已有 %d 条，断点 %d 页，上限 %s"
           % (since, len(existing), load_cursor(),
              dt.datetime.fromtimestamp(deadline).strftime("%H:%M")))
