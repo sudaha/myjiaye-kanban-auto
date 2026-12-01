@@ -625,3 +625,6 @@
 .crm-trash-name { color: #2b3648; font-weight: 600; }
 .crm-trash-meta { flex: 1; color: #9aa4b0; font-size: 12.5px; min-width: 200px; }
 .crm-trash-acts { display: flex; gap: 6px; }
+
+/* 登录卡申请引导语加粗标红醒目 */
+.crm-pw-tip { font-weight: 700; color: #c0392b; }
