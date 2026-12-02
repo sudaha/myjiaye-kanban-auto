@@ -19,6 +19,28 @@ def clean_title(s):
     return re.sub(r"(?:采购项目)?成交公告$", "", (s or "").strip())
 
 
+def prev_wins():
+    """上一版 wins.json：返回 (全部已知 id 集合, id->found_at)。
+
+    用于「滚动喜报以实际查询时间为准」：本轮新发现的 id 记本次构建时刻，
+    已知 id 沿用既有 found_at，历史条目缺省回退公告日期，避免旧喜报被重复播报。
+    """
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            d = json.load(f)
+        known, found = set(), {}
+        for w in d.get("wins") or []:
+            wid = w.get("id")
+            if not wid:
+                continue
+            known.add(wid)
+            if w.get("found_at"):
+                found[wid] = w["found_at"]
+        return known, found
+    except Exception:
+        return set(), {}
+
+
 def main():
     deals = json.load(open(SRC, encoding="utf-8")).get("deals", [])
     groups = OrderedDict()
@@ -45,6 +67,18 @@ def main():
     for w in wins:
         w["amount"] = round(w["amount"], 2)
         w["products"] = w["products"][:6]
+    # 滚动喜报按「实际查询到的时间」判断是否当天滚动（公告日期可能早于发现日期）：
+    # 首次入库记为该次构建时刻，之后每轮沿用，保证只滚动一天。
+    now = dt.datetime.now().isoformat(timespec="seconds")
+    known_ids, prev_found = prev_wins()
+    for w in wins:
+        if w["id"] in prev_found:
+            w["found_at"] = prev_found[w["id"]]
+        elif w["id"] in known_ids:
+            # 早于本次升级入库的历史喜报：无发现时间可考，按公告日期处理，不重复滚动
+            w["found_at"] = w.get("date") or now
+        else:
+            w["found_at"] = now
     # 手动/外部中标（国铁商城批采、其他平台等官方成交公告覆盖不到的来源）：
     # 从 data/wins_manual.json 合并，避免每次导出被重建覆盖（2026-11-27 起）。
     manual_file = os.path.join(BASE, "data", "wins_manual.json")
@@ -55,6 +89,8 @@ def main():
             have = {w["id"] for w in wins}
             for w in manual or []:
                 if w.get("id") and w["id"] not in have:
+                    # 手工/外部录入条目不按本轮构建时间滚动，缺省用其公告日期，避免旧喜报被重复播报
+                    w["found_at"] = w.get("found_at") or prev_found.get(w["id"]) or (w.get("date") or "") or now
                     wins.append(w)
                     have.add(w["id"])
         except Exception as e:

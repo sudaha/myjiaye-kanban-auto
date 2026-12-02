@@ -2108,6 +2108,11 @@
     "北京智鑫盛通科技有限公司_800747",
     "北京佳业同创科技有限公司_800644"
   ];
+  // 喜报的「曝光日」：以实际查询到（首次入库）的时间为准，缺省回退到中标日期；
+  // 公告日期可能早于发现日期，按发现日滚动一天，次日自动隐藏
+  function winDay(w) {
+    return String((w && (w.found_at || w.date)) || "").slice(0, 10);
+  }
   function renderWinTicker(over) {
     var box = $("win-ticker"), track = $("win-ticker-track");
     if (!box || !track) return;
@@ -2116,7 +2121,7 @@
     function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
     var todayStr = ymd(new Date());
     var merged = pub.filter(function (w) {
-      return HISTORICAL_WIN_IDS.indexOf(w.id) < 0 && String(w.date || "").slice(0, 10) === todayStr;
+      return HISTORICAL_WIN_IDS.indexOf(w.id) < 0 && winDay(w) === todayStr;
     });
     recState.items.forEach(function (r) {
       if (r.manualResult !== "win") return;
@@ -2426,7 +2431,7 @@
     function ymd(d2) { return d2.getFullYear() + "-" + ("0" + (d2.getMonth() + 1)).slice(-2) + "-" + ("0" + d2.getDate()).slice(-2); }
     var todayStr = ymd(new Date());
     var todayWins = wins.filter(function (w) {
-      return HISTORICAL_WIN_IDS.indexOf(w.id) < 0 && String(w.date || "").slice(0, 10) === todayStr;
+      return HISTORICAL_WIN_IDS.indexOf(w.id) < 0 && winDay(w) === todayStr;
     });
     recState.items.forEach(function (r) {
       if (r.manualResult !== "win" || !r.winMarkedAt || ymd(new Date(r.winMarkedAt)) !== todayStr) return;
