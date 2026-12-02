@@ -2825,6 +2825,7 @@
   var CRM_STAGES = ["线索", "跟进中", "已投标", "中标", "丢单"];
   var CRM_SOURCES = ["央采", "国铁", "保利", "其他"];
   var CRM_KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
+  var CRM_DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
   var crmState = { records: [], view: "list", editing: null };
 
   function crmToken() {
@@ -2898,6 +2899,7 @@
     } else if (v === "kb_all") crmRenderKB(box, "all");
     else if (v === "kb_private") crmRenderKB(box, "private");
     else if (v === "kb_edit") crmRenderKBEditor(box, crmState.editingKB);
+    else if (v === "drive") crmRenderDrive(box);
     else if (v === "users") crmRenderUsers(box);
     else if (v === "trash") crmRenderTrash(box);
     else crmRenderList(box);
@@ -2926,7 +2928,7 @@
   function crmFrame(active, contentHtml) {
     var isAdmin = crmRole() === "admin";
     var who = isAdmin ? "管理员" : (crmName() || "成员");
-    var navs = [["list", "我的客户"], ["kb_all", "公司知识库"], ["kb_private", "我的私有资料"], ["trash", "回收站"]];
+    var navs = [["list", "我的客户"], ["kb_all", "公司知识库"], ["kb_private", "我的私有资料"], ["drive", "公司云盘"], ["trash", "回收站"]];
     if (isAdmin) navs.push(["users", "用户管理"]);
     return '<div class="crm-app">' +
       '<aside class="crm-side">' +
@@ -2950,6 +2952,7 @@
         if (v === "list") { crmState.view = "list"; crmRenderList(box); }
         else if (v === "kb_all") { crmState.view = "kb_all"; crmRenderKB(box, "all"); }
         else if (v === "kb_private") { crmState.view = "kb_private"; crmRenderKB(box, "private"); }
+        else if (v === "drive") { crmState.view = "drive"; crmRenderDrive(box); }
         else if (v === "trash") { crmState.view = "trash"; crmRenderTrash(box); }
         else if (v === "users" && crmRole() === "admin") { crmState.view = "users"; crmRenderUsers(box); }
       });
@@ -3138,6 +3141,125 @@
         var r = crmState.records.filter(function (x) { return x.id === el.dataset.id; })[0];
         if (r) { crmState.editing = r.id; crmState.view = "editor"; crmRenderEditor(box, r); }
       });
+    });
+  }
+
+  function crmRenderDrive(box) {
+    crmState.view = "drive";
+    crmApi("drive_list").then(function (d) {
+      if (plat !== "crm") return;
+      crmDriveView(box, d.files || [], d.identity);
+    }).catch(function (e) {
+      box.innerHTML = crmFrame("drive", '<div class="crm-err">云盘加载失败：' + esc(e.message) + "</div>");
+      crmBindFrame(box);
+    });
+  }
+
+  function crmDriveView(box, files, me) {
+    var isAdmin = me === "admin";
+    var head = '<div class="crm-view-head">' +
+      '<div><div class="crm-view-title">公司云盘</div>' +
+      '<div class="crm-view-sub">报价单 / 项目案例 / 资质文件，全员共享 · 阿里云 OSS 存储（40GB/年）</div></div>' +
+      '<div class="crm-chips"><span class="crm-chip">文件 <b>' + files.length + "</b></span></div>" +
+      "</div>" +
+      '<div class="crm-drive-bar">' +
+      '<select id="crm-du-cat">' + CRM_DRIVE_CATS.map(function (c) {
+        return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
+      }).join("") + "</select>" +
+      '<button id="crm-du-go" class="crm-btn primary" type="button">＋ 上传文件</button>' +
+      '<input id="crm-du-in" type="file" class="hide">' +
+      '<span id="crm-du-status" class="crm-file-status"></span>' +
+      "</div>" +
+      '<div class="crm-drive-cats">' + ["全部"].concat(CRM_DRIVE_CATS).map(function (c, i) {
+        return '<button type="button" class="crm-cat-btn' + (i === 0 ? " on" : "") + '" data-cat="' + esc(c) + '">' + esc(c) + "</button>";
+      }).join("") + "</div>" +
+      '<div id="crm-drive-list" class="crm-drive-list"></div>';
+    box.innerHTML = crmFrame("drive", head);
+    crmBindFrame(box);
+
+    function status(msg) {
+      var el = $("crm-du-status");
+      if (el) el.textContent = msg;
+    }
+    function drawList(cat) {
+      var list = cat === "全部" ? files : files.filter(function (f) { return f.cat === cat; });
+      var el = $("crm-drive-list");
+      if (!el) return;
+      if (!list.length) {
+        el.innerHTML = '<div class="crm-none">该分类暂无文件</div>';
+        return;
+      }
+      el.innerHTML = list.map(function (f) {
+        var canDel = isAdmin || f.by === me;
+        return '<div class="crm-drive-row">' +
+          '<span class="crm-kb-cat">' + esc(f.cat) + "</span>" +
+          '<span class="crm-file-name" title="' + esc(f.name) + '">' + esc(f.name) + "</span>" +
+          '<span class="crm-file-meta">' + crmSizeTxt(f.size) + " · " + esc(f.by === "admin" ? "管理员" : (f.by || "")) + " · " + esc(f.at || "") + "</span>" +
+          '<button type="button" class="crm-u-act" data-dl="' + esc(f.id) + '">下载</button>' +
+          (canDel ? '<button type="button" class="crm-u-act no" data-ddel="' + esc(f.id) + '">删除</button>' : "") +
+          "</div>";
+      }).join("");
+      el.querySelectorAll("[data-dl]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var f = files.filter(function (x) { return x.id === b.dataset.dl; })[0];
+          if (!f) return;
+          b.disabled = true;
+          status("下载中：" + f.name);
+          crmApi("drive_download", { id: f.id }).then(function (d) {
+            var bin = atob(d.b64);
+            var arr = new Uint8Array(bin.length);
+            for (var j = 0; j < bin.length; j++) arr[j] = bin.charCodeAt(j);
+            var url = URL.createObjectURL(new Blob([arr], { type: d.mime || "application/octet-stream" }));
+            var a = document.createElement("a");
+            a.href = url; a.download = d.name || f.name;
+            document.body.appendChild(a); a.click();
+            setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 3000);
+            status("已下载 ✓");
+          }).catch(function (e) {
+            status("下载失败：" + e.message);
+            b.disabled = false;
+          });
+        });
+      });
+      el.querySelectorAll("[data-ddel]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var f = files.filter(function (x) { return x.id === b.dataset.ddel; })[0];
+          if (!f || !confirm("确认删除「" + f.name + "」？删除后不可恢复。")) return;
+          crmApi("drive_del", { id: f.id }).then(function () {
+            crmApi("drive_list").then(function (d) {
+              if (plat !== "crm") return;
+              crmDriveView(box, d.files || [], d.identity);
+            });
+          }).catch(function (e) { alert("删除失败：" + e.message); });
+        });
+      });
+    }
+    drawList("全部");
+    box.querySelectorAll(".crm-cat-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        box.querySelectorAll(".crm-cat-btn").forEach(function (x) { x.classList.remove("on"); });
+        b.classList.add("on");
+        drawList(b.dataset.cat);
+      });
+    });
+    $("crm-du-go").addEventListener("click", function () { $("crm-du-in").click(); });
+    $("crm-du-in").addEventListener("change", function () {
+      var f = $("crm-du-in").files && $("crm-du-in").files[0];
+      if (!f) return;
+      if (f.size > 30 * 1024 * 1024) { status("文件超过 30MB，请压缩后上传"); return; }
+      status("上传中：" + f.name);
+      var reader = new FileReader();
+      reader.onload = function () {
+        var b64 = String(reader.result || "").split(",")[1] || "";
+        crmApi("drive_upload", { cat: $("crm-du-cat").value, name: f.name, b64: b64, mime: f.type || "" }).then(function () {
+          status("已上传 ✓");
+          return crmApi("drive_list").then(function (d) {
+            if (plat !== "crm") return;
+            crmDriveView(box, d.files || [], d.identity);
+          });
+        }).catch(function (e) { status("上传失败：" + e.message); });
+      };
+      reader.readAsDataURL(f);
     });
   }
 

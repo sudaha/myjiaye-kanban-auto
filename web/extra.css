@@ -706,6 +706,21 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
 .crm-kb-readonly { margin-top: 12px; font-size: 13px; color: #b06a00;
   background: #fff8ec; border: 1px solid #f0d9b0; border-radius: 8px; padding: 9px 12px; }
 
+/* 公司云盘 */
+.crm-drive-bar { display: flex; align-items: center; gap: 10px; background: #fff;
+  border: 1px solid #e2e8f2; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; flex-wrap: wrap; }
+.crm-drive-bar select { padding: 8px 12px; border: 1px solid #d7deea; border-radius: 8px; font-size: 13.5px; background: #fff; }
+.crm-drive-cats { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.crm-cat-btn { background: #fff; border: 1px solid #d7deea; color: #46536b; border-radius: 999px;
+  padding: 5px 16px; font-size: 13px; cursor: pointer; }
+.crm-cat-btn:hover { border-color: #2f5fd0; color: #2f5fd0; }
+.crm-cat-btn.on { background: #2f5fd0; border-color: #2f5fd0; color: #fff; font-weight: 600; }
+.crm-drive-list { display: flex; flex-direction: column; gap: 8px; }
+.crm-drive-row { display: flex; align-items: center; gap: 10px; background: #fff;
+  border: 1px solid #e2e8f2; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; flex-wrap: wrap; }
+.crm-drive-row .crm-file-name { flex: 1; min-width: 180px; }
+.crm-drive-row .crm-file-meta { color: #9aa4b0; font-size: 12.5px; }
+
 /* 主站通用危险按钮（确认放弃项目弹窗也在用，非 CRM 专属） */
 .btn.danger { background: #fff; color: #c0392b; border: 1px solid #f0b4ae; }
 .btn.danger:hover { background: #fde8e6; }

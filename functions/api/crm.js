@@ -23,6 +23,8 @@ const PBKDF2_ITER = 100000;
 const STAGES = ["线索", "跟进中", "已投标", "中标", "丢单"];
 const SOURCES = ["央采", "国铁", "保利", "其他"];
 const KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
+const DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
+const DRIVE_MAX_B64 = 40 * 1024 * 1024; // ≈30MB 二进制
 
 // 档案归属：旧数据无 owner 视为管理员创建
 function ownerOf(rec) { return (rec && rec.owner) || "admin"; }
@@ -163,6 +165,55 @@ async function aliSendMail(cfg, to, subject, html) {
   const d = await r.json();
   if (d.Code) throw new Error(d.Message || "SendMail " + d.Code);
   return d;
+}
+
+// ---- 阿里云 OSS（公司云盘存储，V1 签名；cfg 存 KV crm:ossconfig {ak,sk,endpoint,bucket}） ----
+// 注意：OSS V1 签名的 HMAC key 是裸 Secret（不拼 "&"，与 DirectMail 的 hmacSha1B64 不同）
+async function hmacRawB64(secret, data) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
+  return btoa(String.fromCharCode(...new Uint8Array(sig)));
+}
+
+async function ossReq(cfg, method, key, body, contentType, subresources) {
+  const date = new Date().toUTCString();
+  let resource = "/" + cfg.bucket + "/";
+  let url = "https://" + cfg.bucket + "." + cfg.endpoint + "/";
+  if (key) {
+    resource += key;
+    url += key.split("/").map(encodeURIComponent).join("/");
+  } else if (subresources) {
+    // ListObjectsV2：子资源按字典序参与签名
+    const parts = Object.keys(subresources).sort().map((k) => k + "=" + subresources[k]);
+    url += "?" + parts.join("&");
+    resource += "?" + parts.join("&");
+  }
+  const stringToSign = method + "\n" + "\n" + (contentType || "") + "\n" + date + "\n" + resource;
+  const sig = await hmacRawB64(cfg.sk, stringToSign);
+  const headers = { Date: date, Authorization: "OSS " + cfg.ak + ":" + sig };
+  if (contentType) headers["Content-Type"] = contentType;
+  const res = await fetch(url, { method, headers, body: body || undefined });
+  if (!res.ok) {
+    const t = await res.text();
+    throw new Error("OSS " + res.status + "：" + t.slice(0, 140));
+  }
+  return res;
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
+
+function bytesToB64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 0x8000)));
+  }
+  return btoa(bin);
 }
 
 // 回收站：删除的档案先入 crm:trash，7 天内可恢复，超期惰性清除（含其附件）
@@ -545,6 +596,65 @@ export async function onRequestPost(context) {
     delete kb[id];
     await env.ABANDONED.put("crm:kb", JSON.stringify(kb));
     await addLog(env, identity, "删除知识", title, id);
+    return json({ ok: true, id });
+  }
+
+  // ---- 公司云盘：文件内容存 OSS，元数据存 KV crm:drive ----
+  if (action === "drive_list") {
+    const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
+    const files = Object.values(map).sort((a, b) =>
+      String(b.at || "").localeCompare(String(a.at || "")));
+    return json({ ok: true, files, identity });
+  }
+
+  if (action === "drive_upload") {
+    const cfg = (await env.ABANDONED.get("crm:ossconfig", "json")) || {};
+    if (!cfg.ak) return json({ ok: false, error: "云盘未配置，请联系管理员" }, 503);
+    const cat = DRIVE_CATS.indexOf(body.cat) >= 0 ? body.cat : "其他";
+    const name = String(body.name || "未命名").slice(0, 120);
+    const b64 = String(body.b64 || "");
+    if (!b64) return json({ ok: false, error: "empty file" }, 400);
+    if (b64.length > DRIVE_MAX_B64) return json({ ok: false, error: "文件超过 30MB，请压缩后上传" }, 413);
+    const id = crypto.randomUUID();
+    const safeName = name.replace(/[\\\/\s]+/g, "_").slice(0, 60);
+    const key = cat + "/" + id + "_" + safeName;
+    const bytes = b64ToBytes(b64);
+    await ossReq(cfg, "PUT", key, bytes, body.mime || "application/octet-stream");
+    const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
+    map[id] = {
+      id, key, name, cat, size: bytes.length,
+      mime: body.mime || "application/octet-stream",
+      by: identity, at: new Date().toISOString().slice(0, 16).replace("T", " "),
+    };
+    await env.ABANDONED.put("crm:drive", JSON.stringify(map));
+    await addLog(env, identity, "上传云盘", name, id);
+    return json({ ok: true, id });
+  }
+
+  if (action === "drive_download") {
+    const cfg = (await env.ABANDONED.get("crm:ossconfig", "json")) || {};
+    if (!cfg.ak) return json({ ok: false, error: "云盘未配置" }, 503);
+    const id = String(body.id || "").slice(0, 64);
+    const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
+    const f = map[id];
+    if (!f) return json({ ok: false, error: "文件不存在" }, 404);
+    const res = await ossReq(cfg, "GET", f.key, null, null);
+    const buf = new Uint8Array(await res.arrayBuffer());
+    return json({ ok: true, b64: bytesToB64(buf), name: f.name, mime: f.mime });
+  }
+
+  if (action === "drive_del") {
+    const cfg = (await env.ABANDONED.get("crm:ossconfig", "json")) || {};
+    if (!cfg.ak) return json({ ok: false, error: "云盘未配置" }, 503);
+    const id = String(body.id || "").slice(0, 64);
+    const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
+    const f = map[id];
+    if (!f) return json({ ok: false, error: "文件不存在" }, 404);
+    if (!canTouch(identity, f.by)) return json({ ok: false, error: "仅上传者或管理员可删除" }, 403);
+    await ossReq(cfg, "DELETE", f.key, null, null);
+    delete map[id];
+    await env.ABANDONED.put("crm:drive", JSON.stringify(map));
+    await addLog(env, identity, "删除云盘", f.name, id);
     return json({ ok: true, id });
   }
 
