@@ -1,14 +1,14 @@
 {
  "source": "zycg.gov.cn main site",
- "updated_at": "2026-12-03 10:27:24",
- "count": 158,
+ "updated_at": "2026-12-03T14:09:11+08:00",
+ "count": 159,
  "items": [
   {
-   "id": "49cac040-eebb-11f1-9615-fa163ee0ead6",
-   "title": "国家气象中心云桌面设备面向短临预报的网络带宽以及资源池网络接入能力建设项目-中央气象台会商云桌面资源升级建设采购项目招标公告",
+   "id": "da18858c-eeb3-11f1-9615-fa163ee0ead6",
+   "title": "中国中医科学院西苑医院信息化基础设施采购项目招标公告",
    "buyer": "",
    "date": "2026-12-03",
-   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/d19f1ec0-4b22-48e4-bff2-83166b56f828.html",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/cf5e123b-2663-46a4-a4a1-0272bb09b546.html",
    "notice_type": "招标采购公告",
    "seen_date": "2026-12-03"
   },
@@ -19,6 +19,24 @@
    "date": "2026-12-03",
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/bf740bb2-cb10-410d-9b90-53bb49bc1377.html",
    "notice_type": "中标公告",
+   "seen_date": "2026-12-03"
+  },
+  {
+   "id": "792a2464-eec1-11f1-9615-fa163ee0ead6",
+   "title": "江西省气象数据中心面向短临预报的华东区域（上海、浙江、江西、福建）气象大数据云平台支撑算力及存储扩充项目-江西省采购项目招标公告",
+   "buyer": "",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/9641e952-cc50-4a3b-95cc-ca33068a4134.html",
+   "notice_type": "招标采购公告",
+   "seen_date": "2026-12-03"
+  },
+  {
+   "id": "49cac040-eebb-11f1-9615-fa163ee0ead6",
+   "title": "国家气象中心云桌面设备面向短临预报的网络带宽以及资源池网络接入能力建设项目-中央气象台会商云桌面资源升级建设采购项目招标公告",
+   "buyer": "",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/d19f1ec0-4b22-48e4-bff2-83166b56f828.html",
+   "notice_type": "招标采购公告",
    "seen_date": "2026-12-03"
   },
   {
@@ -40,15 +58,6 @@
    "seen_date": "2026-12-03"
   },
   {
-   "id": "da18858c-eeb3-11f1-9615-fa163ee0ead6",
-   "title": "中国中医科学院西苑医院信息化基础设施采购项目招标公告",
-   "buyer": "",
-   "date": "2026-12-03",
-   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/cf5e123b-2663-46a4-a4a1-0272bb09b546.html",
-   "notice_type": "招标采购公告",
-   "seen_date": "2026-12-03"
-  },
-  {
    "id": "d8b45460-ede5-11f1-9615-fa163ee0ead6",
    "title": "中国人民警察大学数据库集群及基础网络服务更新采购项目招标公告",
    "buyer": "中国人民警察大学",
@@ -56,6 +65,15 @@
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/3dec68aa-9881-4f20-bc37-f28d92c35f32.html",
    "notice_type": "招标采购公告",
    "seen_date": "2026-12-02"
+  },
+  {
+   "id": "7d4038d7-ee23-11f1-9615-fa163ee0ead6",
+   "title": "某研究所服务器采购项目招标公告",
+   "buyer": "",
+   "date": "2026-12-02",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/b127b85c-1521-4021-a37c-4c0b65c496ed.html",
+   "notice_type": "招标采购公告",
+   "seen_date": "2026-12-03"
   },
   {
    "id": "525d9e41-ee2e-11f1-9615-fa163ee0ead6",
@@ -82,15 +100,6 @@
    "date": "2026-12-02",
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/cd181960-8a2e-4d3d-9b85-fa1126e2f2d1.html",
    "notice_type": "征求意见公告",
-   "seen_date": "2026-12-03"
-  },
-  {
-   "id": "7d4038d7-ee23-11f1-9615-fa163ee0ead6",
-   "title": "某研究所服务器采购项目招标公告",
-   "buyer": "",
-   "date": "2026-12-02",
-   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/b127b85c-1521-4021-a37c-4c0b65c496ed.html",
-   "notice_type": "招标采购公告",
    "seen_date": "2026-12-03"
   },
   {
