@@ -1,8 +1,53 @@
 {
  "source": "zycg.gov.cn main site",
- "updated_at": "2026-12-02T10:07:32+08:00",
- "count": 148,
+ "updated_at": "2026-12-03 10:27:24",
+ "count": 158,
  "items": [
+  {
+   "id": "49cac040-eebb-11f1-9615-fa163ee0ead6",
+   "title": "国家气象中心云桌面设备面向短临预报的网络带宽以及资源池网络接入能力建设项目-中央气象台会商云桌面资源升级建设采购项目招标公告",
+   "buyer": "",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/d19f1ec0-4b22-48e4-bff2-83166b56f828.html",
+   "notice_type": "招标采购公告",
+   "seen_date": "2026-12-03"
+  },
+  {
+   "id": "d04c33aa-eeb9-11f1-9615-fa163ee0ead6",
+   "title": "zrcgr23120801GPU及HPC云计算服务采购项目中标公告",
+   "buyer": "",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/bf740bb2-cb10-410d-9b90-53bb49bc1377.html",
+   "notice_type": "中标公告",
+   "seen_date": "2026-12-03"
+  },
+  {
+   "id": "4591144f-eeb9-11f1-9615-fa163ee0ead6",
+   "title": "新华通讯社智能化技术服务项目高性能GPU服务器云服务子项采购项目中标公告",
+   "buyer": "",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/1c4bc2e1-44d4-4157-b283-aa76aad2ebe7.html",
+   "notice_type": "中标公告",
+   "seen_date": "2026-12-03"
+  },
+  {
+   "id": "102cf21b-eeb6-11f1-9615-fa163ee0ead6",
+   "title": "中国人民银行云南省分行新一代虚拟化平台建设采购项目招标公告",
+   "buyer": "",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/24a17425-34d7-477a-a005-90de243678d0.html",
+   "notice_type": "招标采购公告",
+   "seen_date": "2026-12-03"
+  },
+  {
+   "id": "da18858c-eeb3-11f1-9615-fa163ee0ead6",
+   "title": "中国中医科学院西苑医院信息化基础设施采购项目招标公告",
+   "buyer": "",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/cf5e123b-2663-46a4-a4a1-0272bb09b546.html",
+   "notice_type": "招标采购公告",
+   "seen_date": "2026-12-03"
+  },
   {
    "id": "d8b45460-ede5-11f1-9615-fa163ee0ead6",
    "title": "中国人民警察大学数据库集群及基础网络服务更新采购项目招标公告",
@@ -11,6 +56,42 @@
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/3dec68aa-9881-4f20-bc37-f28d92c35f32.html",
    "notice_type": "招标采购公告",
    "seen_date": "2026-12-02"
+  },
+  {
+   "id": "525d9e41-ee2e-11f1-9615-fa163ee0ead6",
+   "title": "北京大学口腔医院信息化设备采购项目中标公告",
+   "buyer": "",
+   "date": "2026-12-02",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/3a539c01-d78e-4c80-a417-cbdb1a2b8469.html",
+   "notice_type": "中标公告",
+   "seen_date": "2026-12-03"
+  },
+  {
+   "id": "2d7bf6c2-ee2e-11f1-9615-fa163ee0ead6",
+   "title": "中国人民大学通州校区校园网络基础设施建设采购项目（二次）中标公告",
+   "buyer": "",
+   "date": "2026-12-02",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/6b56ee80-8b0b-456f-9cd0-c98923e0dcaf.html",
+   "notice_type": "中标公告",
+   "seen_date": "2026-12-03"
+  },
+  {
+   "id": "0b145615-ee2c-11f1-9615-fa163ee0ead6",
+   "title": "中山大学附属第三医院2026年度网络安全升级改造项目采购项目征求意见公告",
+   "buyer": "",
+   "date": "2026-12-02",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/cd181960-8a2e-4d3d-9b85-fa1126e2f2d1.html",
+   "notice_type": "征求意见公告",
+   "seen_date": "2026-12-03"
+  },
+  {
+   "id": "7d4038d7-ee23-11f1-9615-fa163ee0ead6",
+   "title": "某研究所服务器采购项目招标公告",
+   "buyer": "",
+   "date": "2026-12-02",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/b127b85c-1521-4021-a37c-4c0b65c496ed.html",
+   "notice_type": "招标采购公告",
+   "seen_date": "2026-12-03"
   },
   {
    "id": "c437876b-ed28-11f1-9615-fa163ee0ead6",
@@ -48,6 +129,15 @@
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/c4878cc7-c1b7-4350-b276-e839e6016221.html",
    "notice_type": "招标采购公告",
    "seen_date": "2026-12-02"
+  },
+  {
+   "id": "0827bc7a-ed64-11f1-9615-fa163ee0ead6",
+   "title": "外交学院计算存储资源池扩容采购项目征求意见公告",
+   "buyer": "",
+   "date": "2026-12-01",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/aec16042-a657-4178-9583-b63a477a0bcb.html",
+   "notice_type": "征求意见公告",
+   "seen_date": "2026-12-03"
   },
   {
    "id": "9ca0f8d5-ec8e-11f1-9615-fa163ee0ead6",

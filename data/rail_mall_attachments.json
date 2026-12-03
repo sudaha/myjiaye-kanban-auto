@@ -686,6 +686,424 @@
      "magic": "pdf"
     }
    ]
+  },
+  "bda761b0037048458de50ab271b3d0b8": {
+   "title": "中国铁路济南局集团有限公司济西站信息科三层交换机批量采购项目公告",
+   "projId": "bb57bb437c66ac891005",
+   "bulletinUuid": "bda761b0037048458de50ab271b3d0b8",
+   "attachments": []
+  },
+  "8340eb92466541938443354eb7019320": {
+   "title": "兰州局集团有限公司兰州铁路物流中心计算机终端批量采购项目公告",
+   "projId": "a7c3330b3017c5de1095",
+   "bulletinUuid": "8340eb92466541938443354eb7019320",
+   "attachments": [
+    {
+     "fileId": "1869534",
+     "associationId": "417465",
+     "attachmentType": "10",
+     "name": "电商代理服务费收取办法.docx",
+     "local": "data/rail_mall_files/a7c3330b3017/01_电商代理服务费收取办法.docx",
+     "size": 12659
+    },
+    {
+     "fileId": "1869535",
+     "associationId": "417465",
+     "attachmentType": "10",
+     "name": "异议模板要求.docx",
+     "local": "data/rail_mall_files/a7c3330b3017/02_异议模板要求.docx",
+     "size": 14025
+    },
+    {
+     "fileId": "1869536",
+     "associationId": "417465",
+     "attachmentType": "10",
+     "name": "兰州铁路物流中心计算机终端国铁商城批量专区采购需求申请+(最终版)10.30.docx",
+     "local": "data/rail_mall_files/a7c3330b3017/03_兰州铁路物流中心计算机终端国铁商城批量专区采购需求申请+(最终版)10.30.docx",
+     "size": 21027
+    }
+   ]
+  },
+  "a3ec8c4801c04ff686f7f2a54ebc6bd4": {
+   "title": "兰州局集团有限公司嘉峪关供电段信创计算机批量采购项目公告",
+   "projId": "b87c5c409a93e5561098",
+   "bulletinUuid": "a3ec8c4801c04ff686f7f2a54ebc6bd4",
+   "attachments": [
+    {
+     "fileId": "1869568",
+     "associationId": "417472",
+     "attachmentType": "10",
+     "name": "1.嘉峪关供电段 国铁商城批量专区采购需求申请（电脑）.docx",
+     "local": "data/rail_mall_files/b87c5c409a93/01_1.嘉峪关供电段 国铁商城批量专区采购需求申请（电脑）.docx",
+     "size": 208760
+    },
+    {
+     "fileId": "1869569",
+     "associationId": "417472",
+     "attachmentType": "10",
+     "name": "电商代理服务费收取办法.docx",
+     "local": "data/rail_mall_files/b87c5c409a93/02_电商代理服务费收取办法.docx",
+     "size": 12659
+    },
+    {
+     "fileId": "1869570",
+     "associationId": "417472",
+     "attachmentType": "10",
+     "name": "异议模板要求.docx",
+     "local": "data/rail_mall_files/b87c5c409a93/03_异议模板要求.docx",
+     "size": 14025
+    }
+   ]
+  },
+  "aed808f5530b46a297ea367376acd866": {
+   "title": "中国铁路兰州局集团有限公司兰州车站监控信创电脑批量采购项目公告",
+   "projId": "96b874a5b2e907ea1080",
+   "bulletinUuid": "aed808f5530b46a297ea367376acd866",
+   "attachments": []
+  },
+  "aa65a71b9d3b437d8d97ac6e74029193": {
+   "title": "中国铁路北京局集团有限公司中国铁道旅行社集团有限公司京铁列服采购信创办公电脑批量采购项目公告",
+   "projId": "9ff9bb00de3fae881055",
+   "bulletinUuid": "aa65a71b9d3b437d8d97ac6e74029193",
+   "attachments": []
+  },
+  "75731000d6b242c98269d7729d44d1c6": {
+   "title": "铁科院集团公司2026年第四季度通用物资联合采购信创笔记本电脑（七）（第二次）批量采购项目公告",
+   "projId": "826860edcda10bd01047",
+   "bulletinUuid": "75731000d6b242c98269d7729d44d1c6",
+   "attachments": []
+  },
+  "99c44a0621e14eb895f918bf8b114f24": {
+   "title": "铁科院集团公司2026年第四季度通用物资联合采购信创笔记本电脑（五）（第二次）批量采购项目公告",
+   "projId": "9efcddacec4726e41046",
+   "bulletinUuid": "99c44a0621e14eb895f918bf8b114f24",
+   "attachments": []
+  },
+  "9544fd0bb83d4b168697daa7158e5be2": {
+   "title": "铁科院集团公司2026年第四季度通用物资联合采购信创笔记本电脑（三）（第二次）批量采购项目公告",
+   "projId": "95c56144fb9c8cb01049",
+   "bulletinUuid": "9544fd0bb83d4b168697daa7158e5be2",
+   "attachments": []
+  },
+  "951c33bb9bc145de972658d8cfddfa5c": {
+   "title": "中国铁路成都局集团有限公司成都工务大修段信创台式机批量采购项目公告",
+   "projId": "bde384fc914880751014",
+   "bulletinUuid": "951c33bb9bc145de972658d8cfddfa5c",
+   "attachments": []
+  },
+  "b573de78dd7d43a9ac770d7f0b5df736": {
+   "title": "中国铁路武汉局集团有限公司武汉高铁基础设施段台式电脑（含显示器）批量采购项目公告",
+   "projId": "ac48eae2aa149dcd1012",
+   "bulletinUuid": "b573de78dd7d43a9ac770d7f0b5df736",
+   "attachments": []
+  },
+  "5fb95a6cee8f4e9bb9cf1921d0ecd201": {
+   "title": "中国铁路郑州局集团有限公司洛阳电务段2026年信创计算机购置批量采购项目公告",
+   "projId": "8f008a1afce7fe781069",
+   "bulletinUuid": "5fb95a6cee8f4e9bb9cf1921d0ecd201",
+   "attachments": []
+  },
+  "673529228bec4209b9efbf9cd7d80432": {
+   "title": "中国铁路武汉局集团有限公司物资设备采购供应所信创电脑（含显示器）批量采购项目公告",
+   "projId": "a976a2d370000db41130",
+   "bulletinUuid": "673529228bec4209b9efbf9cd7d80432",
+   "attachments": [
+    {
+     "fileId": "1867814",
+     "associationId": "417240",
+     "attachmentType": "10",
+     "name": "商户资格审核申请文件制作模板（模版用作格式参考）.docx",
+     "local": "data/rail_mall_files/a976a2d37000/01_商户资格审核申请文件制作模板（模版用作格式参考）.docx",
+     "size": 29663
+    },
+    {
+     "fileId": "1867815",
+     "associationId": "417240",
+     "attachmentType": "10",
+     "name": "附件：信创电脑送达地址明细表.rar",
+     "local": "data/rail_mall_files/a976a2d37000/02_附件：信创电脑送达地址明细表.rar",
+     "size": 10254
+    }
+   ]
+  },
+  "3429ee3960024d78aa51cfa8dce7a38a": {
+   "title": "中国铁路呼和浩特局集团有限公司内蒙古铁路运营管理集团有限责任公司信创电脑批量采购项目公告",
+   "projId": "a6bba399b0bccd3f1096",
+   "bulletinUuid": "3429ee3960024d78aa51cfa8dce7a38a",
+   "attachments": []
+  },
+  "46acfb2fa6bd49c8b48ff09f06d54cff": {
+   "title": "中国铁路呼和浩特局集团有限公司集宁工务段信创电脑批量采购项目公告",
+   "projId": "885f9fd58f7f519b1079",
+   "bulletinUuid": "46acfb2fa6bd49c8b48ff09f06d54cff",
+   "attachments": []
+  },
+  "d36587a107f346159bd6a57e584ac526": {
+   "title": "中国铁路呼和浩特局集团有限公司集宁工务段信创主机主机批量采购项目公告",
+   "projId": "83ee2481c90fad541086",
+   "bulletinUuid": "d36587a107f346159bd6a57e584ac526",
+   "attachments": []
+  },
+  "eb717449f6b6416ea0fb4a553e28aea2": {
+   "title": "中国铁路呼和浩特局集团有限公司集宁工务段信创电脑主机批量采购项目公告",
+   "projId": "b1f485db954aad701089",
+   "bulletinUuid": "eb717449f6b6416ea0fb4a553e28aea2",
+   "attachments": []
+  },
+  "77a937b5421b4b999ddb3f3032e56034": {
+   "title": "中国铁路南昌局集团有限公司福州车辆段信创电脑批量采购批量采购项目福州车辆段信创电脑批量采购批量采购项目公告",
+   "projId": "bd73bf17ce9db3e41055",
+   "bulletinUuid": "77a937b5421b4b999ddb3f3032e56034",
+   "attachments": []
+  },
+  "0f66bb07075d4ff0a1b54c5d1f32e090": {
+   "title": "南宁局集团公司桂林车站信创台式电脑批量采购项目公告",
+   "projId": "b15bb8f9a762eaff1050",
+   "bulletinUuid": "0f66bb07075d4ff0a1b54c5d1f32e090",
+   "attachments": []
+  },
+  "ce3748ccc94a49278c9e3405dc0b7f87": {
+   "title": "大秦铁路股份有限公司太原车务段台式电脑批量采购项目公告",
+   "projId": "b56c9265d896986f1035",
+   "bulletinUuid": "ce3748ccc94a49278c9e3405dc0b7f87",
+   "attachments": [
+    {
+     "fileId": "1866869",
+     "associationId": "417076",
+     "attachmentType": "10",
+     "name": "太原车务段台式电脑批量采购资料1201.pdf",
+     "local": "data/rail_mall_files/b56c9265d896/01_太原车务段台式电脑批量采购资料1201.pdf",
+     "size": 2919736
+    }
+   ]
+  },
+  "cd0bbb919d9743c2a83e153bdafa1eef": {
+   "title": "武汉局襄阳车站信创电脑批量采购项目公告",
+   "projId": "a8963a642a5b3a5e1040",
+   "bulletinUuid": "cd0bbb919d9743c2a83e153bdafa1eef",
+   "attachments": []
+  },
+  "b7100d3642af4dc3b14f3c57782c2b9e": {
+   "title": "济南局集团公司机关服务所移动硬盘批量采购项目公告",
+   "projId": "858003bba4f81c691025",
+   "bulletinUuid": "b7100d3642af4dc3b14f3c57782c2b9e",
+   "attachments": []
+  },
+  "514eea5d2c684104af12c9a4257d72b7": {
+   "title": "国铁集团京昆高速铁路西昆有限公司信创台式电脑批量采购项目公告",
+   "projId": "9a2bae9c228fd7b81066",
+   "bulletinUuid": "514eea5d2c684104af12c9a4257d72b7",
+   "attachments": []
+  },
+  "c22b42a658754efd9f5cc27f357f09be": {
+   "title": "济南局集团公司机关服务所笔记本电脑批量采购项目公告",
+   "projId": "acfb1fdc7d48a1891000",
+   "bulletinUuid": "c22b42a658754efd9f5cc27f357f09be",
+   "attachments": []
+  },
+  "b3a121b9e5c14b558d749fb82e004905": {
+   "title": "济南局集团公司机关服务所台式机电脑批量采购项目公告",
+   "projId": "bb81dc0f1fe03c1f1004",
+   "bulletinUuid": "b3a121b9e5c14b558d749fb82e004905",
+   "attachments": []
+  },
+  "d396aac9bf0a45b2a0cc27f634afb32c": {
+   "title": "武汉局集团有限公司武汉通信段台式机（含显示器）批量采购项目公告",
+   "projId": "a6b34f67093291231002",
+   "bulletinUuid": "d396aac9bf0a45b2a0cc27f634afb32c",
+   "attachments": [
+    {
+     "fileId": "1866561",
+     "associationId": "417032",
+     "attachmentType": "10",
+     "name": "持术规格书、到货地址等要求.rar",
+     "local": "data/rail_mall_files/a6b34f670932/01_持术规格书、到货地址等要求.rar",
+     "size": 49456
+    }
+   ]
+  },
+  "f187197f973542df84a8c6facba97da1": {
+   "title": "十堰车务段各站生产岗位信创电脑批量采购项目公告",
+   "projId": "8a5d4d16afcc52b51115",
+   "bulletinUuid": "f187197f973542df84a8c6facba97da1",
+   "attachments": []
+  },
+  "3e054a592d544872ad582be6b9274dbf": {
+   "title": "中国铁路南昌局集团有限公司龙岩车务段信创计算机批量采购项目公告",
+   "projId": "b6d57264aa946e351104",
+   "bulletinUuid": "3e054a592d544872ad582be6b9274dbf",
+   "attachments": []
+  },
+  "c737f835fd1b4845a3891e6b5616c4e0": {
+   "title": "上海局芜湖东站信创电脑批量采购项目公告",
+   "projId": "991be1ed42fd007f1002",
+   "bulletinUuid": "c737f835fd1b4845a3891e6b5616c4e0",
+   "attachments": []
+  },
+  "4eeb1d1af5fc44a9bffaacc407f4c9f4": {
+   "title": "南宁局集团公司房产生活段信创电脑批量采购项目公告",
+   "projId": "ae12abfcc5a1e9c51102",
+   "bulletinUuid": "4eeb1d1af5fc44a9bffaacc407f4c9f4",
+   "attachments": []
+  },
+  "ef8d0822e66f4980b6de47f0fde88edc": {
+   "title": "兰州局集团公司银川车站国产笔记本电脑批量采购项目公告",
+   "projId": "9d177043243564b81013",
+   "bulletinUuid": "ef8d0822e66f4980b6de47f0fde88edc",
+   "attachments": [
+    {
+     "fileId": "1865821",
+     "associationId": "415759",
+     "attachmentType": "10",
+     "name": "兰州局集团公司银川车站国产笔记本电脑商城批量专区采购需求申请.pdf",
+     "local": "data/rail_mall_files/9d1770432435/01_兰州局集团公司银川车站国产笔记本电脑商城批量专区采购需求申请.pdf",
+     "size": 2080070
+    }
+   ]
+  },
+  "a9c07c77efb74fe6b1d76a1b4165d943": {
+   "title": "兰州局集团公司职工培训中心计算机终端批量采购项目公告",
+   "projId": "a8522291b875e7901032",
+   "bulletinUuid": "a9c07c77efb74fe6b1d76a1b4165d943",
+   "attachments": [
+    {
+     "fileId": "1865784",
+     "associationId": "416888",
+     "attachmentType": "10",
+     "name": "4.国铁商城批量专区采购需求申请.docx",
+     "local": "data/rail_mall_files/a8522291b875/01_4.国铁商城批量专区采购需求申请.docx",
+     "size": 417415
+    }
+   ]
+  },
+  "d88f12d603cd4c38aef56a2ecb3bb2c4": {
+   "title": "成兰铁路有限责任公司办公设备台式电脑批量采购项目公告",
+   "projId": "943091ddf16496681051",
+   "bulletinUuid": "d88f12d603cd4c38aef56a2ecb3bb2c4",
+   "attachments": []
+  },
+  "72b41d73a4a54e2e9bdd0507cdfd9c6d": {
+   "title": "成兰铁路有限责任公司办公设备笔记本电脑批量采购项目公告",
+   "projId": "879df4f0943f68d91053",
+   "bulletinUuid": "72b41d73a4a54e2e9bdd0507cdfd9c6d",
+   "attachments": []
+  },
+  "ff8786e0d8d1424c9e5859c0aa9899cc": {
+   "title": "中国铁路武汉局集团有限公司武汉铁路物流中心信创电脑（含显示器）批量采购项目公告",
+   "projId": "9feb9225331bea231003",
+   "bulletinUuid": "ff8786e0d8d1424c9e5859c0aa9899cc",
+   "attachments": [
+    {
+     "fileId": "1865053",
+     "associationId": "416830",
+     "attachmentType": "10",
+     "name": "收件地址及数量.rar",
+     "local": "data/rail_mall_files/9feb9225331b/01_收件地址及数量.rar",
+     "size": 13841
+    },
+    {
+     "fileId": "1865054",
+     "associationId": "416830",
+     "attachmentType": "10",
+     "name": "信创电脑采购方案.docx",
+     "local": "data/rail_mall_files/9feb9225331b/02_信创电脑采购方案.docx",
+     "size": 35595
+    }
+   ]
+  },
+  "57954adb956c40dd8908f864ec43dce7": {
+   "title": "中国铁路呼和浩特局集团有限公司二连车站8T硬盘批量采购项目公告",
+   "projId": "beb0173617ad28511011",
+   "bulletinUuid": "57954adb956c40dd8908f864ec43dce7",
+   "attachments": []
+  },
+  "323cb6692f3e48a58ac3d3b548c09292": {
+   "title": "兰州局集团有限公司兰州电务段笔记本电脑批量采购项目公告",
+   "projId": "a6e78d03f789ee8a1128",
+   "bulletinUuid": "323cb6692f3e48a58ac3d3b548c09292",
+   "attachments": [
+    {
+     "fileId": "1864611",
+     "associationId": "416774",
+     "attachmentType": "10",
+     "name": "兰州电务段笔记本电脑国铁商城批量专区采购需求申请.docx",
+     "local": "data/rail_mall_files/a6e78d03f789/01_兰州电务段笔记本电脑国铁商城批量专区采购需求申请.docx",
+     "size": 613186
+    },
+    {
+     "fileId": "1864612",
+     "associationId": "416774",
+     "attachmentType": "10",
+     "name": "电商代理服务费收取办法.docx",
+     "local": "data/rail_mall_files/a6e78d03f789/02_电商代理服务费收取办法.docx",
+     "size": 12659
+    },
+    {
+     "fileId": "1864613",
+     "associationId": "416774",
+     "attachmentType": "10",
+     "name": "异议模板要求.docx",
+     "local": "data/rail_mall_files/a6e78d03f789/03_异议模板要求.docx",
+     "size": 14025
+    }
+   ]
+  },
+  "d2ac488092e744d9a2e00df835d7c8cb": {
+   "title": "广西沿海铁路股份有限公司钦州供电段台式机电脑（含显示器）批量采购项目公告",
+   "projId": "92f5f3296e0ec22a1096",
+   "bulletinUuid": "d2ac488092e744d9a2e00df835d7c8cb",
+   "attachments": []
+  },
+  "e1cac0c3bfbe493a97ce67c74a29b2cb": {
+   "title": "广西沿海铁路股份有限公司钦州供电段台式机电脑单主机（不含显示器）批量采购项目公告",
+   "projId": "9955a0cad9503d8a1101",
+   "bulletinUuid": "e1cac0c3bfbe493a97ce67c74a29b2cb",
+   "attachments": []
+  },
+  "cea32a471e0e40518c1f76c24676dc89": {
+   "title": "中国铁路呼和浩特局集团有限公司二连车站12T硬盘批量采购项目公告",
+   "projId": "9a44adde29effe1e1105",
+   "bulletinUuid": "cea32a471e0e40518c1f76c24676dc89",
+   "attachments": []
+  },
+  "fc7b7cb336a8473c9e0fc2c4e8ceee25": {
+   "title": "广州局集团有限公司长沙房建公寓段2026年职教台式电脑批量采购项目公告",
+   "projId": "819ac227bacb8c2e1062",
+   "bulletinUuid": "fc7b7cb336a8473c9e0fc2c4e8ceee25",
+   "attachments": []
+  },
+  "09a3624e1e9748cb8b98721f861c7664": {
+   "title": "广州局集团公司广深铁路物流中心职培信创电脑批量采购项目公告",
+   "projId": "a7abf416b0a8fd711083",
+   "bulletinUuid": "09a3624e1e9748cb8b98721f861c7664",
+   "attachments": [
+    {
+     "fileId": "1864310",
+     "associationId": "416706",
+     "attachmentType": "10",
+     "name": "国铁商城批量采购专区自动量化评分标准.docx",
+     "local": "data/rail_mall_files/a7abf416b0a8/01_国铁商城批量采购专区自动量化评分标准.docx",
+     "size": 38037
+    }
+   ]
+  },
+  "8cc367207d8f47acab0c3a16df710089": {
+   "title": "中国铁路兰州局集团公司兰州金轮实业有限责任公司信创台式电脑批量采购项目公告",
+   "projId": "b3a9f4097bad1ff71053",
+   "bulletinUuid": "8cc367207d8f47acab0c3a16df710089",
+   "attachments": []
+  },
+  "aaad3c425bb547ca9c0ac45401b5612e": {
+   "title": "《人民铁道》报业有限公司铁道影视（北京）有限责任公司3.5英寸SATA企业级硬盘批量采购项目公告",
+   "projId": "8072422201995e711108",
+   "bulletinUuid": "aaad3c425bb547ca9c0ac45401b5612e",
+   "attachments": []
+  },
+  "3504bcf8831a4d899804b79610b4e2b7": {
+   "title": "北京局集团公司天津车务段监控硬盘批量采购项目公告",
+   "projId": "87b3528f2297adb51058",
+   "bulletinUuid": "3504bcf8831a4d899804b79610b4e2b7",
+   "attachments": []
   }
  }
 }
