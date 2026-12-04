@@ -286,10 +286,12 @@ def run_fetch(db_file, pdf_dir, flag=0, seed_days=14, verbose=True):
             except Exception as e:  # noqa
                 print("  [warn] %s 服务要求提取失败: %s" % (nid, e))
         d["detail_fetched"] = 1
-        # 公告日期 = 首次上架日（首次进入官网进行中集合被抓到的那天），稳定不变，供日历/日期筛选；
-        # 官网列表上架日（每日刷新成当天）另存 meta mkt_list_latest，只用于表头"最新日期"
+        # 公告日期 = 实际发标日期（publish_date 已优先取询价通知书 PDF 落款日，验证 82/82 准确），
+        # 稳定不变，供日历/日期筛选；只在插入时写入、后续抓取不覆盖（见 db.upsert_announcement）。
+        # 不再用抓取当天——否则"当天未抓、次日入库"会默认成次日，让用户误以为是新发标的公告。
+        # publish_date 缺失时才退回抓取当天兜底；官网列表上架日另存 meta mkt_list_latest，只供表头"最新日期"。
         if int(nid) not in existing:
-            d["pub_date"] = time.strftime("%Y-%m-%d")
+            d["pub_date"] = (d.get("publish_date") or time.strftime("%Y-%m-%d"))[:10]
         db.upsert_announcement(db_file, d)
         if int(nid) > max_id:
             max_id = int(nid)

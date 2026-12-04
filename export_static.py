@@ -181,8 +181,8 @@ def export_zycg(out):
             meta[r["key"]] = r["value"]
     except Exception:
         pass
-    # 官网列表上架日期（进行中集合每日刷新，通常=抓取当天）。作为进行中询价的"公告日期"，
-    # 使日历/日期筛选/排序与官网页面显示一致；详情弹层另保留原始发标日期（publish_date）。
+    # 官网列表上架日期（进行中集合每日刷新，通常=抓取当天）。现仅作为 pub_date/publish_date
+    # 双缺失时进行中项的兜底，以及表头"最新日期"取最大值的候选；条目"公告日期"一律用实际发标日期。
     list_latest = (meta.get("mkt_list_latest") or "")[:10]
     items = []
     raw = {}
@@ -212,9 +212,10 @@ def export_zycg(out):
             "org_name": d["org_name"], "purchase_company": d["purchase_company"],
             "budget_amount": d["budget_amount"], "budget_num": budget,
             "end_time": d["end_time"], "publish_date": d["publish_date"],
-            # 公告日期=首次上架日（DB pub_date，fetcher 入库时写入且不被后续抓取覆盖）；
-            # 缺失时进行中项回落官网列表上架日，保证日历不空
-            "pub_date": (d.get("pub_date") or (list_latest if d["is_end"] == 0 else "")),
+            # 公告日期=实际发标日期（DB pub_date，fetcher 入库时写入=publish_date 且不被后续抓取覆盖）；
+            # 缺失时先退回 publish_date，进行中项再回落官网列表上架日 list_latest，保证日历不空
+            "pub_date": (d.get("pub_date") or d.get("publish_date")
+                         or (list_latest if d["is_end"] == 0 else ""))[:10],
             "category": d["category"], "brands": d["brands"],
             "is_end": d["is_end"], "enquiry_no": d["enquiry_no"],
             "has_pdf": has_pdf,
@@ -225,7 +226,7 @@ def export_zycg(out):
         })
     # 2026-11-23 起：官网列表 = 当前进行中询价集合（发标日期分散）。
     # 进行中（is_end=0）全部展示，与官网口径一致；已结束沿用"最近 3 个发标日期"（2026-11-17 轮换规则）。
-    # 窗口只取已结束项的原始发标日期，避免进行中项的合成上架日（=今天）占用窗口槽位。
+    # 窗口只取已结束项的实际发标日期（publish_date），进行中项全量展示不占窗口槽位。
     days = sorted({(it["publish_date"] or "")[:10] for it in items
                    if it.get("is_end") != 0 and it.get("publish_date")}
                  , reverse=True)
@@ -269,7 +270,8 @@ def export_zycg(out):
             "org_name": d["org_name"], "purchase_company": d["purchase_company"],
             "budget_amount": d["budget_amount"], "budget_num": it["budget_num"],
             "end_time": d["end_time"], "publish_date": d["publish_date"],
-            "pub_date": (list_latest if d["is_end"] == 0 else (d.get("pub_date") or "")),
+            # 详情弹层「发布日期」= 实际发标日期（pub_date 入库即=publish_date），不再按进行中强制成 list_latest
+            "pub_date": (d.get("pub_date") or d.get("publish_date") or "")[:10],
             "category": d["category"], "brands": d["brands"], "is_end": d["is_end"],
             "enquiry_no": d["enquiry_no"], "pdf_url": d["pdf_url"],
             "pdf_path": rr["pdf_path"], "products": rr["products"],
@@ -627,10 +629,10 @@ def _consistency_check(out):
            or (i.get("pub_date") and not date_re.match(i["pub_date"][:10]))]
     if bad:
         errs.append("日期格式非法 %s: %s" % (bad[:5], bad[0]))
-    # 2) 进行中询价必须带首次上架日（pub_date），否则日历/筛选会丢日期
+    # 2) 进行中询价必须带公告日期（pub_date=实际发标日期），否则日历/筛选会丢日期
     nopub = [i["id"] for i in items if i.get("source") == "询价" and i.get("is_end") == 0 and not i.get("pub_date")]
     if nopub:
-        errs.append("进行中询价缺首次上架日: %s" % nopub[:5])
+        errs.append("进行中询价缺公告日期: %s" % nopub[:5])
     # 3) 日历 available_dates 必须与条目日期逐日汇总完全一致（防导出两侧脱节）
     calc = Counter()
     for i in items:
@@ -660,7 +662,7 @@ def _consistency_check(out):
         errs.append("无进行中询价条目")
     if errs:
         raise RuntimeError("导出自检失败（禁止部署）: " + " | ".join(errs))
-    print("[自检] 央采一致性通过：日期格式/首次上架日/日历对齐/最新日期/新标注计数/进行中非空")
+    print("[自检] 央采一致性通过：日期格式/公告日期/日历对齐/最新日期/新标注计数/进行中非空")
 
 
 def main():
