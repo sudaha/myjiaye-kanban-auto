@@ -1,7 +1,7 @@
 {
  "source": "zycg.gov.cn main site",
- "updated_at": "2026-12-03T14:09:11+08:00",
- "count": 159,
+ "updated_at": "2026-12-04 10:09:59",
+ "count": 162,
  "items": [
   {
    "id": "da18858c-eeb3-11f1-9615-fa163ee0ead6",
@@ -22,6 +22,15 @@
    "seen_date": "2026-12-03"
   },
   {
+   "id": "cc67f46e-eefb-11f1-9615-fa163ee0ead6",
+   "title": "中国人民大学附属中学园博园校区校园信息化设备采购项目招标公告",
+   "buyer": "中国人民大学附属中学",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/694b1650-764b-4d0d-9d28-3ca2fac5ec64.html",
+   "notice_type": "招标采购公告",
+   "seen_date": "2026-12-04"
+  },
+  {
    "id": "792a2464-eec1-11f1-9615-fa163ee0ead6",
    "title": "江西省气象数据中心面向短临预报的华东区域（上海、浙江、江西、福建）气象大数据云平台支撑算力及存储扩充项目-江西省采购项目招标公告",
    "buyer": "",
@@ -29,6 +38,15 @@
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/9641e952-cc50-4a3b-95cc-ca33068a4134.html",
    "notice_type": "招标采购公告",
    "seen_date": "2026-12-03"
+  },
+  {
+   "id": "4c48a0c5-eee9-11f1-9615-fa163ee0ead6",
+   "title": "中国科学技术信息研究所2026年国科管系统基础运行环境软硬件设备采购项目（二次）招标公告",
+   "buyer": "中国科学技术信息研究所",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/dbf0a99f-fdca-4558-aad8-12276719a076.html",
+   "notice_type": "招标采购公告",
+   "seen_date": "2026-12-04"
   },
   {
    "id": "49cac040-eebb-11f1-9615-fa163ee0ead6",
@@ -56,6 +74,15 @@
    "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/24a17425-34d7-477a-a005-90de243678d0.html",
    "notice_type": "招标采购公告",
    "seen_date": "2026-12-03"
+  },
+  {
+   "id": "07eb45af-eee4-11f1-9615-fa163ee0ead6",
+   "title": "中国人民警察大学人工智能算力资源建设采购项目（三次）招标公告",
+   "buyer": "中国人民警察大学",
+   "date": "2026-12-03",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/1b4034c7-ebb8-43b9-bced-c016a5651d0d.html",
+   "notice_type": "招标采购公告",
+   "seen_date": "2026-12-04"
   },
   {
    "id": "d8b45460-ede5-11f1-9615-fa163ee0ead6",

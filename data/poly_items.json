@@ -1,7 +1,121 @@
 {
- "updated_at": "2026-12-03 09:47:26",
- "total": 541,
+ "updated_at": "2026-12-04 09:32:11",
+ "total": 547,
  "items": [
+  {
+   "id": "1578108604207230976",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "保利文体平台·沙井文体中心小程序中选候选供应商公示",
+   "code": "XBCG20261117000012",
+   "section_code": "XBCG20261117000012-0001",
+   "tenderer": "保利文体发展（深圳）有限公司",
+   "agency": "",
+   "publish_date": "2026-12-03",
+   "publish_time": "2026-12-03 18:00:00",
+   "bid_end_time": "2026-12-06 18:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1578108256683438080",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "中国食品发酵工业研究院有限公司物料定向精制系统公开招标公告",
+   "code": "GKZB20261203000003",
+   "section_code": "GKZB20261203000003-0001",
+   "tenderer": "中国食品发酵工业研究院有限公司",
+   "agency": "",
+   "publish_date": "2026-12-03",
+   "publish_time": "2026-12-03 18:00:00",
+   "bid_end_time": "2026-12-24 09:30:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1578105939049459713",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "中国食品发酵工业研究院有限公司生物反应集成系统公开招标公告",
+   "code": "GKZB20261203000002",
+   "section_code": "GKZB20261203000002-0001",
+   "tenderer": "中国食品发酵工业研究院有限公司",
+   "agency": "",
+   "publish_date": "2026-12-03",
+   "publish_time": "2026-12-03 18:00:00",
+   "bid_end_time": "2026-12-24 09:30:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1578105565211144193",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "中国食品发酵工业研究院有限公司物料处理与制剂系统公开招标公告",
+   "code": "GKZB20261203000001",
+   "section_code": "GKZB20261203000001-0001",
+   "tenderer": "中国食品发酵工业研究院有限公司",
+   "agency": "",
+   "publish_date": "2026-12-03",
+   "publish_time": "2026-12-03 18:00:00",
+   "bid_end_time": "2026-12-24 09:30:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1578033204160524288",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "保利票务公司股权评估服务采购候选人公示",
+   "code": "XBCG20261103000016",
+   "section_code": "XBCG20261103000016-0001",
+   "tenderer": "北京保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-03",
+   "publish_time": "2026-12-03 13:00:23",
+   "bid_end_time": "2026-12-07 09:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1578004850498859008",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "关于招募2027年度城际交通机票供应商的请示询比采购公告",
+   "code": "XBCG20261128000001",
+   "section_code": "XBCG20261128000001-0001",
+   "tenderer": "沈阳保利大剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-03",
+   "publish_time": "2026-12-03 13:00:00",
+   "bid_end_time": "2026-12-23 13:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
   {
    "id": "1577746418938556416",
    "notice_type": 3,
@@ -228,7 +342,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1576983693631844353",
@@ -247,7 +361,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1576928244030648321",
@@ -285,7 +399,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1575866090011635713",
@@ -304,7 +418,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1575843887215947777",
@@ -503,7 +617,7 @@
    "attachments": [
     {
      "name": "保利财务有限公司网络数据库及中间件安全运维服务项目公开招标公告.pdf",
-     "url": "https://gyl.poly.com.cn/op-bljt/1376996122390716417/2/2026/11/24/1574889780484628481/1574889780497211392/%E4%BF%9D%E5%88%A9%E8%B4%A2%E5%8A%A1%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%E7%BD%91%E7%BB%9C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8F%8A%E4%B8%AD%E9%97%B4%E4%BB%B6%E5%AE%89%E5%85%A8%E8%BF%90%E7%BB%B4%E6%9C%8D%E5%8A%A1%E9%A1%B9%E7%9B%AE%E5%85%AC%E5%BC%80%E6%8B%9B%E6%A0%87%E5%85%AC%E5%91%8A.pdf?response-content-disposition=attachment%3Bfilename%3D%25E4%25BF%259D%25E5%2588%25A9%25E8%25B4%25A2%25E5%258A%25A1%25E6%259C%2589%25E9%2599%2590%25E5%2585%25AC%25E5%258F%25B8%25E7%25BD%2591%25E7%25BB%259C%25E6%2595%25B0%25E6%258D%25AE%25E5%25BA%2593%25E5%258F%258A%25E4%25B8%25AD%25E9%2597%25B4%25E4%25BB%25B6%25E5%25AE%2589%25E5%2585%25A8%25E8%25BF%2590%25E7%25BB%25B4%25E6%259C%258D%25E5%258A%25A1%25E9%25A1%25B9%25E7%259B%25AE%25E5%2585%25AC%25E5%25BC%2580%25E6%258B%259B%25E6%25A0%2587%25E5%2585%25AC%25E5%2591%258A.pdf&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20261203T014733Z&X-Amz-SignedHeaders=host&X-Amz-Expires=1800&X-Amz-Credential=admin%2F20261203%2Fcn-north-1%2Fs3%2Faws4_request&X-Amz-Signature=a831fc1b787b789ce14227938902c32288ef2f012ade7b20d69fe3bf50a474e6",
+     "url": "https://gyl.poly.com.cn/op-bljt/1376996122390716417/2/2026/11/24/1574889780484628481/1574889780497211392/%E4%BF%9D%E5%88%A9%E8%B4%A2%E5%8A%A1%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%E7%BD%91%E7%BB%9C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8F%8A%E4%B8%AD%E9%97%B4%E4%BB%B6%E5%AE%89%E5%85%A8%E8%BF%90%E7%BB%B4%E6%9C%8D%E5%8A%A1%E9%A1%B9%E7%9B%AE%E5%85%AC%E5%BC%80%E6%8B%9B%E6%A0%87%E5%85%AC%E5%91%8A.pdf?response-content-disposition=attachment%3Bfilename%3D%25E4%25BF%259D%25E5%2588%25A9%25E8%25B4%25A2%25E5%258A%25A1%25E6%259C%2589%25E9%2599%2590%25E5%2585%25AC%25E5%258F%25B8%25E7%25BD%2591%25E7%25BB%259C%25E6%2595%25B0%25E6%258D%25AE%25E5%25BA%2593%25E5%258F%258A%25E4%25B8%25AD%25E9%2597%25B4%25E4%25BB%25B6%25E5%25AE%2589%25E5%2585%25A8%25E8%25BF%2590%25E7%25BB%25B4%25E6%259C%258D%25E5%258A%25A1%25E9%25A1%25B9%25E7%259B%25AE%25E5%2585%25AC%25E5%25BC%2580%25E6%258B%259B%25E6%25A0%2587%25E5%2585%25AC%25E5%2591%258A.pdf&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20261204T013219Z&X-Amz-SignedHeaders=host&X-Amz-Expires=1800&X-Amz-Credential=admin%2F20261204%2Fcn-north-1%2Fs3%2Faws4_request&X-Amz-Signature=a4be7cfd95fedde1ac7eee2645ba4c47f61bc809e21f872669da9956172765f9",
      "local": "1574889796537036800_保利财务有限公司网络数据库及中间件安全运维服务项目公开招标公告.pdf",
      "size": 80709
     }
