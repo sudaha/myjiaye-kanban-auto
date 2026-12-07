@@ -1,7 +1,140 @@
 {
- "updated_at": "2026-12-04 09:32:11",
- "total": 547,
+ "updated_at": "2026-12-07 09:34:11",
+ "total": 553,
  "items": [
+  {
+   "id": "1567922139421536256",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "关于电梯维保项目的采购申请询比采购公告",
+   "code": "XBCG20261104000016",
+   "section_code": "XBCG20261104000016-0001",
+   "tenderer": "福州保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-11-05",
+   "publish_time": "2026-11-05 16:00:00",
+   "bid_end_time": "2026-12-02 15:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 0
+  },
+  {
+   "id": "1578786734460952577",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "关于招募2027年度城际交通火车票供应商的请示询比采购公告",
+   "code": "XBCG20261205000001",
+   "section_code": "XBCG20261205000001-0001",
+   "tenderer": "沈阳保利大剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-05",
+   "publish_time": "2026-12-05 15:00:00",
+   "bid_end_time": "2026-12-25 15:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1578474086522417152",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "农业中关村综合科研中心1号中心项目洁净区公开招标公告",
+   "code": "GKZB20261204000001",
+   "section_code": "GKZB20261204000001-0001",
+   "tenderer": "中国食品发酵工业研究院有限公司",
+   "agency": "",
+   "publish_date": "2026-12-04",
+   "publish_time": "2026-12-04 19:00:00",
+   "bid_end_time": "2026-12-25 09:30:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1578458661838286849",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于琴台音乐节前宣及快闪视频拍摄制作的请示候选人公示",
+   "code": "XBCG20261130000035",
+   "section_code": "XBCG20261130000035-0001",
+   "tenderer": "武汉琴台大剧院管理有限公司音乐厅分公司",
+   "agency": "",
+   "publish_date": "2026-12-04",
+   "publish_time": "2026-12-04 17:11:00",
+   "bid_end_time": "2026-12-09 12:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1578451048928522241",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于福州海峡文化艺术中心外墙清洗的请示候选人公示",
+   "code": "XBCG20261125000009",
+   "section_code": "XBCG20261125000009-0001",
+   "tenderer": "福州保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-04",
+   "publish_time": "2026-12-04 16:40:45",
+   "bid_end_time": "2026-12-08 17:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1578425769942200321",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于申请山东公司软装洗护、 硬面养护服务项目的采购请示候选人公示",
+   "code": "XBCG20261130000021",
+   "section_code": "XBCG20261130000021-0001",
+   "tenderer": "山东保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-04",
+   "publish_time": "2026-12-04 15:00:18",
+   "bid_end_time": "2026-12-05 15:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 0
+  },
+  {
+   "id": "1578366315519422465",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于《绝区零2026fes嘉年华音乐会》随票附赠伴手礼采购项目购物袋的请示候选人公示",
+   "code": "XBCG20261117000013",
+   "section_code": "XBCG20261117000013-0003",
+   "tenderer": "北京保利演艺文化发展有限公司",
+   "agency": "",
+   "publish_date": "2026-12-04",
+   "publish_time": "2026-12-04 11:00:41",
+   "bid_end_time": "2026-12-07 11:30:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
   {
    "id": "1578108604207230976",
    "notice_type": 3,
@@ -19,7 +152,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1578108256683438080",
@@ -95,7 +228,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1578004850498859008",
@@ -133,7 +266,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1577726306949427201",
@@ -152,7 +285,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1577667833791918081",
@@ -209,7 +342,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1569742370972180480",
@@ -266,7 +399,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1577355707567190016",
@@ -304,7 +437,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1568293434354049024",
@@ -617,7 +750,7 @@
    "attachments": [
     {
      "name": "保利财务有限公司网络数据库及中间件安全运维服务项目公开招标公告.pdf",
-     "url": "https://gyl.poly.com.cn/op-bljt/1376996122390716417/2/2026/11/24/1574889780484628481/1574889780497211392/%E4%BF%9D%E5%88%A9%E8%B4%A2%E5%8A%A1%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%E7%BD%91%E7%BB%9C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8F%8A%E4%B8%AD%E9%97%B4%E4%BB%B6%E5%AE%89%E5%85%A8%E8%BF%90%E7%BB%B4%E6%9C%8D%E5%8A%A1%E9%A1%B9%E7%9B%AE%E5%85%AC%E5%BC%80%E6%8B%9B%E6%A0%87%E5%85%AC%E5%91%8A.pdf?response-content-disposition=attachment%3Bfilename%3D%25E4%25BF%259D%25E5%2588%25A9%25E8%25B4%25A2%25E5%258A%25A1%25E6%259C%2589%25E9%2599%2590%25E5%2585%25AC%25E5%258F%25B8%25E7%25BD%2591%25E7%25BB%259C%25E6%2595%25B0%25E6%258D%25AE%25E5%25BA%2593%25E5%258F%258A%25E4%25B8%25AD%25E9%2597%25B4%25E4%25BB%25B6%25E5%25AE%2589%25E5%2585%25A8%25E8%25BF%2590%25E7%25BB%25B4%25E6%259C%258D%25E5%258A%25A1%25E9%25A1%25B9%25E7%259B%25AE%25E5%2585%25AC%25E5%25BC%2580%25E6%258B%259B%25E6%25A0%2587%25E5%2585%25AC%25E5%2591%258A.pdf&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20261204T013219Z&X-Amz-SignedHeaders=host&X-Amz-Expires=1800&X-Amz-Credential=admin%2F20261204%2Fcn-north-1%2Fs3%2Faws4_request&X-Amz-Signature=a4be7cfd95fedde1ac7eee2645ba4c47f61bc809e21f872669da9956172765f9",
+     "url": "https://gyl.poly.com.cn/op-bljt/1376996122390716417/2/2026/11/24/1574889780484628481/1574889780497211392/%E4%BF%9D%E5%88%A9%E8%B4%A2%E5%8A%A1%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%E7%BD%91%E7%BB%9C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8F%8A%E4%B8%AD%E9%97%B4%E4%BB%B6%E5%AE%89%E5%85%A8%E8%BF%90%E7%BB%B4%E6%9C%8D%E5%8A%A1%E9%A1%B9%E7%9B%AE%E5%85%AC%E5%BC%80%E6%8B%9B%E6%A0%87%E5%85%AC%E5%91%8A.pdf?response-content-disposition=attachment%3Bfilename%3D%25E4%25BF%259D%25E5%2588%25A9%25E8%25B4%25A2%25E5%258A%25A1%25E6%259C%2589%25E9%2599%2590%25E5%2585%25AC%25E5%258F%25B8%25E7%25BD%2591%25E7%25BB%259C%25E6%2595%25B0%25E6%258D%25AE%25E5%25BA%2593%25E5%258F%258A%25E4%25B8%25AD%25E9%2597%25B4%25E4%25BB%25B6%25E5%25AE%2589%25E5%2585%25A8%25E8%25BF%2590%25E7%25BB%25B4%25E6%259C%258D%25E5%258A%25A1%25E9%25A1%25B9%25E7%259B%25AE%25E5%2585%25AC%25E5%25BC%2580%25E6%258B%259B%25E6%25A0%2587%25E5%2585%25AC%25E5%2591%258A.pdf&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20261207T013420Z&X-Amz-SignedHeaders=host&X-Amz-Expires=1800&X-Amz-Credential=admin%2F20261207%2Fcn-north-1%2Fs3%2Faws4_request&X-Amz-Signature=7676b62c1924530a62eb588ac8cab0cd5c4cb2e200ae645f9e181a8bb147f5da",
      "local": "1574889796537036800_保利财务有限公司网络数据库及中间件安全运维服务项目公开招标公告.pdf",
      "size": 80709
     }
@@ -1357,25 +1490,6 @@
    "publish_date": "2026-09-30",
    "publish_time": "2026-09-30 15:00:00",
    "bid_end_time": "2026-10-22 09:00:00",
-   "project_type": "",
-   "pattern": "",
-   "organize_form": "",
-   "category": null,
-   "it_hint": false,
-   "is_open": 0
-  },
-  {
-   "id": "1567922139421536256",
-   "notice_type": 1,
-   "notice_type_name": "采购公告",
-   "title": "关于电梯维保项目的采购申请询比采购公告",
-   "code": "XBCG20261104000016",
-   "section_code": "XBCG20261104000016-0001",
-   "tenderer": "福州保利剧院管理有限公司",
-   "agency": "",
-   "publish_date": "2026-11-05",
-   "publish_time": "2026-11-05 16:00:00",
-   "bid_end_time": "2026-12-02 15:00:00",
    "project_type": "",
    "pattern": "",
    "organize_form": "",

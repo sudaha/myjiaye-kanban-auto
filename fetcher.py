@@ -119,8 +119,9 @@ def fetch_detail(nid):
         "purchase_company": obj.get("purchaseCompany") or obj.get("orgName") or data.get("orgName"),
         "budget_amount": obj.get("budgetAmount"),
         "end_time": obj.get("endTimeStr") or obj.get("endTime"),
-        # 发标日期优先取询价通知书 PDF 落款日（attchList.created），缺省才退回平台上架时间
-        "publish_date": _norm_pub_date(pdf_created or data.get("shortPublistTime") or obj.get("shortPublistTime")),
+        # 发标/公告日期 = 官网上架日（shortPublistTime，稳定=实际上架日，用户口径）。
+        # 缺省时退回询价通知书 PDF 落款日（attchList.created）兜底。
+        "publish_date": _norm_pub_date(data.get("shortPublistTime") or obj.get("shortPublistTime") or pdf_created),
         "is_end": None,  # run_fetch 依据 end_time 计算
         "products": prods,
         "brands": ",".join(all_brands),
@@ -286,12 +287,12 @@ def run_fetch(db_file, pdf_dir, flag=0, seed_days=14, verbose=True):
             except Exception as e:  # noqa
                 print("  [warn] %s 服务要求提取失败: %s" % (nid, e))
         d["detail_fetched"] = 1
-        # 公告日期 = 实际发标日期（publish_date 已优先取询价通知书 PDF 落款日，验证 82/82 准确），
-        # 稳定不变，供日历/日期筛选；只在插入时写入、后续抓取不覆盖（见 db.upsert_announcement）。
-        # 不再用抓取当天——否则"当天未抓、次日入库"会默认成次日，让用户误以为是新发标的公告。
-        # publish_date 缺失时才退回抓取当天兜底；官网列表上架日另存 meta mkt_list_latest，只供表头"最新日期"。
+        # 公告日期 = 官网上架日（shortPublistTime，实测稳定=实际上架日，用户口径），稳定不变供日历/筛选；
+        # 只在插入时写入、后续抓取不覆盖（见 db.upsert_announcement）。不再用抓取当天或 PDF 落款日
+        # （落款日早于上架日，会把新标挪到早几天，导致当天看起来无新发布）。上架日缺失才退回抓取当天兜底。
         if int(nid) not in existing:
-            d["pub_date"] = (d.get("publish_date") or time.strftime("%Y-%m-%d"))[:10]
+            d["pub_date"] = (_norm_pub_date(r.get("shortPublistTime"))
+                             or d.get("publish_date") or time.strftime("%Y-%m-%d"))[:10]
         db.upsert_announcement(db_file, d)
         if int(nid) > max_id:
             max_id = int(nid)
