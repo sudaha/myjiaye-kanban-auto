@@ -18,8 +18,9 @@ LIST_URL = (BASE + "/proxy/platform-service/platform/notice/"
             "queryEnquiryOnlineAndNoticePageList?platformId=20&queryFlag={flag}"
             "&yn=1&publish=1&pageSize={ps}&pageNum={pn}")
 DETAIL_URL = BASE + "/proxy/platform-service/platform/notice/queryMallNoticeById?platformId=20&id={nid}"
+# 注意：官网 WAF 会拦截缩短版 UA（Chrome/124.0 直接 403），必须用完整四段版本号。
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+      "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
 TIMEOUT = 25
 
 
@@ -39,8 +40,15 @@ def http_get_json(url, retries=3):
     last = None
     for i in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA,
-                                                       "Accept": "application/json"})
+            # 官网 WAF 自 2026-12-07 起校验来源头：仅 UA 会返回 403 错误页，
+            # 需补齐 Referer/Origin/Accept-Language 才放行（实测仅加 Referer 仍 403）。
+            req = urllib.request.Request(url, headers={
+                "User-Agent": UA,
+                "Accept": "application/json, text/plain, */*",
+                "Referer": BASE + "/mall-view/",
+                "Origin": BASE,
+                "Accept-Language": "zh-CN,zh;q=0.9",
+            })
             with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
                 raw = r.read().decode("utf-8", "ignore")
             return json.loads(raw)
