@@ -1,1 +1,49 @@
-{"date":"2026-12-08","slot":"09:30","items":{"rail_mall":"skipped_no_ukey","rail_public":"ok","poly":"ok","win_news":"partial","zycg_mkt":"none_new","zycgmain":"ok"},"finished_at":"10:17:10","deployed":true}
+{
+ "date": "2026-12-08",
+ "slot": "14:00",
+ "items": {
+  "rail_mall": "skipped_no_ukey",
+  "rail_public": "ok",
+  "poly": "none_new",
+  "zycg_mkt": "none_new",
+  "zycgmain": "ok",
+  "win_news": "ok"
+ },
+ "detail": {
+  "rail_mall": {
+   "status": "skipped_no_ukey",
+   "note": "jdcloud.loginData.token 存在但已过期，queryProjectPageList 返回 0-0004 未登录；基线 44 条项目/83 项目键附件未改动，未抓取"
+  },
+  "rail_public": {
+   "window": "2026-12-05~2026-12-08",
+   "added": 3,
+   "total": 133,
+   "open": 41,
+   "note": "重跑 rail_fetcher.py 增量；新增 3 条（哈尔滨局服务器×2、济南局青岛站交换机×1）；已与历史 125 条合并"
+  },
+  "poly": {
+   "note": "晨抓已完成，本次不重跑"
+  },
+  "zycg_mkt": {
+   "note": "晨抓 fetcher.py 候选 37、新增 0，本次不重跑；线上 status.json last_fetch 仍为 2026-12-07 16:44:12"
+  },
+  "zycgmain": {
+   "note": "晨抓已完成 +5 条 IT，本次不重跑"
+  },
+  "win_news": {
+   "window": "2026-12-05~2026-12-08",
+   "candidates": 20,
+   "verified": 20,
+   "detail_targets": 17,
+   "scanned": 17,
+   "failed": 0,
+   "true_wins": 0,
+   "gaps_closed": 3,
+   "note": "补核 09:30 遗留 5 条详情失败 + 3 条列表缺口（04/05/07 网络 p1），17/17 全部核完，无命中"
+  }
+ },
+ "wins_changed": 0,
+ "wins_total": 9,
+ "deployed": true,
+ "finished_at": "2026-12-08T14:24:20"
+}
