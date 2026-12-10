@@ -1,18 +1,18 @@
 {
  "date": "2026-12-10",
- "slot": "09:30",
+ "slot": "14:00",
  "items": {
   "rail_mall": "skipped_no_ukey",
   "rail_public": "ok",
-  "poly": "none_new",
-  "win_news": "none_new",
+  "poly": "ok",
+  "win_news": "partial",
   "zycg_mkt": "none_new",
   "zycgmain": "ok"
  },
  "detail": {
   "rail_mall": {
    "status": "skipped_no_ukey",
-   "note": "Chrome jdcloud.loginData.token 已于 2026-06-29 前后过期，queryProjectPageList?pageNo=1 返回 0-0004；按红线未抓取，基线 44 项目/附件 45KB 未改动，14:00 重试"
+   "note": "Chrome 中 jdcloud.loginData.token 存在但为陈旧 32hex；queryProjectPageList?pageNo=1 裸 token 调用返回 0-0004 未登录（未加 Bearer）。按红线未抓取，基线 44 项目 / 83 项目键附件 / 39 个附件文件完全未改动，明日 09:30 需插 UKey 后重试"
   },
   "rail_public": {
    "window": "120d",
@@ -20,60 +20,50 @@
    "removed_expired": 3,
    "total": 129,
    "open": 37,
-   "note": "cg.95306.cn 增量；新增呼局包头电务段无线AP/防火墙、沈阳局灾备数据中心服务器、哈局信创服务器、成局综合视频终端及服务器；移除 3 条已截止"
+   "added_titles": [
+    "12-10 呼和浩特局包头电务段无线AP、防火墙竞争性谈判（网络，截止 12-14）",
+    "12-09 沈阳局沈阳灾备数据中心工程服务器设备购置（服务器，截止 12-14）",
+    "12-09 哈尔滨局哈铁科技广汉科峰信创服务器采购（服务器，截止 12-14）",
+    "12-09 成都局综合视频终端及服务器恶意代码（服务器，截止 12-14）"
+   ],
+   "note": "cg.95306.cn 全量重跑后与昨日基线对比；列表多组 0-0203 按 25 秒退避后完成，写入 129 条"
   },
   "poly": {
-   "total": 574,
-   "added": 0,
-   "note": "gyl.poly.com.cn 增量幂等，无新增"
+   "raw": 790,
+   "projects": 574,
+   "added": 8,
+   "removed": 0,
+   "note": "gyl.poly.com.cn 增量；新增 8 条均为剧院/舞台/运输/服饰/审计等非 IT 类候选人公示，无 IT 在投新增"
   },
   "win_news": {
-   "window": "2026-12-09 10:00~2026-12-10 09:52",
-   "zycg_main": {
-    "candidates": 5,
-    "scanned": 5,
-    "hits": 0
-   },
-   "zycg_mall": {
-    "candidates": 143,
-    "scanned": 143,
-    "hits": 0,
-    "near_miss": 5
-   },
-   "poly": {
-    "candidates": 8,
-    "scanned": 8,
-    "hits": 0
-   },
-   "rail": {
-    "candidates": 60,
-    "scanned": 12,
-    "hits": 0,
-    "gaps": 48
-   },
-   "note": "四源工商全称精确匹配命中 0；央采卖场 5 条我方在初审未通过名单记 near_miss 不发布；国铁 48 条因 20s 限流未核验，记为缺口"
+   "window": "2026-12-09~2026-12-10",
+   "wins_total": 9,
+   "wins_changed": 0,
+   "zycg_main": {"candidates": 0, "scanned": 0, "hits": 0},
+   "zycg_mall": {"candidates": 143, "scanned": 143, "hits": 0, "near_miss": 5},
+   "poly": {"candidates": 7, "scanned": 7, "hits": 0},
+   "rail": {"status": "blocked_0-0203", "list_requests_blocked": 36, "list_ok": 0},
+   "note": "央采主站 12-09 起无中标/成交公告入 IT 口径；央采卖场 143 条成交公告中我方名称出现 5 次，均为 12-08 那批「未通过初审名单」（833933/833864/833772/833761/833757），不是成交方，不发布；保利 7 条候选人公示按 winBidCandidateList.bidderName 结构化核验 0 命中。国铁中标/成交公告（noticeType 04/05/07/08）列表查询全部返回 0-0203，36 次被拒、0 次成功，记为覆盖缺口"
   },
   "zycg_mkt": {
+   "candidates": 57,
    "added": 0,
-   "note": "mkt.zycg.gov.cn 增量，列表候选 57、待抓详情 0；new_ids.json 保持 2026-12-10 空集"
+   "note": "mkt.zycg.gov.cn 增量：列表候选 57 条全部已在库，新增 0；new_ids.json 仍为 2026-12-10，max_notice_id 无变化"
   },
   "zycgmain": {
-   "channel": "browser",
-   "primary": "zycgmain_hunter.py 30 分钟窗口 9 次探测全部被拒，库内 296 条无变化",
-   "pages": 9,
-   "api_total": 1994,
-   "fetched": 108,
-   "it_hits": 34,
-   "added": 23,
+   "channel": "hunter,browser",
+   "primary": "zycgmain_hunter.py 25 分钟窗口 8 次探测全被拒（0 变化，cursor 仍为 0 页）",
+   "browser_recheck": "Chrome 只读通道 selectInfoMore.do 三页 36 条（接口 total 714），IT 命中 10 条全部已在库，本路新增 0",
+   "added_by_parallel_slot": 23,
    "total": 319,
-   "note": "改用用户 Chrome 只读通道 selectInfoMore.do（pageSize=12、3 页/次、间隔 1.5s），详情 URL 取接口 pageurl；按 id 去重合并"
+   "note": "并发槽位在 10:45 前后经 Chrome 通道将库内 296 条补到 319 条（12-10 4 条、12-09 4 条为最新一批），已确认无重复 id；本机 hunter 自身未贡献新增"
   }
  },
  "wins_changed": 0,
  "wins_total": 9,
  "deployed": true,
- "deploy_url": "https://80e718b3.myjiaye-kanban.pages.dev",
+ "deploy_url": "https://132cc4c7.myjiaye-kanban.pages.dev",
  "online_version": "202612101056",
  "download_check": "PASS",
- "finished_at": "10:58:31"
+ "finished_at": "2026-12-10T11:10:00"
 }
