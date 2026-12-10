@@ -1,62 +1,79 @@
 {
- "date": "2026-12-09",
+ "date": "2026-12-10",
  "slot": "09:30",
  "items": {
   "rail_mall": "skipped_no_ukey",
   "rail_public": "ok",
-  "poly": "ok",
+  "poly": "none_new",
   "win_news": "none_new",
-  "zycg_mkt": "ok",
+  "zycg_mkt": "none_new",
   "zycgmain": "ok"
  },
  "detail": {
   "rail_mall": {
    "status": "skipped_no_ukey",
-   "note": "Chrome 中 jdcloud.loginData.token 存在但 queryProjectPageList?pageNo=1 返回 0-0004 未登录；按红线未抓取，基线 44 项目/83 项目键附件未改动，14:00 重试"
+   "note": "Chrome jdcloud.loginData.token 已于 2026-06-29 前后过期，queryProjectPageList?pageNo=1 返回 0-0004；按红线未抓取，基线 44 项目/附件 45KB 未改动，14:00 重试"
   },
   "rail_public": {
    "window": "120d",
-   "added": 2,
-   "removed_expired": 7,
-   "total": 128,
-   "open": 35,
-   "note": "cg.95306.cn 增量；新增 12-09 成都局服务器硬盘内存条、12-08 广西沿海路由器；移除 7 条已截止项目；多次 0-0203 按 25 秒退避"
+   "added": 4,
+   "removed_expired": 3,
+   "total": 129,
+   "open": 37,
+   "note": "cg.95306.cn 增量；新增呼局包头电务段无线AP/防火墙、沈阳局灾备数据中心服务器、哈局信创服务器、成局综合视频终端及服务器；移除 3 条已截止"
   },
   "poly": {
-   "raw": 782,
-   "projects": 566,
-   "added": 5,
-   "note": "gyl.poly.com.cn 增量；新增 5 条均为剧院劳务/酒店/舞台机械类候选人公示，无 IT 在投新增"
+   "total": 574,
+   "added": 0,
+   "note": "gyl.poly.com.cn 增量幂等，无新增"
   },
   "win_news": {
-   "window": "2026-12-06~2026-12-09",
-   "zycg_main": {"candidates": 13, "scanned": 13, "hits": 0},
-   "zycg_mall": {"candidates": 185, "scanned": 185, "hits": 0, "near_miss": 5},
-   "poly": {"candidates": 10, "scanned": 10, "hits": 0},
-   "rail": {"candidates": 70, "scanned": 40, "hits": 0, "list_gaps": 6},
-   "note": "四源全部按工商全称精确匹配，命中 0；央采卖场正文出现我方名称 5 次均为未通过初审名单，不发布；国铁 6 组列表查询 0-0203 限额记为缺口，未新增待核验命中"
+   "window": "2026-12-09 10:00~2026-12-10 09:52",
+   "zycg_main": {
+    "candidates": 5,
+    "scanned": 5,
+    "hits": 0
+   },
+   "zycg_mall": {
+    "candidates": 143,
+    "scanned": 143,
+    "hits": 0,
+    "near_miss": 5
+   },
+   "poly": {
+    "candidates": 8,
+    "scanned": 8,
+    "hits": 0
+   },
+   "rail": {
+    "candidates": 60,
+    "scanned": 12,
+    "hits": 0,
+    "gaps": 48
+   },
+   "note": "四源工商全称精确匹配命中 0；央采卖场 5 条我方在初审未通过名单记 near_miss 不发布；国铁 48 条因 20s 限流未核验，记为缺口"
   },
   "zycg_mkt": {
-   "candidates": 57,
-   "added": 5,
-   "ids": ["834348", "834349", "834351", "834352", "834353"],
-   "note": "mkt.zycg.gov.cn 增量；new_ids.json 已更新为 2026-12-09"
+   "added": 0,
+   "note": "mkt.zycg.gov.cn 增量，列表候选 57、待抓详情 0；new_ids.json 保持 2026-12-10 空集"
   },
   "zycgmain": {
    "channel": "browser",
-   "primary": "zycgmain_hunter.py 30 分钟 WAF 窗口未开（285 条无变化，未落新 cursor）",
-   "pages": 3,
-   "api_total": 706,
-   "it_hits": 18,
-   "added": 11,
-   "total": 296,
+   "primary": "zycgmain_hunter.py 30 分钟窗口 9 次探测全部被拒，库内 296 条无变化",
+   "pages": 9,
+   "api_total": 1994,
+   "fetched": 108,
+   "it_hits": 34,
+   "added": 23,
+   "total": 319,
    "note": "改用用户 Chrome 只读通道 selectInfoMore.do（pageSize=12、3 页/次、间隔 1.5s），详情 URL 取接口 pageurl；按 id 去重合并"
   }
  },
  "wins_changed": 0,
  "wins_total": 9,
  "deployed": true,
- "deploy_url": "https://6c9c2899.myjiaye-kanban.pages.dev",
- "online_version": "202612091026",
- "finished_at": "2026-12-09T10:33:20"
+ "deploy_url": "https://80e718b3.myjiaye-kanban.pages.dev",
+ "online_version": "202612101056",
+ "download_check": "PASS",
+ "finished_at": "10:58:31"
 }
