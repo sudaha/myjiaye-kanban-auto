@@ -1,38 +1,65 @@
 {
- "date": "2026-12-14",
- "slot": "09:30",
- "items": {
-  "zycg_enquiry": "ok",
-  "poly": "ok",
-  "rail_mall": "skipped_no_ukey",
-  "rail_public": "not_run",
-  "win_news": "not_run",
-  "zycg_mkt": "not_run",
-  "zycgmain": "not_run"
- },
- "detail": {
-  "note": "本日 09:30 晨抓未按点执行（本地 last_fetch 停在 12-10 17:00:42），由 12-14 守望任务在 09:32-09:55 补齐央采询价与保利两路；国铁公开、喜报、卖场、委托主站本轮未跑，留待后续槽位。",
-  "zycg_enquiry": {
-   "status": "ok",
-   "candidates": 49,
-   "new": 49,
-   "note": "12-14 新增 49 条已入库，PDF 49/49 校验存在；过程中 OBS 附件曾返回 403，补 Referer/Accept-Language 后恢复，[skip] 留痕 id 836730-836740 等最终均已落地。"
+  "date": "2026-12-14",
+  "slot": "14:00",
+  "items": {
+    "zycg_enquiry": "ok",
+    "zycg_mkt": "ok",
+    "poly": "ok",
+    "rail_public": "ok",
+    "rail_mall": "skipped_no_ukey",
+    "zycgmain": "ok",
+    "win_news": "none_new"
   },
-  "poly": {
-   "status": "ok",
-   "new": 1,
-   "note": "保利新增详情 1 条写入 poly_items.json（last_fetch 2026-12-14 09:45:02）。"
+  "detail": {
+    "note": "14:00 本机下午重试槽：09:30 晨抓仅完成央采询价与保利，本轮补齐国铁公开、央采委托，商城批采因 UKey 登录态失效仍未采。",
+    "zycg_enquiry": {
+      "status": "ok",
+      "note": "复用 09:30 结果，未重跑（当日新增 49 条已入库，PDF 191/191 校验存在）。"
+    },
+    "zycg_mkt": {
+      "status": "ok",
+      "note": "fetcher.py 当日 last_fetch=2026-12-14 10:00:03，官网进行中集合已按当日刷新，本轮不重复抓取。"
+    },
+    "poly": {
+      "status": "ok",
+      "note": "复用 09:30 结果（新增 1 条，last_fetch 2026-12-14 09:45:02），幂等未重跑。"
+    },
+    "rail_public": {
+      "status": "ok",
+      "note": "rail_fetcher.py 重跑完成：扫描 127 条去重后全部落库，与上一版对比新增 2 条（2026-12-14：沈阳局灾备数据中心服务器、深圳车站无纸化会议网络设备），今日共 3 条；接口出现 0-0203 限流，按 25 秒退避重试后通过。"
+    },
+    "rail_mall": {
+      "status": "skipped_no_ukey",
+      "note": "只在用户 Chrome 内只读核实登录态：localStorage.jdcloud 存在但 loginData.updated=2026-06-29，queryProjectPageList?pageNo=1 带裸 token 返回 code=0-0004（您未登录或已退出登录）。按红线立即停止：未翻页、未调 queryContent、未下载附件、未写 items/attachments，基线仍为 44 条。需用户在 Chrome 内用 UKey 重新登录后重跑。"
+    },
+    "zycgmain": {
+      "status": "ok",
+      "note": "主站 selectInfoMore.do 第 1-3 页只读分页（pageSize=12、间隔 2 秒），按 hunter 同款 IT 过滤新增 2 条并入库（中央国家机关便携式计算机批量集采-12月中标公告、国家林草局西南院低空监测算力平台招标公告），库内 339→341。"
+    },
+    "win_news": {
+      "status": "none_new",
+      "changed": 0,
+      "total": 9,
+      "note": "当日主站 4 条中标/结果公告正文逐条比对两公司工商全称，0 命中；喜报仍 9 条未变。"
+    },
+    "deploy": {
+      "deployed": true,
+      "url": "https://e1b2f57e.myjiaye-kanban.pages.dev",
+      "version": "202612141426",
+      "note": "Git 推送 e7d5085..669967b（DNS 固定 IP 通道），export_static.py 自检通过后 wrangler 部署成功；线上 status.json 显示 total=532、last_fetch=2026-12-14 10:00:03，线上页面显示单独委托项目 341，与本地导出一致。"
+    },
+    "download_check": "PASS"
   },
-  "rail_mall": {
-   "status": "skipped_no_ukey",
-   "note": "按红线未尝试浏览器抓取，需插 UKey 走证书登录，次日 09:30 重试。"
+  "wins_changed": 0,
+  "wins_total": 9,
+  "deployed": true,
+  "deploy_url": "https://e1b2f57e.myjiaye-kanban.pages.dev",
+  "online_version": "202612141426",
+  "download_check": "PASS",
+  "finished_at": "2026-12-14T14:29:41",
+  "prev_slot": {
+    "date": "2026-12-14",
+    "slot": "09:30",
+    "finished_at": "2026-12-14T10:05:00"
   }
- },
- "wins_changed": 0,
- "wins_total": 9,
- "deployed": true,
- "deploy_url": "https://3ffcdb75.myjiaye-kanban.pages.dev",
- "online_version": "202612141000",
- "download_check": "PASS",
- "finished_at": "2026-12-14T10:05:00"
 }
