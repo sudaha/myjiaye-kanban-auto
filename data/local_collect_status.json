@@ -1,1 +1,38 @@
-{"date":"2026-12-10","slot":"14:00","items":{"rail_mall":"skipped_no_ukey","rail_public":"ok","poly":"ok","win_news":"partial","zycg_mkt":"none_new","zycgmain":"ok"},"detail":{"rail_mall":{"status":"skipped_no_ukey","note":"14:00 复查：打开 mall.95306.cn/mall-view/negotiationArea/home 被 302 跳转至 cg.95306.cn/passport/verifyLogin，页面显示「登录 立即注册」；localStorage 中 jdcloud 与旧键 layui_jdcloud 均不存在（09:30 的陈旧 token 残留已被清空）。因无 token，queryProjectPageList 未发起请求（不可执行）。按红线未抓取：基线 44 项目 / 83 项目键附件 / 70 个附件文件完全未改动。需插 UKey 走证书登录后由明日 09:30 晨抓重试。"},"rail_public":{"status":"ok","rerun":false,"note":"09:30 已完成（120d 窗口全量重跑，写入 129 条，新增 4 条，过期移除 3 条），14:00 按规则不重跑"},"poly":{"status":"ok","rerun":false,"note":"09:30 已完成（raw 790 / projects 574 / 新增 8），14:00 不重跑"},"win_news":{"window":"2026-12-09~2026-12-10","rerun_scope":"仅国铁公开中标/成交/结果类公告（09:30 唯一受阻段）","rail":{"list_ok":6,"list_rejected":0,"candidates":60,"it_candidates":2,"scanned":16,"it_scanned":2,"hits":0,"near_miss":0,"unverified_non_it":44},"zycg_main":{"candidates":0,"scanned":0,"hits":0},"zycg_mall":{"scanned":143,"hits":0,"near_miss":5},"poly":{"scanned":7,"hits":0},"note":"14:00 国铁 WAF 窗口已开：6 次列表请求全部成功（09:30 为 36 次全拒 0 成功），窗口内 60 条候选，IT 相关仅 2 条且已全部核验（0 命中、0 near-miss）；其余 44 条为食堂/消防/房建等非 IT 类，因 420s 时间预算未逐条核验，记为非 IT 口径缺口。央采主站、央采卖场、保利沿用 09:30 已完成结论（143 条卖场成交中 5 次出现我方名称均为 12-08 未通过初审名单，非成交方，不发布）。"},"zycg_mkt":{"status":"none_new","rerun":false,"note":"09:30 增量：候选 57 条全部已在库，新增 0；14:00 不重跑"},"zycgmain":{"status":"ok","rerun":false,"total":319,"note":"09:30 已完成（并发槽位经 Chrome 通道补到 319 条，含 12-10 4 条），14:00 不重跑"}},"wins_changed":0,"wins_total":9,"deployed":false,"deploy_url":"https://132cc4c7.myjiaye-kanban.pages.dev","online_version":"202612101056","download_check":"PASS","finished_at":"2026-12-10T14:10:38"}
+{
+ "date": "2026-12-14",
+ "slot": "09:30",
+ "items": {
+  "zycg_enquiry": "ok",
+  "poly": "ok",
+  "rail_mall": "skipped_no_ukey",
+  "rail_public": "not_run",
+  "win_news": "not_run",
+  "zycg_mkt": "not_run",
+  "zycgmain": "not_run"
+ },
+ "detail": {
+  "note": "本日 09:30 晨抓未按点执行（本地 last_fetch 停在 12-10 17:00:42），由 12-14 守望任务在 09:32-09:55 补齐央采询价与保利两路；国铁公开、喜报、卖场、委托主站本轮未跑，留待后续槽位。",
+  "zycg_enquiry": {
+   "status": "ok",
+   "candidates": 49,
+   "new": 49,
+   "note": "12-14 新增 49 条已入库，PDF 49/49 校验存在；过程中 OBS 附件曾返回 403，补 Referer/Accept-Language 后恢复，[skip] 留痕 id 836730-836740 等最终均已落地。"
+  },
+  "poly": {
+   "status": "ok",
+   "new": 1,
+   "note": "保利新增详情 1 条写入 poly_items.json（last_fetch 2026-12-14 09:45:02）。"
+  },
+  "rail_mall": {
+   "status": "skipped_no_ukey",
+   "note": "按红线未尝试浏览器抓取，需插 UKey 走证书登录，次日 09:30 重试。"
+  }
+ },
+ "wins_changed": 0,
+ "wins_total": 9,
+ "deployed": true,
+ "deploy_url": "https://3ffcdb75.myjiaye-kanban.pages.dev",
+ "online_version": "202612141000",
+ "download_check": "PASS",
+ "finished_at": "2026-12-14T10:05:00"
+}

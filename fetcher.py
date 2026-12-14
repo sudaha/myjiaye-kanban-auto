@@ -170,7 +170,12 @@ def download_pdf(url, save_dir, nid, retries=3):
     last = None
     for i in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            # OBS 自 2026-12-14 起校验来源头：仅 UA 一律 403，补 Referer（实测仅 Origin 无效）即 200。
+            req = urllib.request.Request(url, headers={
+                "User-Agent": UA,
+                "Referer": BASE + "/mall-view/",
+                "Accept-Language": "zh-CN,zh;q=0.9",
+            })
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = r.read()
             if data[:4] == b"%PDF" and len(data) > 5000:
