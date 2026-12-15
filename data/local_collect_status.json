@@ -1,6 +1,6 @@
 {
   "date": "2026-12-15",
-  "slot": "09:30",
+  "slot": "14:00",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
@@ -10,46 +10,58 @@
     "zycgmain": "none_new"
   },
   "detail": {
-    "note": "09:30 本机晨抓：国铁商城批采因登录态失效跳过（14:00 重试），其余五项均完成；无新增中标喜报。",
+    "note": "14:00 本机下午重试槽：09:30 晨抓仅国铁商城批采未完成（登录态失效跳过），其余五项已完成，本轮只复检商城批采登录态，其余不重跑。复检仍为未登录，未抓取任何数据、无新数据，未部署、未推送。",
     "rail_mall": {
       "status": "skipped_no_ukey",
-      "note": "只在用户 Chrome 内只读核实登录态：localStorage.jdcloud 存在，token 实际位于 jdcloud.loginData.token；以裸 token 调 queryProjectPageList?pageNo=1 返回 code=0-0004（您未登录或已退出登录）。按红线立即停止：未翻页、未调 queryContent、未下载附件，附件基线仍为 83 个项目 / 70 个附件。需在 Chrome 内插 UKey 重新登录后重跑，14:00 会重试。"
+      "rerun": true,
+      "login_ok": false,
+      "note": "14:00 只在用户 Chrome 内只读复检登录态：打开 mall.95306.cn/mall-view/negotiationArea/home 被重定向至 cg.95306.cn/passport/verifyLogin 登录页；该页 localStorage 无 jdcloud 与旧键 layui_jdcloud，无 token 可取。带裸 token 探测 queryProjectPageList?pageNo=1 返回 HTTP 200、code=0-0004（您未登录或已退出登录）。按红线立即停止：未翻页、未调 queryContent、未下载附件，未写入 items/attachments；基线仍为 83 个项目键 / 70 个附件文件。需在 Chrome 内插 UKey 完成商城登录后重试（明日 09:30 晨抓会重试）。"
     },
     "rail_public": {
       "status": "ok",
-      "note": "rail_fetcher.py 完成：去重后 130 条落库（上版 127），新增 7 条均为 2026-12-14 发布（北京经纬信息技术、中铁（北京）信息技术服务等服务器/存储/交换机类询价），因超期下线 4 条；今日（12-15）0 条。过程中出现 0-0203 限流，按 25 秒退避后通过。"
+      "rerun": false,
+      "note": "复用 09:30 结果（rail_fetcher.py 去重后 130 条落库，新增 7 条均为 2026-12-14 发布），本轮不重跑。"
     },
     "poly": {
       "status": "ok",
-      "note": "poly_fetcher.py 完成：列表 802 条原始公告归并 584 个项目，较上版 579 新增 5 个 id，按 id 幂等去重；写入 data/poly_items.json（updated_at 2026-12-15 09:31:43）。"
+      "rerun": false,
+      "note": "复用 09:30 结果（poly_fetcher.py 列表 802 条归并 584 个项目，较上版 579 新增 5 个 id），幂等未重跑。"
     },
     "win_news": {
       "status": "none_new",
+      "rerun": false,
       "changed": 0,
       "total": 9,
-      "note": "四源只读核查当日官方中标/成交公告，按工商全称精确匹配两家主体：央采主站 3 条（12-15）全核 0 命中，简称「佳业」「智鑫」亦 0；央采电子卖场成交公告窗口内 12 条全核 0 命中；保利候选人公示/结果公告 6 条全核 0 命中；国铁公开 60 条候选中 IT 类全部核验（13 条）0 命中，余 47 条因时间预算未核（标题均非 IT 类）。喜报仍 9 条未变。"
+      "note": "复用 09:30 结果（四源只读核查工商全称精确匹配 0 命中，喜报仍 9 条），本轮不重跑。"
     },
     "zycg_mkt": {
       "status": "none_new",
-      "note": "fetcher.py 完成：官网进行中列表 60 条全部已在库，新增待抓详情 0、新增入库 0；last_fetch 已更新为 2026-12-15 09:31:45，new_ids 当日差集为空。"
+      "rerun": false,
+      "note": "复用 09:30 结果（fetcher.py 官网进行中列表 60 条全部已在库，新增 0，last_fetch=2026-12-15 09:31:45），本轮不重跑。"
     },
     "zycgmain": {
       "status": "none_new",
-      "note": "zycgmain_hunter.py 按 30 分钟上限运行，WAF 窗口未开（无新页落盘、无 cursor 产出），10:04 主动停止；改用用户 Chrome 只读通道补采 selectInfoMore.do noticeType=1 第 1-6 页（pageSize=12、页间 1.5 秒），共 72 条（2026-12-03 至 2026-12-15），按 hunter 同款 IT 过滤命中 16 条，与库内 341 条比对新增 0 条。"
+      "rerun": false,
+      "note": "复用 09:30 结果（主站 Chrome 只读通道补采 selectInfoMore.do 第 1-6 页 72 条，IT 过滤 16 条，与库内 341 条比对新增 0），本轮不重跑。"
     },
     "deploy": {
-      "deployed": true,
+      "deployed": false,
       "url": "https://e4f68137.myjiaye-kanban.pages.dev",
       "version": "202612151007",
-      "note": "Git 提交 b7231fd 已推送并核对 ls-remote==HEAD（DNS 固定 IP 通道，代理 7890 不可用）；export_static.py 自检通过（央采 543 条 / PDF 202 份、保利 25、国铁批采 33），wrangler 部署成功；线上 status.json total=543、last_fetch=2026-12-15 09:31:45，rail/poly 状态文件与本地导出一致。"
+      "note": "本轮无新数据，按规则不导出、不部署、不推送业务数据；沿用 09:30 部署版本。"
     },
     "download_check": "PASS"
   },
   "wins_changed": 0,
   "wins_total": 9,
-  "deployed": true,
+  "deployed": false,
   "deploy_url": "https://e4f68137.myjiaye-kanban.pages.dev",
   "online_version": "202612151007",
   "download_check": "PASS",
-  "finished_at": "2026-12-15T10:12:00"
+  "finished_at": "2026-12-15T14:09:00",
+  "prev_slot": {
+    "date": "2026-12-15",
+    "slot": "09:30",
+    "finished_at": "2026-12-15T10:12:00"
+  }
 }
