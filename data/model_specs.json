@@ -13,124 +13,236 @@
     { "terms": ["HWTACACS", "iMaster", "NCE", "iMC"], "brand": "华为", "note": "华为体系术语" },
     { "terms": ["ASCP", "双发选收", "配置对账"], "brand": "易科腾", "note": "易科腾 ANP 控制器专有协议与特性" },
     { "terms": ["国密", "SM1", "SM2", "SM3", "SM4", "GM/T0023"], "brand": "易科腾", "note": "国密体系常见于易科腾 ASG/ANP，需与山石/迪普/绿盟并列比对" },
-    { "terms": ["Kyber", "PQC", "后量子"], "brand": "启明星辰", "note": "公开支持证据见于启明星晨/格尔软件/确信信息" }
+    { "terms": ["Kyber", "PQC", "后量子"], "brand": "启明星辰", "note": "公开支持证据仅见于启明星辰、格尔软件、确信信息" }
   ],
   "port_fingerprints": [
     { "all": ["16GE", "4Combo", "6GE", "2万兆"], "model": "F1000-C-G5", "note": "彩页端口清单逐字吻合" },
     { "all": ["防火墙", "16GE", "8G"], "model": "F1000-C-G5", "note": "16千兆电口+8G吞吐防火墙对应 F1000-C-G5（彩页：1MGMT+16GE电+4Combo+6GE光+2万兆，8G/300万并发）" },
-    { "all": ["18GE", "8Combo", "4Bypass"], "model": "F1000-AI-25", "note": "端口精确一致，属 F1000-AI 系列" }
+    { "all": ["18GE", "8Combo", "4Bypass"], "model": "F1000-AI-25", "note": "端口精确一致，属 F1000-AI 系列" },
+    { "all": ["596G", "144Mpps", "48电", "IRF2"], "model": "LS-5048PV6-EI", "note": "IRF2 为新华三专有，精确匹配" }
   ],
   "models": {
     "S5735S-H48T4X-A": {
       "brand": "华为",
       "model": "S5735S-H48T4X-A",
-      "facts": [
-        "48个10/100/1000BASE-T电口",
-        "4个10GE SFP+光口",
-        "1U机架式",
-        "交换容量432Gbps/4.32Tbps",
-        "包转发率最高166Mpps"
-      ],
+      "facts": ["48个10/100/1000BASE-T电口", "4个10GE SFP+光口", "1U机架式", "交换容量432Gbps/4.32Tbps", "包转发率最高166Mpps"],
       "source_label": "华为官方同系列硬件资料",
       "source_url": "https://support.huawei.com/enterprise/zh/doc/EDOC1000013512/a210c587",
       "source_note": "采购附件型号为H48T4X-A；公开官方页面对应S48T4X-A同系列，投标前需向厂商核对H/S后缀、双电源和风扇配置。",
-      "evidence": [
-        {
-          "level": "A",
-          "label": "华为官方同系列硬件资料",
-          "url": "https://support.huawei.com/enterprise/zh/doc/EDOC1000013512/a210c587",
-          "at": "2026-11-18",
-          "by": "jiaye_verified"
-        }
-      ],
-      "caveats": [
-        "H/S后缀与双电源、风扇配置未由官方页面确认，投标前须向厂商核对"
-      ]
+      "evidence": [{ "level": "A", "label": "华为官方同系列硬件资料", "url": "https://support.huawei.com/enterprise/zh/doc/EDOC1000013512/a210c587", "at": "2026-11-18", "by": "jiaye_verified" }],
+      "caveats": ["H/S后缀与双电源、风扇配置未由官方页面确认，投标前须向厂商核对"]
     },
     "S5130S-52S-HI": {
       "brand": "H3C",
       "model": "S5130S-52S-HI",
-      "facts": [
-        "48个10/100/1000BASE-T电口",
-        "4个1G/10G SFP+光口",
-        "模块化冗余双电源，配置2个电源模块",
-        "H3C S5130S-HI系列"
-      ],
+      "facts": ["48个10/100/1000BASE-T电口", "4个1G/10G SFP+光口", "模块化冗余双电源，配置2个电源模块", "H3C S5130S-HI系列"],
       "source_label": "H3C官方产品页",
       "source_url": "https://www.h3c.com/cn/Products_And_Solution/InterConnect/Products/Switches/Products/Park_Switches/Access_Switch/S5130/S5130S-HI/",
       "source_note": "端口、电源等关键硬件可由官方产品页核验；具体子型号的风扇、模块配置须以正式配置清单为准。",
-      "evidence": [
-        {
-          "level": "A",
-          "label": "H3C官方产品页",
-          "url": "https://www.h3c.com/cn/Products_And_Solution/InterConnect/Products/Switches/Products/Park_Switches/Access_Switch/S5130/S5130S-HI/",
-          "at": "2026-11-18",
-          "by": "jiaye_verified"
-        }
-      ]
+      "evidence": [{ "level": "A", "label": "H3C官方产品页", "url": "https://www.h3c.com/cn/Products_And_Solution/InterConnect/Products/Switches/Products/Park_Switches/Access_Switch/S5130/S5130S-HI/", "at": "2026-11-18", "by": "jiaye_verified" }]
     },
     "RG-S5310-48GT4XS": {
       "brand": "锐捷",
       "model": "RG-S5310-48GT4XS",
-      "facts": [
-        "48个10/100/1000M自适应电口",
-        "4个1G/10G SFP+光口",
-        "三层千兆接入交换机"
-      ],
+      "facts": ["48个10/100/1000M自适应电口", "4个1G/10G SFP+光口", "三层千兆接入交换机"],
       "source_label": "经销商页面（未取得官方链接）",
       "source_url": "",
       "source_note": "来源为经销商页面，属 C 级证据，不可作为判定依据；须向锐捷官方/授权渠道核验双电源、风栈和软件特性。",
-      "evidence": [
-        {
-          "level": "C",
-          "label": "第三方经销商产品页",
-          "url": "",
-          "at": "2026-11-18",
-          "by": "jiaye_verified"
-        }
-      ],
-      "caveats": [
-        "仅经销商来源，无官方印证：端口形态可作线索，其余一律待核实"
-      ]
+      "evidence": [{ "level": "C", "label": "第三方经销商产品页", "url": "", "at": "2026-11-18", "by": "jiaye_verified" }],
+      "caveats": ["仅经销商来源，无官方印证：端口形态可作线索，其余一律待核实"]
     },
     "F1000-C-G5": {
       "brand": "H3C",
       "model": "SecPath F1000-C-G5",
       "source_label": "H3C官方 F1000-G5 系列页",
       "source_url": "https://www.h3c.com/cn/Products_And_Solution/Proactive_Security/Product_Series/Border_Security/FW_VPN/F1000/F1000_G5/",
-      "facts": [
-        "1MGMT+16GE电+4Combo+6GE光+2万兆光接口",
-        "吞吐量8Gbps，并发连接300万",
-        "1U独立盒式防火墙"
-      ],
-      "negative_facts": [
-        "机架高度为1U：招标要求2U时构成实质性负偏离，投标语境下通常直接废标"
-      ],
+      "facts": ["1MGMT+16GE电+4Combo+6GE光+2万兆光接口", "吞吐量8Gbps，并发连接300万", "1U独立盒式防火墙"],
+      "negative_facts": ["机架高度为1U：招标要求2U时构成实质性负偏离，投标语境下通常直接废标"],
       "source_note": "交接包 v1.0 结论：17项满足14项；★2U条款实际为1U属实质性负偏离。",
       "evidence": [
-        {
-          "level": "B",
-          "label": "交接包已核实结论",
-          "url": "",
-          "at": "2026-12-07",
-          "by": "handover_v1"
-        },
-        {
-          "level": "A",
-          "label": "H3C官方 G5 系列页：1U独立盒式防火墙",
-          "url": "https://www.h3c.com/cn/Products_And_Solution/Proactive_Security/Product_Series/Border_Security/FW_VPN/F1000/F1000_G5/",
-          "at": "2026-12-15",
-          "by": "jiaye_live_verified"
-        }
+        { "level": "B", "label": "交接包已核实结论", "url": "", "at": "2026-12-07", "by": "handover_v1" },
+        { "level": "A", "label": "H3C官方 G5 系列页：1U独立盒式防火墙", "url": "https://www.h3c.com/cn/Products_And_Solution/Proactive_Security/Product_Series/Border_Security/FW_VPN/F1000/F1000_G5/", "at": "2026-12-15", "by": "jiaye_live_verified" }
       ],
-      "conflicts": [
-        {
-          "field": "机架高度",
-          "detail": "招标写2U，官方 G5 系列为1U独立盒式防火墙",
-          "status": "已核实冲突",
-          "at": "2026-12-15"
-        }
-      ]
+      "conflicts": [{ "field": "机架高度", "detail": "招标写2U，官方 G5 系列为1U独立盒式防火墙", "status": "已核实冲突", "at": "2026-12-15" }]
+    },
+    "F1000-AI-25": {
+      "brand": "H3C",
+      "model": "SecPath F1000-AI-25",
+      "facts": ["18GE电+4Combo+4Bypass", "吞吐量1.5Gbps，并发连接90万", "支持SOP虚拟防火墙"],
+      "source_label": "交接包已核实结论（H3C官方彩页端口精确一致）",
+      "source_url": "",
+      "source_note": "交接包 v1.0：型号B（18GE电+4Combo+4Bypass，1.5G/90万并发，SOP）推荐 AI-25，备选 AI-15。",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["交接包自述官方彩页逐字吻合但未附链接，引用前须补官方文档核对"]
+    },
+    "S1055AS-A00CHT": {
+      "brand": "星云智联",
+      "model": "S1000（S1055AS-A00CHT）",
+      "facts": ["512VF/8PF", "VirtIO 1.0/1.1+vDPA", "OVS卸载", "IPSec+TLS(SM4)", "RoCEv2/DCQCN"],
+      "source_label": "交接包已核实结论（国产化首选 25G 智能网卡）",
+      "source_url": "",
+      "source_note": "交接包 v1.0 智能网卡（25G）国产化首选。",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["★P4 可编程、DPDK 分叉、时延均为待核实：S1000/CX-6 Dx 均无官方明示，投标前须厂商书面确认"]
+    },
+    "MCX621102AN-ADAT": {
+      "brand": "NVIDIA",
+      "model": "ConnectX-6 Dx（MCX621102AN-ADAT）",
+      "facts": ["国际方案 25G 智能网卡", "30项技术要求满足25项"],
+      "source_label": "交接包已核实结论",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["62 系列已停产，供货与维保须向厂商确认", "★P4 可编程无官方明示，属待核实"]
+    },
+    "MCX631102AS-ADAT": {
+      "brand": "NVIDIA",
+      "model": "ConnectX-6 Lx（MCX631102AS-ADAT）",
+      "facts": [],
+      "negative_facts": ["no-crypto SKU：官方特性清单无 TLS 卸载", "官方特性清单无 P4"],
+      "source_label": "交接包已核实结论（明确排除）",
+      "source_url": "",
+      "source_note": "该型号属明确排除项；否定依据为含功能变体列的官方型号规格表，符合“不满足”证据门槛。",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
+    },
+    "SP623Q": {
+      "brand": "华为",
+      "model": "SP623Q",
+      "facts": [],
+      "negative_facts": ["官方特性清单：RoCEv2 仅 SP625D 支持，即本型号无 RDMA", "无 IPSec/TLS 卸载"],
+      "source_label": "交接包已核实结论（明确排除）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
+    },
+    "SP681": {
+      "brand": "华为",
+      "model": "SP681",
+      "facts": [],
+      "negative_facts": ["标准网卡，PCIe 仅 Gen3，不满足 Gen4 要求", "无 VirtIO", "无 OVS 流表卸载", "IPSec 仅 SP670 支持"],
+      "source_label": "交接包已核实结论（明确排除）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
+    },
+    "A2000-AK620": {
+      "brand": "H3C",
+      "model": "SecPath A2000-AK620",
+      "facts": ["1U机架式", "8G内存", "2T存储", "6GE接口", "1个扩展槽"],
+      "source_label": "交接包已核实结论（堡垒机）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["字符/图形并发数无官方公开数据，待厂商书面确认"]
+    },
+    "OSM-4600-M": {
+      "brand": "启明星辰",
+      "model": "天玥 OSM-4600-M",
+      "facts": ["1000字符并发", "300图形并发"],
+      "source_label": "交接包已核实结论（堡垒机）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["并发类量化指标引用前须取得厂商书面确认"]
+    },
+    "ASG2000-S": {
+      "brand": "易科腾",
+      "model": "ASG2000-S",
+      "facts": ["吞吐量40G", "国密18G", "2000条隧道", "1000个VRF"],
+      "source_label": "交接包已核实结论（SD-WAN CPE-A，端口与特性溯源易科腾）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["★PQC Kyber-768/1024：易科腾密码卡标2024Q4支持，属待核实，须书面确认", "租户数与“单个POP支持4000个VRF”不得混用，核对原文主语"]
+    },
+    "ASG1200-H3": {
+      "brand": "易科腾",
+      "model": "ASG1200-H3",
+      "facts": ["吞吐量6G", "国密800M", "机架型"],
+      "source_label": "交接包已核实结论（SD-WAN CPE-C）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
+    },
+    "ASG1200-A2": {
+      "brand": "易科腾",
+      "model": "ASG1200-A2",
+      "facts": ["吞吐量4G", "国密150M", "10GE电+2SFP"],
+      "source_label": "交接包已核实结论（SD-WAN CPE-D）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["A1 可替代，需按配置清单复核"]
+    },
+    "ASG1200-H1": {
+      "brand": "易科腾",
+      "model": "ASG1200-H1",
+      "facts": ["吞吐量6G", "国密800M", "桌面型"],
+      "source_label": "交接包已核实结论（SD-WAN CPE-E）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
+    },
+    "S5735-L24ST4XE-A-V2": {
+      "brand": "华为",
+      "model": "S5735-L24ST4XE-A-V2",
+      "facts": ["交换容量672Gbps", "包转发率126Mpps", "24个千兆SFP光口含8Combo", "4个万兆光口"],
+      "source_label": "交接包已核实结论（交换机型号A）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["同系列其他型号的吞吐量/并发数据不得套用到本型号"]
+    },
+    "RG-S5750V2-28SFP4XS-L": {
+      "brand": "锐捷",
+      "model": "RG-S5750V2-28SFP4XS-L",
+      "facts": ["交换容量672Gbps", "包转发率126Mpps", "24个千兆SFP光口含8Combo", "4个万兆光口"],
+      "source_label": "交接包已核实结论（交换机型号A同档备选）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
+    },
+    "LS-5048PV6-EI": {
+      "brand": "H3C",
+      "model": "LS-5048PV6-EI",
+      "facts": ["交换容量596Gbps", "包转发率144Mpps", "48电口+4光口", "支持IRF2堆叠九台"],
+      "source_label": "交接包已核实结论（交换机型号B，IRF2为H3C专有）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
+    },
+    "S5735-L48S4X-A-V2": {
+      "brand": "华为",
+      "model": "S5735-L48S4X-A-V2",
+      "facts": ["交换容量672Gbps", "包转发率166Mpps", "48个千兆SFP光口", "4个万兆光口"],
+      "source_label": "交接包已核实结论（交换机型号C）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
+    },
+    "RG-S5750C-48SFP4XS-H": {
+      "brand": "锐捷",
+      "model": "RG-S5750C-48SFP4XS-H",
+      "facts": ["交换容量672Gbps", "包转发率166Mpps", "48个千兆SFP光口", "4个万兆光口"],
+      "source_label": "交接包已核实结论（交换机型号C同档备选）",
+      "source_url": "",
+      "evidence": [{ "level": "B", "label": "选型助手-完整交接包 v1.0", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
+    },
+    "CR5D00LAXF70": {
+      "brand": "华为",
+      "model": "CR5D00LAXF70（灵活插卡A，P240-A）",
+      "facts": ["部件编码03030TUL", "功耗52W", "重量0.8kg"],
+      "source_label": "交接包记录：华为 Info-Finder 原文（本轮未取得链接）",
+      "source_url": "",
+      "source_note": "与 CR5D0LAXFE70（P240-E）不是同一款，A/E 版不可互换：功耗、重量、编码不同，混用影响机框供电与散热预算。",
+      "evidence": [{ "level": "A", "label": "华为 Info-Finder 原文（交接包自述，本轮无链接）", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["交接包自述 A 级但未附链接，按证据门槛仍需补官方核对后才能判满足"]
+    },
+    "CR5D0LAXFE70": {
+      "brand": "华为",
+      "model": "CR5D0LAXFE70（灵活插卡E，P240-E）",
+      "facts": ["部件编码03030TUQ", "功耗72W", "重量1.0kg"],
+      "source_label": "交接包记录：华为 Info-Finder 原文（本轮未取得链接）",
+      "source_url": "",
+      "evidence": [{ "level": "A", "label": "华为 Info-Finder 原文（交接包自述，本轮无链接）", "url": "", "at": "2026-12-07", "by": "handover_v1" }],
+      "caveats": ["与 CR5D00LAXF70（P240-A）为不同款，不得互换使用"]
+    },
+    "CR57LAXFE0": {
+      "brand": "华为",
+      "model": "CR57LAXFE0",
+      "facts": [],
+      "negative_facts": ["华为官方查无此料号（A级否定证据），仅出现在电商标题中，禁止用于下单"],
+      "source_label": "交接包已核实结论",
+      "source_url": "",
+      "source_note": "电商标题的并列写法（CR5D0LAXFE70 CR57LAXFE0）不构成等价证明，卖家正文甚至自相矛盾地称两者为“两款”。",
+      "evidence": [{ "level": "C", "label": "仅电商标题出现，无官方来源", "url": "", "at": "2026-12-07", "by": "handover_v1" }]
     }
   }
 }
