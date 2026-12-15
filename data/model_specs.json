@@ -56,7 +56,7 @@
       "model": "SecPath F1000-C-G5",
       "source_label": "H3C官方 F1000-G5 系列页",
       "source_url": "https://www.h3c.com/cn/Products_And_Solution/Proactive_Security/Product_Series/Border_Security/FW_VPN/F1000/F1000_G5/",
-      "facts": ["1MGMT+16GE电+4Combo+6GE光+2万兆光接口", "吞吐量8Gbps，并发连接300万", "1U独立盒式防火墙"],
+      "facts": ["1个独立管理电口", "16个千兆电口", "4个Combo接口", "6个千兆光口", "2个万兆光口", "吞吐量8Gbps", "并发连接300万", "1U机架式"],
       "negative_facts": ["机架高度为1U：招标要求2U时构成实质性负偏离，投标语境下通常直接废标"],
       "source_note": "交接包 v1.0 结论：17项满足14项；★2U条款实际为1U属实质性负偏离。",
       "evidence": [

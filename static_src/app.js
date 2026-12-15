@@ -1231,9 +1231,11 @@
     var um = t.match(/(\d{1,2})\s*个?\s*(?:1G\/10G|10G|万兆)[^，。；、]{0,8}(?:SFP\+?|光口)/i) ||
              t.match(/(?:1G\/10G|10G|万兆)[^，。；、]{0,8}(?:SFP\+?|光口)\s*(?:≥|不少于|不低于)?\s*(\d{1,2})\s*个?/i);
     if (um) sig += um[1] + "万兆 ";
-    var bm = t.match(/(\d{1,2})\s*个?\s*Combo/i);
+    var bm = t.match(/(\d{1,2})\s*(?:个|对|组)?\s*(?:千兆|百兆|GE)?\s*Combo/i);
     if (bm) sig += bm[1] + "Combo ";
-    var tm = t.match(/(\d{1,3}(?:\.\d+)?)\s*G\s*(?:吞吐|防火墙吞吐量)/i);
+    // 吞吐两种语序都要归一：“8G吞吐” 与 “吞吐量≥8Gbps”
+    var tm = t.match(/(\d{1,3}(?:\.\d+)?)\s*G(?:bps)?\s*(?:防火墙)?吞吐/i) ||
+             t.match(/吞吐[^\d]{0,8}(\d{1,3}(?:\.\d+)?)\s*G(?:bps)?/i);
     if (tm) sig += tm[1] + "G ";
     (req.cats || []).forEach(function (c) { sig += c + " "; });
     (meta.port_fingerprints || []).forEach(function (f) {
@@ -1312,6 +1314,9 @@
     m = t.match(/(?:≥|不少于|至少)?\s*(\d{1,2})\s*个?\s*(?:1G\/10G|10G|万兆)[^，。；]{0,15}(?:SFP\+?|光口)/i);
     if (!m) m = t.match(/(?:1G\/10G|10G|万兆)[^，。；]{0,12}(?:SFP\+?|光口)\s*(?:≥|不少于|不低于|至少)\s*(\d{1,2})\s*个?/i);
     if (m) add("uplink", "万兆光口≥" + m[1], true);
+    // Combo 口招标里“个”和“对”都这么写（4对Combo＝4个Combo口），只认“个”会整条漏判
+    m = t.match(/(\d{1,2})\s*(?:个|对|组)?\s*(?:千兆|百兆|GE)?\s*(?:Combo|复口|光电复用)/i);
+    if (m) add("combo", "Combo接口≥" + m[1], true, { num: parseInt(m[1], 10) });
     m = t.match(/实配\s*(\d{1,2})\s*个?\s*10G[^，。；]{0,16}(?:光模块|光接口模块)/i);
     if (m) add("optics", "实配10G光模块×" + m[1], true);
     // 中文招标写法两种语序都存在：“吞吐量≥8G” 与 “8G吞吐”，只匹配前者会漏。
@@ -1733,21 +1738,31 @@
       .filter(function (x) { return x.s.score >= 20; })
       .sort(function (a, b) { return b.s.score - a.s.score || b.p.deals - a.p.deals; })
       .slice(0, topN || 20);
-    var head;
+    var head, fallback = false;
     if (scored.length) {
       head = "命中 " + scored.length + " 个机型（候选池 " + pool.length + " 个，按匹配度排序）";
     } else {
-      head = "无强匹配，列出该品类成交最多的 10 个机型供参考";
+      fallback = true;
+      head = "无强匹配：以下为该品类成交最多的 10 个机型，只是行情参考，未通过技术条款匹配";
       scored = pool.slice().sort(function (a, b) {
         return (b.deals - a.deals) || ((b.price_med || 0) - (a.price_med || 0));
       }).slice(0, 10).map(function (p) {
         return { p: p, s: { score: 0, hits: ["无强匹配 · 品类热门"] } };
       });
     }
-    return trace + fpCards + '<div class="pick-group">' + head + "</div>" +
+    // 回落时成交次数与中位价最抢眼，容易被当成推荐直接抄走，所以强制跑一遍符合性与冲突扫描并置顶警示
+    var warn = fallback
+      ? '<div class="star-risk"><b>回落结果 · 不构成选型建议</b>' +
+        '<div>下列机型仅按成交热度排序，未通过任何技术参数匹配。请勿据此报价或投标；' +
+        '下方已对每个机型按现有知识库做条款核对，出现「不满足」或「存在分歧」即代表该机不可直接选用。</div>' +
+        (req.tech && req.tech.length ? "" : "<div>本次需求未解析出可比对技术条款，核对结果全部为待核实，请补全端口与性能参数后重试。</div>") +
+        "</div>"
+      : "";
+    return trace + fpCards + warn + '<div class="pick-group">' + head + "</div>" +
       scored.map(function (x) {
-        var extra = withCompliance
-          ? complianceHtml(complianceOf(req, x.p.model || x.p.name, (picker.modelSpecs || {})[x.p.model] || {}))
+        var mdl = x.p.model || x.p.name;
+        var extra = (withCompliance || fallback)
+          ? complianceHtml(complianceOf(req, mdl, lookupSpec(x.p.model || mdl)))
           : "";
         return pickCardHtml(x, unitBudget, extra);
       }).join("");
@@ -1937,6 +1952,21 @@
     return best;
   }
   var QUANT_RE = /并发连接|吞吐量|时延|延迟|纳管|租户|每秒|pps|Mpps|QPS|新建连接|转发率|吞吐/i;
+  // 成交机型库里的型号名写法与知识库 key 常不一致（带品牌前缀、括号后缀），
+  // 回落卡片也要能查到已核实结论和冲突标记，否则排除项会安静地混进候选。
+  function lookupSpec(model) {
+    var specs = picker.modelSpecs || {};
+    var nm = normModel(model);
+    if (!nm) return {};
+    if (specs[model]) return specs[model];
+    var hit = null;
+    Object.keys(specs).forEach(function (k) {
+      if (hit) return;
+      var nk = normModel(k);
+      if (nk.length >= 5 && nm.indexOf(nk) >= 0) hit = k;
+    });
+    return hit ? specs[hit] : {};
+  }
   function complianceOf(req, model, info) {
     info = info || {};
     var official = {}, inferredOnly = {}, facts = info.facts || [];
