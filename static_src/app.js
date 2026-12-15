@@ -1162,14 +1162,16 @@
     if (picker.modelSpecs) return Promise.resolve();
     return getJSON("data/model_specs.json").then(function (d) {
       picker.modelSpecs = d.models || {};
-    }).catch(function () { picker.modelSpecs = {}; });
+      picker.specMeta = d || {};
+    }).catch(function () { picker.modelSpecs = {}; picker.specMeta = {}; });
   }
 
   function parseReq(text) {
     var t = String(text || "");
     var tl = t.toLowerCase();
     var req = { cats: [], brands: [], cpuFams: [], cpuModels: [], mem: "", disks: [],
-                qty: null, budget: null, xinchuang: false, keywords: [], raw: t };
+                qty: null, budget: null, xinchuang: false, keywords: [], raw: t,
+                anchors: [], fpModels: [] };
     for (var i = 0; i < PICK_CAT_RULES.length && req.cats.length < 3; i++) {
       if (PICK_CAT_RULES[i][1].test(t)) req.cats.push(PICK_CAT_RULES[i][0]);
     }
@@ -1194,7 +1196,9 @@
       if (dm[2] !== "T" && dm[2] !== "TB" && parseInt(dm[1], 10) < 16) continue;
       if (req.disks.indexOf(tok) < 0) req.disks.push(tok);
     }
-    var q = t.match(/数量\s*[:：]?\s*(\d{1,5})/) || t.match(/(\d{1,5})\s*(?:台|套|个|条|块)/);
+    // “16个千兆电口”是端口规格，不是采购数量；“个”后接端口类词时不得当数量。
+    var q = t.match(/数量\s*[:：]?\s*(\d{1,5})/) || t.match(/(\d{1,5})\s*(?:台|套|条|块)/) ||
+            t.match(/(\d{1,5})\s*个(?!\s*(?:千兆|百兆|GE|电口|光口|端口|Combo|万兆|SFP))/i);
     if (q) req.qty = parseInt(q[1], 10);
     var bs = t.split(/预算|限价|控制价|最高限价/);
     if (bs.length > 1) {
@@ -1207,6 +1211,36 @@
     if (/信创|国产化|自主可控|国产处理器|国产CPU|国产芯片/.test(t)) req.xinchuang = true;
     PICK_KEYWORDS.forEach(function (k) {
       if (tl.indexOf(k.toLowerCase()) >= 0 && req.keywords.indexOf(k) < 0) req.keywords.push(k);
+    });
+    // 参数溯源（交接包方法论核心）：私有术语锁定源头厂商、端口组合指纹锁定型号。
+    // 只作线索提示，不直接判满足。
+    var meta = picker.specMeta || {};
+    (meta.sourcing_anchors || []).forEach(function (a) {
+      var hit = (a.terms || []).filter(function (w) { return t.indexOf(w) >= 0 || tl.indexOf(String(w).toLowerCase()) >= 0; });
+      if (hit.length) {
+        req.anchors.push({ brand: a.brand, terms: hit, note: a.note || "" });
+        if (a.brand && req.brands.indexOf(a.brand) < 0) req.brands.push(a.brand);
+      }
+    });
+    // 端口清单归一为指纹串：招标写法五花八门（16个千兆电口 / 16GE电 / 10/100/1000M×16），
+    // 不先归一，指纹永远命中不了。
+    var sig = " " + t + " ";
+    var gm = t.match(/(\d{1,3})\s*个?\s*(?:10\/100\/1000M?|千兆|GE)[^，。；、]{0,6}电口/i) ||
+             t.match(/(\d{1,3})\s*个?\s*(?:GE|千兆)\s*(?:以太网)?电口/i);
+    if (gm) sig += gm[1] + "GE ";
+    var um = t.match(/(\d{1,2})\s*个?\s*(?:1G\/10G|10G|万兆)[^，。；、]{0,8}(?:SFP\+?|光口)/i) ||
+             t.match(/(?:1G\/10G|10G|万兆)[^，。；、]{0,8}(?:SFP\+?|光口)\s*(?:≥|不少于|不低于)?\s*(\d{1,2})\s*个?/i);
+    if (um) sig += um[1] + "万兆 ";
+    var bm = t.match(/(\d{1,2})\s*个?\s*Combo/i);
+    if (bm) sig += bm[1] + "Combo ";
+    var tm = t.match(/(\d{1,3}(?:\.\d+)?)\s*G\s*(?:吞吐|防火墙吞吐量)/i);
+    if (tm) sig += tm[1] + "G ";
+    (req.cats || []).forEach(function (c) { sig += c + " "; });
+    (meta.port_fingerprints || []).forEach(function (f) {
+      var miss = (f.all || []).filter(function (w) {
+        return sig.indexOf(w) < 0 && t.indexOf(w) < 0 && tl.indexOf(String(w).toLowerCase()) < 0;
+      });
+      if (!miss.length && f.model && req.fpModels.indexOf(f.model) < 0) req.fpModels.push(f.model);
     });
     return req;
   }
@@ -1238,7 +1272,12 @@
   }
   function techProfile(text) {
     var t = String(text || ""), out = [];
-    function add(key, label, hard) { if (!out.some(function (x) { return x.key === key; })) out.push({ key: key, label: label, hard: !!hard }); }
+    function add(key, label, hard, extra) {
+      if (out.some(function (x) { return x.key === key; })) return;
+      var item = { key: key, label: label, hard: !!hard };
+      if (extra) Object.keys(extra).forEach(function (k) { item[k] = extra[k]; });
+      out.push(item);
+    }
     var m;
     m = t.match(/(?:背板带宽|交换容量)[^\d]{0,8}(?:≥|不低于)?\s*([\d.]+)\s*(Tbps|Gbps)/i); if (m) add("backplane", "背板带宽≥" + m[1] + m[2], true);
     m = t.match(/包转发率[^\d]{0,8}(?:≥|不低于)?\s*(?:最高)?\s*([\d.]+)\s*Mpps/i); if (m) add("forward", "包转发率≥" + m[1] + "Mpps", true);
@@ -1251,7 +1290,13 @@
     if (m) add("uplink", "万兆光口≥" + m[1], true);
     m = t.match(/实配\s*(\d{1,2})\s*个?\s*10G[^，。；]{0,16}(?:光模块|光接口模块)/i);
     if (m) add("optics", "实配10G光模块×" + m[1], true);
-    if (/1U|高度\s*1U/i.test(t)) add("1u", "1U机架式", true);
+    // 中文招标写法两种语序都存在：“吞吐量≥8G” 与 “8G吞吐”，只匹配前者会漏。
+    m = t.match(/(?:防火墙吞吐量|整机吞吐量|吞吐量|吞吐)[^\d]{0,8}(?:≥|不低于|不小于)?\s*(\d+(?:\.\d+)?)\s*(Tbps|Gbps|G|万兆)/i) ||
+        t.match(/(\d+(?:\.\d+)?)\s*(Tbps|Gbps|G)\s*(?:防火墙)?吞吐/i);
+    if (m) add("throughput", "吞吐量≥" + m[1] + m[2], true, { num: parseFloat(m[1]) * (/T/i.test(m[2]) ? 1000 : 1) });
+    m = t.match(/(?:机架高度|设备高度|高度|机架规格|机箱尺寸)[^\d]{0,6}(\d{1,2})\s*U(?![A-Za-z])/i) ||
+        t.match(/(\d{1,2})\s*U(?=\s*(?:机架|式|型|独立盒式|高度|[，。；,;]|$))(?![A-Za-z])/i);
+    if (m) add("rack_units", "机架高度" + m[1] + "U", true, { num: parseInt(m[1], 10) });
     if (/冗余供电|双电源/.test(t)) add("power_redundancy", "冗余供电", true);
     if (/实配\s*(?:≥|不少于|至少)?\s*2\s*个[^，。；]*电源|(?:配置)?\s*2\s*个(?:模块化)?电源(?:模块)?|双电源/.test(t)) add("power_modules", "模块化电源≥2个", true);
     if (/冗余风扇/.test(t)) add("fan", "冗余风扇", true);
@@ -1389,22 +1434,25 @@
       });
       atomic.forEach(function (clause) {
         sourceFragments++;
+        var star = /★|☆|▲|实质性/.test(clause);
         var matched = {}, hadMatch = false;
         techProfile(clause).forEach(function (x) {
           matched[x.key] = true; hadMatch = true;
-          out.push({ key: x.key, label: x.label, hard: true, sectionNo: sec.no, section: sec.name, source: clause });
+          out.push({ key: x.key, label: x.label, hard: true, star: star, num: x.num,
+            sectionNo: sec.no, section: sec.name, source: clause });
         });
         ATOMIC_ATTRIBUTE_RULES.forEach(function (r) {
           // 已识别千兆GE端口时，不再重复记录通用“以太网电口数量”；无速率信息时才用通用属性。
           if (r[0] === "ethernet_ports" && matched.ge) return;
           if (!matched[r[0]] && r[2].test(clause)) {
             matched[r[0]] = true; hadMatch = true;
-            out.push({ key: r[0], label: r[1], hard: true, sectionNo: sec.no, section: sec.name, source: clause });
+            out.push({ key: r[0], label: r[1], hard: true, star: star,
+              sectionNo: sec.no, section: sec.name, source: clause });
           }
         });
         if (!Object.keys(matched).length) {
           rawSeq++;
-          out.push({ key: "raw." + rawSeq, label: "未归类原始条款", hard: true,
+          out.push({ key: "raw." + rawSeq, label: "未归类原始条款", hard: true, star: star,
             sectionNo: sec.no, section: sec.name, source: clause });
         }
         if (hadMatch) coveredFragments++;
@@ -1635,8 +1683,25 @@
 
   // topN：降级推荐（覆盖率<100%）时限制在 5-10 款；withCompliance：每款附逐项符合性表（未归类条款标注待核验）
   function pickResultsHtml(req, pool, unitBudget, topN, withCompliance) {
+    // 溯源提示与指纹命中型号先算：成交机型库为空时也要出验收卡，否则“参数指纹→源头型号”在页面上会断掉
+    var trace = "";
+    if (req.anchors && req.anchors.length) {
+      trace += '<div class="spec-caveat"><b>参数溯源线索（仅用于定位源头厂商，不作为满足依据）</b>' +
+        req.anchors.map(function (a) {
+          return "<div>· " + esc(a.terms.join("、")) + " → " + esc(a.brand) +
+            (a.note ? "：" + esc(a.note) : "") + "</div>";
+        }).join("") + "</div>";
+    }
+    var fpCards = "";
+    if (req.fpModels && req.fpModels.length) {
+      trace += '<div class="spec-caveat"><b>端口组合指纹命中型号</b>' + req.fpModels.map(function (x) {
+        return "<div>· " + esc(x) + "</div>";
+      }).join("") + "</div>";
+      fpCards = req.fpModels.map(function (x) { return explicitModelCard(x, req, unitBudget); }).join("");
+    }
     if (!pool.length) {
-      return '<div class="pick-empty">机型库中没有对应品类的成交记录，试试放宽品类或关键词</div>';
+      return trace + fpCards + (fpCards ? '<div class="pick-group">机型库成交记录参考</div>' : "") +
+        '<div class="pick-empty">机型库中没有对应品类的成交记录，试试放宽品类或关键词</div>';
     }
     var scored = pool.map(function (p) { return { p: p, s: scoreProduct(p, req) }; })
       .filter(function (x) { return x.s.score >= 20; })
@@ -1653,7 +1718,7 @@
         return { p: p, s: { score: 0, hits: ["无强匹配 · 品类热门"] } };
       });
     }
-    return '<div class="pick-group">' + head + "</div>" +
+    return trace + fpCards + '<div class="pick-group">' + head + "</div>" +
       scored.map(function (x) {
         var extra = withCompliance
           ? complianceHtml(complianceOf(req, x.p.model || x.p.name, (picker.modelSpecs || {})[x.p.model] || {}))
@@ -1684,13 +1749,19 @@
     var box = $("pick-results");
     if (!text) { box.innerHTML = '<div class="pick-empty">请先粘贴需求文本</div>'; return; }
     box.innerHTML = '<div class="loading">正在匹配机型库…</div>';
-    ensureProducts().then(function () {
+    // 必须同时加载知识库：parseReq 的术语锚定与端口指纹依赖 picker.specMeta，
+    // 只加载机型库会让整条溯源链空转。
+    Promise.all([ensureProducts(), ensureModelSpecs()]).then(function () {
       var req = parseReq(text);
+      // 粘贴文本同样要逐条抄录为技术条款（母版交互规范：先抄录标★、再匹配、最后逐项对比），
+      // 否则粘贴模式永远出不了符合性表。
+      req.tech = fullRequirements(text);
+      req.audit = req.tech.audit || { fragments: 0, covered: 0, raw: 0, coverage: 0 };
       var pool = pickPool(req);
       var unitBudget = req.budget ? (req.qty ? Math.round(req.budget / req.qty) : req.budget) : null;
       var html = '<div class="req-line">解析出的需求：' + reqChipsHtml(req) +
         (unitBudget ? " · 折合单价预算 ≈ <b>" + money(unitBudget) + "</b> 元" : "") + "</div>";
-      html += pickResultsHtml(req, pool, unitBudget);
+      html += pickResultsHtml(req, pool, unitBudget, null, true);
       $("pick-summary").textContent = "匹配完成 " + new Date().toLocaleTimeString("zh-CN");
       box.innerHTML = html;
       bindOriginalNoticeLinks(box);
@@ -1822,42 +1893,117 @@
     }).finally(function () { picker.noticeInitPromise = null; });
     return picker.noticeInitPromise;
   }
-  function complianceOf(req, model, info) {
-    var evidence = {}, inferred = modelTech(model), facts = info.facts || [];
-    inferred.forEach(function (x) { evidence[x.key] = x.label; });
-    techProfile(facts.join(" ")).forEach(function (x) { evidence[x.key] = x.label; });
-    var rows = (req.tech || []).map(function (need) {
-      var ev = evidence[need.key];
-      return ev
-        ? { need: need, status: "pass", note: "规格证据：" + ev }
-        : { need: need, status: "verify", note: need.key.indexOf("raw.") === 0
-          ? "原文未归类、未参与打分，属没把握项，必须人工对照采购附件核验"
-          : "公开资料未覆盖此项，不能判定满足，须取得厂商彩页/检测报告核验" };
+  // 证据门槛（交接包 v1.0 §四）：判「满足」必须有带链接的 A/B 级官方证据；
+  // 型号结构推断与 C/D 级渠道来源一律降为「待核实」，不得静默写成满足。
+  function bestEvidence(info) {
+    var list = (info && info.evidence) || [];
+    var rank = { A: 4, B: 3, C: 2, D: 1 };
+    var best = null;
+    list.forEach(function (e) {
+      var r = rank[e.level] || 0;
+      var usable = (e.level === "A" || e.level === "B") && e.url;
+      var cur = { r: r, usable: usable, e: e };
+      if (!best || cur.r > best.r || (cur.r === best.r && cur.usable && !best.usable)) best = cur;
     });
+    if (!best && info && info.source_url) {
+      best = { r: 3, usable: true, e: { level: "B", label: info.source_label || "公开来源", url: info.source_url, at: "", by: "legacy" } };
+    }
+    return best;
+  }
+  var QUANT_RE = /并发连接|吞吐量|时延|延迟|纳管|租户|每秒|pps|Mpps|QPS|新建连接|转发率|吞吐/i;
+  function complianceOf(req, model, info) {
+    info = info || {};
+    var official = {}, inferredOnly = {}, facts = info.facts || [];
+    techProfile(facts.join(" ")).forEach(function (x) { official[x.key] = x; });
+    modelTech(model).forEach(function (x) { if (!official[x.key]) inferredOnly[x.key] = x; });
+    var negatives = (info.negative_facts || []).join(" ");
+    var negProfile = {};
+    techProfile(negatives).forEach(function (x) { negProfile[x.key] = x; });
+    var ev = bestEvidence(info);
+    var gateOk = !!(ev && ev.usable);
+    var rows = (req.tech || []).map(function (need) {
+      var label = need.label || "", row = { need: need };
+      var neg = negProfile[need.key];
+      // 机架U数：数值比对，官方小于要求即硬性不满足（母版：端口全中≠整机符合）
+      if (need.key === "rack_units" && official[need.key] && need.num != null && official[need.key].num != null) {
+        var su = official[need.key].num;
+        row.status = su < need.num ? "fail" : (su > need.num ? "above" : "pass");
+        row.note = (row.status === "fail" ? "官方规格为" + su + "U，低于招标要求" + need.num + "U" :
+          "官方规格为" + su + "U，依据：" + official[need.key].label) +
+          (ev && ev.e.label ? "｜来源：" + ev.e.label + (ev.e.url ? "（" + ev.e.url + "）" : "") : "");
+      } else if (neg) {
+        row.status = "fail";
+        row.note = "官方否定依据：" + neg.label + "；依据：" + (ev && ev.e.label ? ev.e.label : "官方型号规格表");
+      } else if (official[need.key] && gateOk) {
+        var num = String(label).match(/(\d+(?:\.\d+)?)/);
+        var spec = String(official[need.key].label).match(/(\d+(?:\.\d+)?)/);
+        row.status = (num && spec && parseFloat(spec[1]) > parseFloat(num[1]) * 1.05) ? "above" : "pass";
+        row.note = "规格证据：" + official[need.key].label + "｜来源：" + (ev.e.label || "") +
+          (ev.e.url ? "（" + ev.e.url + "）" : "") + (ev.e.at ? "｜核实于 " + ev.e.at : "");
+      } else if (official[need.key]) {
+        row.status = "verify";
+        row.note = "官方出处未取得链接，按证据门槛不判满足：需补官方文档核对（现有线索：" + official[need.key].label + "）";
+      } else if (inferredOnly[need.key]) {
+        row.status = "verify";
+        row.note = "型号结构推断（" + inferredOnly[need.key].label + "），需官方核实，不作满足依据";
+      } else if (need.key.indexOf("raw.") === 0) {
+        row.status = "verify";
+        row.note = "原文未归类、未参与打分，属没把握项，必须人工对照采购附件核验";
+      } else {
+        row.status = "verify";
+        row.note = QUANT_RE.test(label)
+          ? "量化指标未见官方公开数据，须取得厂商书面确认"
+          : "官方资料未见，需向厂商确认";
+      }
+      // 机架高度属实质性条款：母版将「★2U vs 1U」列为实质性负偏离，招标未标星号也按废标风险提示
+      if (row.status === "fail" && (need.star || need.key === "rack_units")) row.starFail = true;
+      return row;
+    });
+    var starFails = rows.filter(function (x) { return x.starFail; });
     return {
       rows: rows,
       pass: rows.filter(function (x) { return x.status === "pass"; }).length,
+      above: rows.filter(function (x) { return x.status === "above"; }).length,
       fail: rows.filter(function (x) { return x.status === "fail"; }).length,
       verify: rows.filter(function (x) { return x.status === "verify"; }).length,
-      strict: rows.length > 0 && rows.every(function (x) { return x.status === "pass"; })
+      starFails: starFails,
+      conflicts: info.conflicts || [],
+      caveats: info.caveats || [],
+      strict: rows.length > 0 && rows.every(function (x) { return x.status === "pass" || x.status === "above"; })
     };
   }
+  var COMP_LABELS = { pass: "满足", above: "高于要求", fail: "不满足", verify: "待核实" };
   function complianceHtml(c) {
     var summary = c.strict
-      ? '<span class="strict-ok">严格满足全部技术要求</span>'
-      : '<span class="strict-bad">未确认严格满足：满足 ' + c.pass + " 项，不满足 " + c.fail + " 项，待核验 " + c.verify + " 项</span>";
+      ? '<span class=\"strict-ok\">严格满足全部技术要求</span>'
+      : '<span class="strict-bad">未确认严格满足：满足 ' + c.pass + " 项，高于要求 " + c.above +
+        " 项，不满足 " + c.fail + " 项，待核实 " + c.verify + " 项</span>";
+    var starBlock = c.starFails.length
+      ? '<div class="star-risk"><b>★实质性负偏离 · 废标风险</b>' + c.starFails.map(function (x) {
+          return "<div>· " + esc((x.need.sectionNo ? x.need.sectionNo + "." : "") + x.need.label) + "：" + esc(x.note) + "</div>";
+        }).join("") + "<div class=\"star-hint\">星号条款负偏离在投标评审中通常直接导致废标，须在投标前取得厂商书面确认或改选型号。</div></div>"
+      : "";
+    var conflictBlock = (c.conflicts && c.conflicts.length)
+      ? '<div class="spec-conflict"><b>存在分歧 · 需人工确认</b>' + c.conflicts.map(function (x) {
+          return "<div>· " + esc(x.field) + "：" + esc(x.detail) + "（" + esc(x.status) + " " + esc(x.at || "") + "）</div>";
+        }).join("") + "</div>"
+      : "";
+    var caveatBlock = (c.caveats && c.caveats.length)
+      ? '<div class="spec-caveat"><b>引用前须核对</b>' + c.caveats.map(function (x) { return "<div>· " + esc(x) + "</div>"; }).join("") + "</div>"
+      : "";
     var rows = c.rows.map(function (x) {
-      var label = x.status === "pass" ? "满足" : (x.status === "fail" ? "不满足" : "待核验");
-      return '<tr><td><b>' + esc((x.need.sectionNo ? x.need.sectionNo + ". " : "") + (x.need.section || "技术要求")) +
+      var label = COMP_LABELS[x.status] || "待核实";
+      return '<tr><td>' + (x.need.star ? '<span class="star-mark">★</span>' : "") + '<b>' + esc((x.need.sectionNo ? x.need.sectionNo + ". " : "") + (x.need.section || "技术要求")) +
         '</b><br>' + esc(x.need.label) + '<br><span class="attr-code">' + esc(x.need.key) + '</span><br><span class="muted">原文：' +
         esc(x.need.source || x.need.label) + '</span></td><td><span class="comp-' + x.status + '">' + label +
         '</span></td><td>' + esc(x.note) + "</td></tr>";
     }).join("");
-    var issues = c.rows.filter(function (x) { return x.status !== "pass"; });
-    return '<div class="compliance"><div class="compliance-summary">' + summary + "</div>" +
+    var issues = c.rows.filter(function (x) { return x.status === "fail" || x.status === "verify"; });
+    return '<div class="compliance">' + starBlock + conflictBlock + caveatBlock +
+      '<div class="compliance-summary">' + summary + "</div>" +
       '<div class="compliance-table"><table><thead><tr><th>采购技术条款</th><th>结论</th><th>依据/备注</th></tr></thead><tbody>' +
       rows + "</tbody></table></div>" +
-      (issues.length ? '<div class="nonmatch-note"><b>不满足/待核验备注：</b>' + issues.map(function (x) {
+      (issues.length ? '<div class="nonmatch-note"><b>不满足/待核实备注：</b>' + issues.map(function (x) {
         return esc((x.need.sectionNo ? x.need.sectionNo + "." : "") + x.need.label + "（原文：" + (x.need.source || x.need.label) + "）：" + x.note);
       }).join("；") + "</div>" : "") + "</div>";
   }

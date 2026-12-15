@@ -1,1 +1,136 @@
-{"updated_at":"2026-11-18","models":{"S5735S-H48T4X-A":{"brand":"华为","model":"S5735S-H48T4X-A","facts":["48个10/100/1000BASE-T电口","4个10GE SFP+光口","1U机架式","交换容量432Gbps/4.32Tbps","包转发率最高166Mpps"],"source_label":"华为官方同系列硬件资料","source_url":"https://support.huawei.com/enterprise/zh/doc/EDOC1000013512/a210c587","source_note":"采购附件型号为H48T4X-A；公开官方页面对应S48T4X-A同系列，投标前需向厂商核对H/S后缀、双电源和风扇配置。"},"S5130S-52S-HI":{"brand":"H3C","model":"S5130S-52S-HI","facts":["48个10/100/1000BASE-T电口","4个1G/10G SFP+光口","模块化冗余双电源，配置2个电源模块","H3C S5130S-HI系列"],"source_label":"H3C官方产品页","source_url":"https://www.h3c.com/cn/Products_And_Solution/InterConnect/Products/Switches/Products/Park_Switches/Access_Switch/S5130/S5130S-HI/","source_note":"端口、电源等关键硬件可由官方产品页核验；具体子型号的风扇、模块配置须以正式配置清单为准。"},"RG-S5310-48GT4XS":{"brand":"锐捷","model":"RG-S5310-48GT4XS","facts":["48个10/100/1000M自适应电口","4个1G/10G SFP+光口","三层千兆接入交换机"],"source_label":"公开产品资料","source_url":"https://hcshkj.com/products/ruijie-rg-s5310-48gt4xs-e-fbff7b3?lang=en","source_note":"公开资料可核验端口形态；双电源、风扇和具体软件特性须向锐捷官方/授权渠道核验。"}}}
+{
+  "updated_at": "2026-12-15",
+  "schema": 2,
+  "evidence_levels": {
+    "A": "官方明确：实际打开官方页面并读到原文，可直接用于投标",
+    "B": "渠道一致：>=2个相互独立渠道且被官方印证，建议官方复核",
+    "C": "仅单一渠道：卖家自述，无官方印证，仅作线索，不可作为判定依据",
+    "D": "未证实：检索无结果或受阻，保留正反两种可能"
+  },
+  "gate_rule": "判「满足」必须有带 url 的 A/B 级证据；无 url 或仅 C/D 级一律降为「待核实」。判「不满足」仅接受 negative_facts 中的官方否定依据。",
+  "sourcing_anchors": [
+    { "terms": ["SOP", "IRF2", "IRF"], "brand": "H3C", "note": "SOP虚拟防火墙、IRF2堆叠为新华三专有术语" },
+    { "terms": ["HWTACACS", "iMaster", "NCE", "iMC"], "brand": "华为", "note": "华为体系术语" },
+    { "terms": ["ASCP", "双发选收", "配置对账"], "brand": "易科腾", "note": "易科腾 ANP 控制器专有协议与特性" },
+    { "terms": ["国密", "SM1", "SM2", "SM3", "SM4", "GM/T0023"], "brand": "易科腾", "note": "国密体系常见于易科腾 ASG/ANP，需与山石/迪普/绿盟并列比对" },
+    { "terms": ["Kyber", "PQC", "后量子"], "brand": "启明星辰", "note": "公开支持证据见于启明星晨/格尔软件/确信信息" }
+  ],
+  "port_fingerprints": [
+    { "all": ["16GE", "4Combo", "6GE", "2万兆"], "model": "F1000-C-G5", "note": "彩页端口清单逐字吻合" },
+    { "all": ["防火墙", "16GE", "8G"], "model": "F1000-C-G5", "note": "16千兆电口+8G吞吐防火墙对应 F1000-C-G5（彩页：1MGMT+16GE电+4Combo+6GE光+2万兆，8G/300万并发）" },
+    { "all": ["18GE", "8Combo", "4Bypass"], "model": "F1000-AI-25", "note": "端口精确一致，属 F1000-AI 系列" }
+  ],
+  "models": {
+    "S5735S-H48T4X-A": {
+      "brand": "华为",
+      "model": "S5735S-H48T4X-A",
+      "facts": [
+        "48个10/100/1000BASE-T电口",
+        "4个10GE SFP+光口",
+        "1U机架式",
+        "交换容量432Gbps/4.32Tbps",
+        "包转发率最高166Mpps"
+      ],
+      "source_label": "华为官方同系列硬件资料",
+      "source_url": "https://support.huawei.com/enterprise/zh/doc/EDOC1000013512/a210c587",
+      "source_note": "采购附件型号为H48T4X-A；公开官方页面对应S48T4X-A同系列，投标前需向厂商核对H/S后缀、双电源和风扇配置。",
+      "evidence": [
+        {
+          "level": "A",
+          "label": "华为官方同系列硬件资料",
+          "url": "https://support.huawei.com/enterprise/zh/doc/EDOC1000013512/a210c587",
+          "at": "2026-11-18",
+          "by": "jiaye_verified"
+        }
+      ],
+      "caveats": [
+        "H/S后缀与双电源、风扇配置未由官方页面确认，投标前须向厂商核对"
+      ]
+    },
+    "S5130S-52S-HI": {
+      "brand": "H3C",
+      "model": "S5130S-52S-HI",
+      "facts": [
+        "48个10/100/1000BASE-T电口",
+        "4个1G/10G SFP+光口",
+        "模块化冗余双电源，配置2个电源模块",
+        "H3C S5130S-HI系列"
+      ],
+      "source_label": "H3C官方产品页",
+      "source_url": "https://www.h3c.com/cn/Products_And_Solution/InterConnect/Products/Switches/Products/Park_Switches/Access_Switch/S5130/S5130S-HI/",
+      "source_note": "端口、电源等关键硬件可由官方产品页核验；具体子型号的风扇、模块配置须以正式配置清单为准。",
+      "evidence": [
+        {
+          "level": "A",
+          "label": "H3C官方产品页",
+          "url": "https://www.h3c.com/cn/Products_And_Solution/InterConnect/Products/Switches/Products/Park_Switches/Access_Switch/S5130/S5130S-HI/",
+          "at": "2026-11-18",
+          "by": "jiaye_verified"
+        }
+      ]
+    },
+    "RG-S5310-48GT4XS": {
+      "brand": "锐捷",
+      "model": "RG-S5310-48GT4XS",
+      "facts": [
+        "48个10/100/1000M自适应电口",
+        "4个1G/10G SFP+光口",
+        "三层千兆接入交换机"
+      ],
+      "source_label": "经销商页面（未取得官方链接）",
+      "source_url": "",
+      "source_note": "来源为经销商页面，属 C 级证据，不可作为判定依据；须向锐捷官方/授权渠道核验双电源、风栈和软件特性。",
+      "evidence": [
+        {
+          "level": "C",
+          "label": "第三方经销商产品页",
+          "url": "",
+          "at": "2026-11-18",
+          "by": "jiaye_verified"
+        }
+      ],
+      "caveats": [
+        "仅经销商来源，无官方印证：端口形态可作线索，其余一律待核实"
+      ]
+    },
+    "F1000-C-G5": {
+      "brand": "H3C",
+      "model": "SecPath F1000-C-G5",
+      "source_label": "H3C官方 F1000-G5 系列页",
+      "source_url": "https://www.h3c.com/cn/Products_And_Solution/Proactive_Security/Product_Series/Border_Security/FW_VPN/F1000/F1000_G5/",
+      "facts": [
+        "1MGMT+16GE电+4Combo+6GE光+2万兆光接口",
+        "吞吐量8Gbps，并发连接300万",
+        "1U独立盒式防火墙"
+      ],
+      "negative_facts": [
+        "机架高度为1U：招标要求2U时构成实质性负偏离，投标语境下通常直接废标"
+      ],
+      "source_note": "交接包 v1.0 结论：17项满足14项；★2U条款实际为1U属实质性负偏离。",
+      "evidence": [
+        {
+          "level": "B",
+          "label": "交接包已核实结论",
+          "url": "",
+          "at": "2026-12-07",
+          "by": "handover_v1"
+        },
+        {
+          "level": "A",
+          "label": "H3C官方 G5 系列页：1U独立盒式防火墙",
+          "url": "https://www.h3c.com/cn/Products_And_Solution/Proactive_Security/Product_Series/Border_Security/FW_VPN/F1000/F1000_G5/",
+          "at": "2026-12-15",
+          "by": "jiaye_live_verified"
+        }
+      ],
+      "conflicts": [
+        {
+          "field": "机架高度",
+          "detail": "招标写2U，官方 G5 系列为1U独立盒式防火墙",
+          "status": "已核实冲突",
+          "at": "2026-12-15"
+        }
+      ]
+    }
+  }
+}
