@@ -1,7 +1,102 @@
 {
- "updated_at": "2026-12-14 09:45:02",
- "total": 579,
+ "updated_at": "2026-12-15 09:31:43",
+ "total": 584,
  "items": [
+  {
+   "id": "1582090069238030336",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于申请琴台音乐厅IP创意开发及应用的请示候选人公示",
+   "code": "XBCG20261210000018",
+   "section_code": "XBCG20261210000018-0001",
+   "tenderer": "武汉琴台大剧院管理有限公司音乐厅分公司",
+   "agency": "",
+   "publish_date": "2026-12-14",
+   "publish_time": "2026-12-14 17:40:55",
+   "bid_end_time": "2026-12-20 00:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1582080002900938752",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于申请外墙景观灯维修的请示候选人公示",
+   "code": "XBCG20261202000007",
+   "section_code": "XBCG20261202000007-0001",
+   "tenderer": "福州保利旗山湖剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-14",
+   "publish_time": "2026-12-14 17:00:55",
+   "bid_end_time": "2026-12-18 17:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1582064727366508544",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于开展消防维保供应商询比采购的请示候选人公示",
+   "code": "XBCG20261203000015",
+   "section_code": "XBCG20261203000015-0001",
+   "tenderer": "天津保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-14",
+   "publish_time": "2026-12-14 16:00:13",
+   "bid_end_time": "2026-12-17 17:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1582043370298593281",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于签订舞台技术服务协议的请示候选人公示",
+   "code": "XBCG20261209000010",
+   "section_code": "XBCG20261209000010-0001",
+   "tenderer": "上海虹口保利大剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-14",
+   "publish_time": "2026-12-14 14:35:21",
+   "bid_end_time": "2026-12-17 14:30:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1581992309873238016",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "关于招募2027年度五星级酒店供应商的请示询比采购公告",
+   "code": "XBCG20261210000035",
+   "section_code": "XBCG20261210000035-0001",
+   "tenderer": "武汉琴台大剧院管理有限公司音乐厅分公司",
+   "agency": "",
+   "publish_date": "2026-12-14",
+   "publish_time": "2026-12-14 14:00:00",
+   "bid_end_time": "2026-12-24 14:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
   {
    "id": "1581390228140793856",
    "notice_type": 3,
@@ -57,7 +152,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1580957466742018049",
@@ -95,7 +190,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1580524523862302720",
@@ -114,7 +209,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1580494324898668544",
@@ -228,7 +323,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1580177269444890625",
@@ -1263,7 +1358,7 @@
    "attachments": [
     {
      "name": "保利财务有限公司网络数据库及中间件安全运维服务项目公开招标公告.pdf",
-     "url": "https://gyl.poly.com.cn/op-bljt/1376996122390716417/2/2026/11/24/1574889780484628481/1574889780497211392/%E4%BF%9D%E5%88%A9%E8%B4%A2%E5%8A%A1%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%E7%BD%91%E7%BB%9C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8F%8A%E4%B8%AD%E9%97%B4%E4%BB%B6%E5%AE%89%E5%85%A8%E8%BF%90%E7%BB%B4%E6%9C%8D%E5%8A%A1%E9%A1%B9%E7%9B%AE%E5%85%AC%E5%BC%80%E6%8B%9B%E6%A0%87%E5%85%AC%E5%91%8A.pdf?response-content-disposition=attachment%3Bfilename%3D%25E4%25BF%259D%25E5%2588%25A9%25E8%25B4%25A2%25E5%258A%25A1%25E6%259C%2589%25E9%2599%2590%25E5%2585%25AC%25E5%258F%25B8%25E7%25BD%2591%25E7%25BB%259C%25E6%2595%25B0%25E6%258D%25AE%25E5%25BA%2593%25E5%258F%258A%25E4%25B8%25AD%25E9%2597%25B4%25E4%25BB%25B6%25E5%25AE%2589%25E5%2585%25A8%25E8%25BF%2590%25E7%25BB%25B4%25E6%259C%258D%25E5%258A%25A1%25E9%25A1%25B9%25E7%259B%25AE%25E5%2585%25AC%25E5%25BC%2580%25E6%258B%259B%25E6%25A0%2587%25E5%2585%25AC%25E5%2591%258A.pdf&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20261214T014501Z&X-Amz-SignedHeaders=host&X-Amz-Expires=1800&X-Amz-Credential=admin%2F20261214%2Fcn-north-1%2Fs3%2Faws4_request&X-Amz-Signature=5deb2899e4dad17b7c6acf093c0009d488462ae14bb4f604008f45775ac474ea",
+     "url": "https://gyl.poly.com.cn/op-bljt/1376996122390716417/2/2026/11/24/1574889780484628481/1574889780497211392/%E4%BF%9D%E5%88%A9%E8%B4%A2%E5%8A%A1%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%E7%BD%91%E7%BB%9C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8F%8A%E4%B8%AD%E9%97%B4%E4%BB%B6%E5%AE%89%E5%85%A8%E8%BF%90%E7%BB%B4%E6%9C%8D%E5%8A%A1%E9%A1%B9%E7%9B%AE%E5%85%AC%E5%BC%80%E6%8B%9B%E6%A0%87%E5%85%AC%E5%91%8A.pdf?response-content-disposition=attachment%3Bfilename%3D%25E4%25BF%259D%25E5%2588%25A9%25E8%25B4%25A2%25E5%258A%25A1%25E6%259C%2589%25E9%2599%2590%25E5%2585%25AC%25E5%258F%25B8%25E7%25BD%2591%25E7%25BB%259C%25E6%2595%25B0%25E6%258D%25AE%25E5%25BA%2593%25E5%258F%258A%25E4%25B8%25AD%25E9%2597%25B4%25E4%25BB%25B6%25E5%25AE%2589%25E5%2585%25A8%25E8%25BF%2590%25E7%25BB%25B4%25E6%259C%258D%25E5%258A%25A1%25E9%25A1%25B9%25E7%259B%25AE%25E5%2585%25AC%25E5%25BC%2580%25E6%258B%259B%25E6%25A0%2587%25E5%2585%25AC%25E5%2591%258A.pdf&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20261215T013143Z&X-Amz-SignedHeaders=host&X-Amz-Expires=1800&X-Amz-Credential=admin%2F20261215%2Fcn-north-1%2Fs3%2Faws4_request&X-Amz-Signature=74893382a2b282c74f104d37db856d656674484ec58bfbd0caec785624e95933",
      "local": "1574889796537036800_保利财务有限公司网络数据库及中间件安全运维服务项目公开招标公告.pdf",
      "size": 80709
     }
@@ -1324,7 +1419,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1570485415529848832",
@@ -1362,7 +1457,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1574430709070077952",
