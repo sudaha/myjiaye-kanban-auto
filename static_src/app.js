@@ -1242,6 +1242,30 @@
       });
       if (!miss.length && f.model && req.fpModels.indexOf(f.model) < 0) req.fpModels.push(f.model);
     });
+    // 知识库直接召回：网卡、控制器这类品类没有端口指纹，也常不在成交机型库里，
+    // 只能按需求里的硬特征（型号级 ASCII 关键词）与已核实规格做重合召回。
+    var hardToks = [];
+    (t.match(/[A-Za-z][A-Za-z0-9+\-\.]{2,}/g) || []).forEach(function (x) {
+      if (hardToks.indexOf(x.toLowerCase()) < 0) hardToks.push(x.toLowerCase());
+    });
+    if (hardToks.length >= 3) {
+      var specs = picker.modelSpecs || {};
+      Object.keys(specs).forEach(function (key) {
+        if (req.fpModels.indexOf(key) >= 0) return;
+        var v = specs[key] || {};
+        // 带官方否定依据的型号属“明确排除项”，其排除描述里也含需求关键词，
+        // 按词重合会把排除项当候选推出去，必须排除在召回之外。
+        if ((v.negative_facts || []).length) return;
+        var blob = String([v.brand, v.model, (v.facts || []).join(" "),
+          v.source_note || ""].join(" ")).toLowerCase();
+        var hits = hardToks.filter(function (x) { return blob.indexOf(x) >= 0; });
+        if (hits.length >= 3) {
+          req.fpModels.push(key);
+          req.kbHits = req.kbHits || [];
+          req.kbHits.push({ model: key, terms: hits });
+        }
+      });
+    }
     return req;
   }
 
@@ -1694,8 +1718,10 @@
     }
     var fpCards = "";
     if (req.fpModels && req.fpModels.length) {
-      trace += '<div class="spec-caveat"><b>端口组合指纹命中型号</b>' + req.fpModels.map(function (x) {
-        return "<div>· " + esc(x) + "</div>";
+      var kbBy = {};
+      (req.kbHits || []).forEach(function (h) { kbBy[h.model] = h.terms; });
+      trace += '<div class="spec-caveat"><b>参数指纹命中型号</b>' + req.fpModels.map(function (x) {
+        return "<div>· " + esc(x) + (kbBy[x] ? "（知识库硬特征命中：" + esc(kbBy[x].join("、")) + "）" : "（端口组合指纹）") + "</div>";
       }).join("") + "</div>";
       fpCards = req.fpModels.map(function (x) { return explicitModelCard(x, req, unitBudget); }).join("");
     }
