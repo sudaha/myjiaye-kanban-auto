@@ -23,6 +23,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(BASE, "data", "board.db")
 ZYCG_PDF = os.path.join(BASE, "data", "pdfs")
 POLY_JSON = os.path.join(BASE, "data", "poly_items.json")
+NR_JSON = os.path.join(BASE, "data", "nr_items.json")
 POLY_PDF = os.path.join(BASE, "data", "poly_pdfs")
 RAIL_JSON = os.path.join(BASE, "data", "rail_items.json")
 WEB = os.path.join(BASE, "web")
@@ -445,6 +446,103 @@ def export_poly(out):
     return len(items), n
 
 
+# ---------------- 兵工物资阳光七采 ----------------
+# 本平台接口要登录 token，CI 采不了；数据由本机已登录 Chrome 跑 nr_collect.js 落 nr_raw，
+# 再经 nr_fetcher.py 归一化进 data/nr_items.json。这里只做导出，不联网。
+NR_LIST_URL = "https://bidtd.norincogroup-ebuy.com/inquirynweb/notice"
+
+
+def export_nr(out):
+    if not os.path.isfile(NR_JSON):
+        return 0
+    with open(NR_JSON, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    items = []
+    for d in (data.get("items") or []):
+        it = {
+            "id": d["id"], "platform": "nr",
+            "title": d.get("title") or "",
+            "enquiry_name": d.get("title") or "",
+            "org_name": d.get("buyer") or "",
+            "purchase_company": d.get("buyer") or "",
+            "budget_amount": d.get("budget"),
+            "budget_num": money(d.get("budget")) if d.get("budget") is not None else None,
+            "end_time": d.get("date_end") or "",
+            "publish_date": d.get("publish_date") or "",
+            "pub_date": d.get("pub_date") or "",
+            "category": d.get("category") or "",
+            "brands": "",
+            "is_end": d.get("is_end", 1),
+            "enquiry_no": d.get("code") or "",
+            "has_pdf": False,
+            "pdf_path": None,
+            "it_hint": bool(d.get("it_hint")),
+            "notice_type_name": d.get("notice_type_name") or "",
+            "stage_code": d.get("stage_code") or "",
+            "goods_brief": d.get("goods_brief") or "",
+            "has_tech": bool(d.get("has_tech")),
+            "att_count": len(d.get("attachments") or []),
+            "is_new": False,
+        }
+        items.append(it)
+        write_json(os.path.join(out, "data", "nr", "detail", "%s.json" % d["id"]), dict(
+            it,
+            stage_name=d.get("stage_name") or "",
+            origin_name=d.get("origin_name") or "",
+            inquiry_source_name=d.get("inquiry_source_name") or "",
+            purchase_type_name=d.get("purchase_type_name") or "",
+            outsourcing_name=d.get("outsourcing_name") or "",
+            oriented_name=d.get("oriented_name") or "",
+            price_method_name=d.get("price_method_name") or "",
+            payment_method=d.get("payment_method") or "",
+            prov=d.get("prov") or "", city=d.get("city") or "",
+            final_mb_name=d.get("final_mb_name") or "",
+            date_start=d.get("date_start") or "",
+            remark=d.get("remark") or "",
+            tech_text=d.get("tech_text") or "",
+            goods=d.get("goods") or [],
+            attachments=d.get("attachments") or [],
+            trade_date=d.get("trade_date") or "",
+            trade_rows=d.get("trade_rows") or [],
+            detail_ready=bool(d.get("detail_ready")),
+            source_url=NR_LIST_URL,
+        ))
+
+    today_bj = (datetime.datetime.now(datetime.timezone.utc)
+                + datetime.timedelta(hours=8)).strftime("%Y-%m-%d")
+
+    def nday(it):
+        return (it["publish_date"] or "")[:10]
+
+    new_nr = {it["id"] for it in items if nday(it) == today_bj}
+    for it in items:
+        it["is_new"] = it["id"] in new_nr
+    cats = sorted({x["category"] for x in items if x["category"]})
+    active = len([x for x in items if x["is_end"] == 0])
+    latest = max([x["publish_date"] for x in items if x["publish_date"]] or [""])
+    date_counts = {}
+    for it in items:
+        dd = nday(it)
+        if dd:
+            date_counts[dd] = date_counts.get(dd, 0) + 1
+
+    new_days = sorted({nday(it) for it in items if it["id"] in new_nr}, reverse=True)
+    write_json(os.path.join(out, "data", "nr", "list.json"),
+               {"total": len(items), "items": items})
+    write_json(os.path.join(out, "data", "nr", "categories.json"), {"categories": cats})
+    write_json(os.path.join(out, "data", "nr", "status.json"), {
+        "platform": "nr", "total": len(items), "active": active,
+        "latest_date": latest, "available_dates": date_counts,
+        "new_count": len(new_nr), "new_days": sorted(new_nr and [nday(i) for i in items if i["id"] in new_nr] or [], reverse=True),
+        "last_fetch": data.get("updated_at") or "",
+        "refresh_seconds": 3600,
+        # 采集依赖本机登录态：页面上要如实说明数据不是每 4 小时自动刷新的
+        "fetch_mode": "local_chrome_login",
+        "with_tech": len([x for x in items if x["has_tech"]]),
+    })
+    return len(items)
+
+
 # ---------------- 国铁商城批采 / 国铁采购平台 ----------------
 def _parse_mall_brief(d):
     """从商城批采详情正文提取卡片速览：品目×数量、品牌行、商品描述摘要。
@@ -677,6 +775,7 @@ def main():
     n_zycg, p_zycg = export_zycg(out)
     n_poly, p_poly = export_poly(out)
     n_rail, p_rail = export_rail(out)
+    n_nr = export_nr(out)
 
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(build_index_html())
@@ -768,6 +867,7 @@ def main():
     print("输出目录 : %s" % out)
     print("央采     : %d 条公告 / %d 份 PDF" % (n_zycg, p_zycg))
     print("保利     : %d 个项目 / %d 份 PDF" % (n_poly, p_poly))
+    print("兵工七采 : %d 条公告（登录态采集，详情见 data/nr/detail）" % n_nr)
     print("国铁批采 : %d 个项目（公开公告；商城批采需登录）" % n_rail)
     print("文件总数 : %d，总体积 %.2f MB" % (len(manifest), total_size / 1048576.0))
 
