@@ -275,6 +275,10 @@
 .att-size { flex: 0 0 auto; color: var(--muted); font-size: 12px; }
 .att-ops { flex: 0 0 auto; display: flex; gap: 8px; }
 .tag.att-tag { color: #0b6b52; background: #eaf7f1; border: 1px solid #bfe5d6; font-weight: 700; }
+/* 中化招投标：截止提醒（临期 3 天内高亮，过期转灰） */
+.tag.dl-soon { color: #a4322a; background: #fdeeec; border: 1px solid #f1c3bd; font-weight: 700; }
+.tag.dl-ok { color: #2b5b8c; background: #eef4fb; border: 1px solid #c8dbef; }
+.tag.dl-off { color: #77808a; background: #f1f2f4; border: 1px solid #dcdfe3; }
 /* 国铁卡片：标题下规格/品牌速览 */
 .spec-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin: 6px 0 0; font-size: 12px; color: #5b6770; line-height: 1.7; }
 .spec-line b { font-weight: 700; color: #44505a; margin-right: 5px; }

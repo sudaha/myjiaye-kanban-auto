@@ -445,6 +445,113 @@ def export_poly(out):
     return len(items), n
 
 
+# ---------------- 中国中化电子招投标平台 ----------------
+# 接口在 /noauth/ 下免登，可被 CI 直接采集（见 zh_fetcher.py）。
+# 免登详情不含技术参数，招标文件要注册缴费下载，所以本分区只列公告与截止提醒，
+# 不参与一键选型——前端不给 zh 选型入口，详情里也要写明原因。
+ZH_JSON = os.path.join(BASE, "data", "zh_items.json")
+
+
+def _zh_ms(s):
+    """把 '2026-12-25 17:00' 转成毫秒，前端算剩余时间不依赖各浏览器对日期串的解析差异。"""
+    s = (s or "").strip()
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            dt = datetime.datetime.strptime(s, fmt)
+        except ValueError:
+            continue
+        return int((dt - datetime.datetime(1970, 1, 1)).total_seconds() * 1000) - 8 * 3600 * 1000
+    return None
+
+
+def export_zh(out):
+    if not os.path.isfile(ZH_JSON):
+        return 0, 0
+    with open(ZH_JSON, "rb") as f:
+        data = json.loads(f.read().decode("utf-8"))
+    items = []
+    for d in (data.get("items") or []):
+        it = {
+            "id": str(d["id"]), "platform": "zh",
+            "title": d.get("title") or "",
+            "enquiry_name": d.get("title") or "",
+            "org_name": d.get("tenderer") or "",
+            "purchase_company": d.get("tenderer") or "",
+            "budget_amount": d.get("budget"),
+            "budget_num": money(d.get("budget")) if d.get("budget") else None,
+            "end_time": d.get("bid_end") or "",
+            "end_ms": _zh_ms(d.get("bid_end")),
+            "publish_date": d.get("publish_date") or "",
+            "pub_date": d.get("pub_date") or "",
+            "category": d.get("category") or "",
+            "brands": "",
+            "is_end": d.get("is_end", 1),
+            "enquiry_no": d.get("project_code") or "",
+            "has_pdf": False,
+            "pdf_path": None,
+            "it_hint": bool(d.get("it_hint")),
+            "notice_type_name": d.get("notice_type_name") or "",
+            "column": d.get("column") or "",
+            "is_new": False,
+        }
+        items.append(it)
+        write_json(os.path.join(out, "data", "zh", "detail", "%s.json" % d["id"]), dict(
+            it,
+            notice_type=d.get("notice_type"),
+            agency=d.get("agency") or "",
+            project_name=d.get("project_name") or "",
+            section_name=d.get("section_name") or "",
+            sections=d.get("sections") or [],
+            purchase_mode=d.get("purchase_mode") or "",
+            purchase_pattern=d.get("purchase_pattern") or "",
+            organize_form=d.get("organize_form") or "",
+            project_type=d.get("project_type") or "",
+            clarify_end=d.get("clarify_end") or "",
+            doc_get_start=d.get("doc_get_start") or "",
+            doc_get_end=d.get("doc_get_end") or "",
+            registration_start=d.get("registration_start") or "",
+            registration_end=d.get("registration_end") or "",
+            attachments=d.get("attachments") or [],
+            detail_ready=bool(d.get("detail_ready")),
+            source_url=d.get("source_url") or "",
+        ))
+
+    today_bj = (datetime.datetime.now(datetime.timezone.utc)
+                + datetime.timedelta(hours=8)).strftime("%Y-%m-%d")
+
+    def zday(it):
+        return (it["publish_date"] or "")[:10]
+
+    new_zh = {it["id"] for it in items if zday(it) == today_bj}
+    for it in items:
+        it["is_new"] = it["id"] in new_zh
+    cats = sorted({x["category"] for x in items if x["category"]})
+    active = len([x for x in items if x["is_end"] == 0])
+    latest = max([x["publish_date"] for x in items if x["publish_date"]] or [""])
+    date_counts = {}
+    for it in items:
+        dd = zday(it)
+        if dd:
+            date_counts[dd] = date_counts.get(dd, 0) + 1
+
+    write_json(os.path.join(out, "data", "zh", "list.json"),
+               {"total": len(items), "items": items})
+    write_json(os.path.join(out, "data", "zh", "categories.json"), {"categories": cats})
+    write_json(os.path.join(out, "data", "zh", "status.json"), {
+        "platform": "zh", "total": len(items), "active": active,
+        "latest_date": latest, "available_dates": date_counts,
+        "new_count": len(new_zh),
+        "new_days": sorted({zday(i) for i in items if i["id"] in new_zh}, reverse=True),
+        "last_fetch": data.get("updated_at") or "",
+        "window_days": data.get("window_days"),
+        "refresh_seconds": 3600,
+        # 选型不可用的原因要在数据里留痕，前端与测试都读得到
+        "selection_ready": False,
+        "selection_note": "免登接口不返回技术参数，招标文件需注册缴费下载，本分区不做选型判定",
+    })
+    return len(items), 0
+
+
 # ---------------- 国铁商城批采 / 国铁采购平台 ----------------
 def _parse_mall_brief(d):
     """从商城批采详情正文提取卡片速览：品目×数量、品牌行、商品描述摘要。
@@ -677,6 +784,7 @@ def main():
     n_zycg, p_zycg = export_zycg(out)
     n_poly, p_poly = export_poly(out)
     n_rail, p_rail = export_rail(out)
+    n_zh, p_zh = export_zh(out)
 
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(build_index_html())
@@ -768,6 +876,7 @@ def main():
     print("输出目录 : %s" % out)
     print("央采     : %d 条公告 / %d 份 PDF" % (n_zycg, p_zycg))
     print("保利     : %d 个项目 / %d 份 PDF" % (n_poly, p_poly))
+    print("中化招投标: %d 条公告（免登接口采集，只列公告与截止提醒，不参与选型）" % n_zh)
     print("国铁批采 : %d 个项目（公开公告；商城批采需登录）" % n_rail)
     print("文件总数 : %d，总体积 %.2f MB" % (len(manifest), total_size / 1048576.0))
 

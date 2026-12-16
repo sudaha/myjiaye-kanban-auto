@@ -48,5 +48,42 @@ T('nr data dir gone',not os.path.isdir(os.path.join(ROOT,'data','nr_raw')))
 T('record label kept for history','nr: "兵工七采"' in app)
 T('cadence text restored for live platforms','每天 9/13/17/22 点自动更新' in app and 'local_chrome_login' not in app)
 
+# ---- 中国中化电子招投标平台（第五分区：只列公告与截止提醒，不参与选型）----
+zhd=os.path.join(DIST,'data','zh')
+T('zh nav button with badge','data-plat="zh">中化招投标<span class="badge-n" id="n-zh">' in html)
+T('zh platform meta declared','zh: { name: "中化招投标"' in app)
+T('zh hash route enabled','h === "zh"' in app)
+T('zh detail renderer wired','data/zh/detail/' in app and 'detailZh(d)' in app)
+qline=[l for l in app.splitlines() if 'class="quick-pick"' in l and 'button' in l]
+T('zh has no one-click selection entry',len(qline)==1 and 'plat === "zycg"' in qline[0] and '"zh"' not in qline[0],str(len(qline)))
+T('zh excluded from join/abandon buttons','var participatable = plat === "zycg" || plat === "poly" || plat === "rail";' in app)
+T('zh states why selection is unavailable','不做逐项参数比对与机型推荐' in app)
+T('zh deadline styles exist','dl-soon' in css and 'dl-ok' in css and 'dl-off' in css)
+T('zh exported by static build','n_zh, p_zh = export_zh(out)' in exp and 'def export_zh' in exp)
+zhsrc=open(os.path.join(ROOT,'zh_fetcher.py'),encoding='utf-8').read()
+T('zh fetcher shells out to nothing (CI has no curl.exe)','urllib.request' in zhsrc and 'import subprocess' not in zhsrc)
+T('zh collector caps pages', 'range(1, 4)' in zhsrc)
+T('zh collector drops 鲁西 外链','lxhg.com' in zhsrc)
+T('zh collector blocks personal contacts', not re.search(r'contactNumber|contactPerson|agencyContact', zhsrc))
+if os.path.isdir(zhd):
+	zl=json.load(open(os.path.join(zhd,'list.json'),encoding='utf-8'))
+	zs=json.load(open(os.path.join(zhd,'status.json'),encoding='utf-8'))
+	zc=json.load(open(os.path.join(zhd,'categories.json'),encoding='utf-8'))
+	T('zh list exported',zl.get('total')==len(zl['items']) and len(zl['items'])>0,'total=%s'%zl.get('total'))
+	T('zh items tagged platform zh',all(x.get('platform')=='zh' for x in zl['items']))
+	T('zh items carry deadline epoch',all(('end_ms' in x) for x in zl['items']))
+	T('zh status marks selection not ready',zs.get('selection_ready') is False and bool(zs.get('selection_note')))
+	T('zh categories exported',isinstance(zc.get('categories'),list) and len(zc['categories'])>0)
+	T('zh detail json per item',all(os.path.isfile(os.path.join(zhd,'detail','%s.json'%x['id'])) for x in zl['items']))
+	leak=[]
+	for x in zl['items']:
+		dt=json.load(open(os.path.join(zhd,'detail','%s.json'%x['id']),encoding='utf-8'))
+		for k in ('contactNumber','contactPerson','agencyContactNumber','agencyContactPerson','tendererPhone'):
+			if dt.get(k): leak.append('%s:%s'%(x['id'],k))
+	T('zh detail stores no notice contacts',not leak,','.join(leak[:4]))
+	# 进行中条目必须带可算倒计时的截止时间，否则卡片上的「还剩 N 天」会消失
+	noms=[x['id'] for x in zl['items'] if x.get('is_end')==0 and not x.get('end_ms')]
+	T('zh active items all have computable deadline',not noms,','.join(noms[:4]))
+
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))
