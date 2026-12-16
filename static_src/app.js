@@ -1315,7 +1315,10 @@
     if (!m) m = t.match(/(?:1G\/10G|10G|万兆)[^，。；]{0,12}(?:SFP\+?|光口)\s*(?:≥|不少于|不低于|至少)\s*(\d{1,2})\s*个?/i);
     if (m) add("uplink", "万兆光口≥" + m[1], true);
     // Combo 口招标里“个”和“对”都这么写（4对Combo＝4个Combo口），只认“个”会整条漏判
-    m = t.match(/(\d{1,2})\s*(?:个|对|组)?\s*(?:千兆|百兆|GE)?\s*(?:Combo|复口|光电复用)/i);
+    // 数字与指标名之间不允许跨行：否则“…电口 : >16个\n\nCombo接口 : >4个”会把 16 抓给 Combo。
+    // 两种语序都要支持：“4个Combo”（值在前）与“Combo接口：4个”（名在前，表格式招标最常见）
+    m = t.match(/(\d{1,2})[^\S\n]{0,2}(?:个|对|组)?[^\S\n]{0,2}(?:千兆|百兆|GE)?[^\S\n]{0,2}(?:Combo|复口|光电复用)/i) ||
+        t.match(/(?:Combo|复口|光电复用)[^\S\n]{0,4}(?:接口|端口|数)?[^\S\n]{0,3}[：:为是]?[^\S\n]{0,3}(?:≥|≧|>=|>|不低于|不少于|至少)?[^\S\n]{0,2}(\d{1,2})/i);
     if (m) add("combo", "Combo接口≥" + m[1], true, { num: parseInt(m[1], 10) });
     m = t.match(/实配\s*(\d{1,2})\s*个?\s*10G[^，。；]{0,16}(?:光模块|光接口模块)/i);
     if (m) add("optics", "实配10G光模块×" + m[1], true);
@@ -1781,6 +1784,236 @@
       initBrowseFilters();
     }).catch(function () {
       $("foot-note").textContent = "机型库加载失败：data/products.json 不存在";
+    });
+  }
+
+  // ---------- 需求文件解析：Word / Excel / PDF / 图片，全部在本机完成，文件不上传 ----------
+  // 站点是纯静态无后端，所以只能靠浏览器解析：docx/xlsx 用已加载的 JSZip 直接解 OOXML，
+  // PDF 与 OCR 体积大（320KB / 5MB），必须等用户真的上传时才懒加载，避免拖慢首屏。
+  var PICK_MAX_MB = 25;
+  function pickSay(msg, cls) {
+    var el = $("pick-file-status");
+    if (!el) return;
+    el.className = "pick-file-status" + (cls ? " " + cls : "");
+    el.textContent = msg;
+  }
+  function loadScriptOnce(src) {
+    return new Promise(function (res, rej) {
+      var hit = document.querySelector('script[data-src="' + src + '"]');
+      if (hit && hit.getAttribute("data-ok") === "1") { res(); return; }
+      var s = document.createElement("script");
+      s.src = src; s.async = true; s.setAttribute("data-src", src);
+      s.onload = function () { s.setAttribute("data-ok", "1"); res(); };
+      s.onerror = function () { rej(new Error("组件加载失败：" + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function safeChr(c) {
+    if (!isFinite(c) || c < 0 || c > 0x10ffff) return "";
+    try {
+      return String.fromCodePoint ? String.fromCodePoint(c) : String.fromCharCode(c);
+    } catch (e) { return ""; }
+  }
+  function xmlUnesc(s) {
+    return String(s).replace(/&#x([0-9a-fA-F]+);/g, function (m, h) { return safeChr(parseInt(h, 16)); })
+      .replace(/&#(\d+);/g, function (m, d) { return safeChr(parseInt(d, 10)); })
+      .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"")
+      .replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  }
+  function parseDocx(buf) {
+    if (typeof JSZip === "undefined") return Promise.reject(new Error("解析组件未加载"));
+    return JSZip.loadAsync(buf).then(function (zip) {
+      var f = zip.file("word/document.xml");
+      if (!f) throw new Error("不是有效的 Word 文档（缺 word/document.xml）；旧版 .doc 请另存为 .docx");
+      return f.async("string");
+    }).then(function (xml) {
+      var s = xml
+        .replace(/<w:delText\b[\s\S]*?<\/w:delText>/g, "")
+        .replace(/<w:instrText\b[\s\S]*?<\/w:instrText>/g, "")
+        .replace(/<w:tab\b[^>]*\/?>/g, "\t")
+        .replace(/<w:br\b[^>]*\/?>/g, "\n")
+        .replace(/<\/w:tc>/g, "")     // 单元格边界
+        .replace(/<\/w:tr>/g, "")     // 行边界（单元格内也有段落，必须与单元格边界区分）
+        .replace(/<\/w:t(bl|able)>/g, "")
+        .replace(/<\/w:p>/g, "")        // 段落边界
+        .replace(/<[^>]+>/g, "");
+      // 单元格内自带段落结束，先让单元格边界吃掉它，否则参数表会串成 A\n|B\n|
+      s = xmlUnesc(s).replace(//g, " | ").replace(//g, "\n").replace(//g, "\n");
+      // 没有段落的单元格会把边界标记留成裸控制字符，兜底归一，避免污染文本框与后续正则解析
+      s = s.replace(/[\u0001]/g, " | ").replace(/[\u0002\u0003]/g, "\n");
+      s = s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      if (!s) throw new Error("Word 正文里没提取到文字");
+      return s;
+    });
+  }
+  function sheetXmlToText(xml, shared) {
+    var rows = xml.match(/<row\b[\s\S]*?<\/row>/g) || [];
+    var out = [];
+    rows.forEach(function (r) {
+      var cells = r.match(/<c\b[\s\S]*?(?:\/>|<\/c>)/g) || [];
+      var vals = [];
+      cells.forEach(function (c) {
+        var tm = c.match(/\st="([^"]+)"/);
+        var t = tm ? tm[1] : "";
+        var v = "";
+        if (t === "inlineStr") {
+          var im = c.match(/<is\b[\s\S]*?<\/is>/);
+          if (im) v = (im[0].match(/<t\b[^>]*>([\s\S]*?)<\/t>/g) || []).map(function (x) {
+            return x.replace(/<[^>]+>/g, "");
+          }).join("");
+        } else {
+          var vm = c.match(/<v\b[^>]*>([\s\S]*?)<\/v>/);
+          if (vm) v = vm[1];
+          if (t === "s") v = shared[parseInt(v, 10)] || "";
+        }
+        v = xmlUnesc(v).replace(/\s+/g, " ").trim();
+        if (v) vals.push(v);
+      });
+      if (vals.length) out.push(vals.join(" | "));
+    });
+    return out;
+  }
+  function parseXlsx(buf) {
+    if (typeof JSZip === "undefined") return Promise.reject(new Error("解析组件未加载"));
+    return JSZip.loadAsync(buf).then(function (zip) {
+      var names = Object.keys(zip.files).filter(function (n) {
+        return /^xl\/worksheets\/sheet\d+\.xml$/.test(n);
+      }).sort();
+      if (!names.length) throw new Error("Excel 里没有找到工作表；旧版 .xls 请另存为 .xlsx");
+      var shared = [];
+      var sf = zip.file("xl/sharedStrings.xml");
+      return (sf ? sf.async("string").then(function (x) {
+        shared = (x.match(/<si\b[\s\S]*?<\/si>/g) || []).map(function (si) {
+          return (si.match(/<t\b[^>]*>([\s\S]*?)<\/t>/g) || []).map(function (m) {
+            return m.replace(/<[^>]+>/g, "");
+          }).join("");
+        });
+      }) : Promise.resolve()).then(function () {
+        return Promise.all(names.map(function (n) { return zip.file(n).async("string"); }));
+      }).then(function (list) {
+        var blocks = list.map(function (x, i) {
+          var body = sheetXmlToText(x, shared).join("\n");
+          return names.length > 1 ? "【表 " + (i + 1) + "】\n" + body : body;
+        }).filter(function (b) { return b.trim(); });
+        var s = blocks.join("\n\n").trim();
+        if (!s) throw new Error("Excel 里没提取到文字内容");
+        return s;
+      });
+    });
+  }
+  function parsePdf(buf, say) {
+    return loadScriptOnce("/pdfjs/pdf.min.js").then(function () {
+      if (!window.pdfjsLib) throw new Error("PDF 组件未就绪");
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.js";
+      say("解析 PDF…");
+      return window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    }).then(function (doc) {
+      var max = Math.min(doc.numPages, 60);
+      var parts = [];
+      var seq = Promise.resolve();
+      for (var i = 1; i <= max; i++) {
+        (function (pn) {
+          seq = seq.then(function () {
+            return doc.getPage(pn).then(function (pg) { return pg.getTextContent(); })
+              .then(function (tc) {
+                parts.push((tc.items || []).map(function (it) {
+                  return (it.str || "") + (it.hasEOL ? "\n" : " ");
+                }).join(""));
+              });
+          });
+        })(i);
+      }
+      return seq.then(function () {
+        var s = parts.join("\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+        if (!s) throw new Error("这份 PDF 没有文字层（扫描件或图片型）。请截图走图片识别，或先转成文字版 PDF。");
+        if (doc.numPages > max) s += "\n（注：共 " + doc.numPages + " 页，仅提取前 " + max + " 页）";
+        return s;
+      });
+    });
+  }
+  // OCR worker 加载失败时不会 reject，只会停在 loading 状态，所以必须自己兜一层超时，
+  // 否则用户只能看着“识别中”干等。
+  function withTimeout(p, ms, label) {
+    return Promise.race([
+      p,
+      new Promise(function (res, rej) {
+        setTimeout(function () { rej(new Error(label + "超过 " + Math.round(ms / 1000) + " 秒未完成")); }, ms);
+      })
+    ]);
+  }
+  function parseImage(file, say) {
+    return withTimeout(parseImageInner(file, say), 180000, "图片识别").catch(function (e) {
+      if (picker.ocrWorker) { try { picker.ocrWorker.terminate(); } catch (x) {} picker.ocrWorker = null; }
+      throw e;
+    });
+  }
+  function parseImageInner(file, say) {
+    return loadScriptOnce("/ocr/tesseract.min.js").then(function () {
+      if (!window.Tesseract) throw new Error("OCR 组件未就绪");
+      if (picker.ocrWorker) return picker.ocrWorker;
+      say("首次识别需加载中文模型（约 5MB，之后秒开）…");
+      return window.Tesseract.createWorker("chi_sim+eng", 1, {
+        workerPath: "/ocr/worker.min.js",
+        corePath: "/ocr",
+        langPath: "/ocr",
+        logger: function (m) {
+          if (m && m.status === "recognizing text") say("识别中 " + Math.round((m.progress || 0) * 100) + "%");
+        }
+      }).then(function (w) { picker.ocrWorker = w; return w; });
+    }).then(function (w) {
+      say("识别中…");
+      return w.recognize(file);
+    }).then(function (r) {
+      var s = String((r && r.data && r.data.text) || "").replace(/[ \t]{2,}/g, " ").trim();
+      if (!s) throw new Error("图片里没识别出文字，请换更清晰的截图");
+      // Tesseract 会在中文字之间塞空格（“机 架 高 度”），参数正则靠连续汉字匹配，
+      // 不去掉这些空格整条条款都会落到未归类
+      s = s.replace(/([\u4e00-\u9fa5])[ \t]+(?=[\u4e00-\u9fa5])/g, "$1");
+      s = s.replace(/([A-Za-z0-9])[ \t]+(?=[\u4e00-\u9fa5])/g, "$1");
+      s = s.replace(/([\u4e00-\u9fa5])[ \t]+(?=[A-Za-z0-9])/g, "$1");
+      return s;
+    });
+  }
+  function pickFileToText(file, say) {
+    var n = String(file.name || "").toLowerCase();
+    if (file.size > PICK_MAX_MB * 1024 * 1024) {
+      return Promise.reject(new Error("文件超过 " + PICK_MAX_MB + "MB，请拆分后再传"));
+    }
+    if (/\.doc$/.test(n)) return Promise.reject(new Error("旧版 .doc 无法在浏览器可靠解析，请在 Word 里另存为 .docx"));
+    if (/\.xls$/.test(n)) return Promise.reject(new Error("旧版 .xls 无法在浏览器可靠解析，请另存为 .xlsx"));
+    if (/\.docx$/.test(n)) return file.arrayBuffer().then(parseDocx);
+    if (/\.(xlsx|xlsm)$/.test(n)) return file.arrayBuffer().then(parseXlsx);
+    if (/\.pdf$/.test(n)) return file.arrayBuffer().then(function (b) { return parsePdf(b, say); });
+    if (/\.(png|jpe?g|bmp|webp|gif|tiff?)$/.test(n)) return parseImage(file, say);
+    return Promise.reject(new Error("不支持的文件类型：" + (n.indexOf(".") >= 0 ? n.split(".").pop() : "未知")));
+  }
+  function onPickFiles(ev) {
+    var files = Array.prototype.slice.call((ev && ev.target && ev.target.files) || []);
+    if (!files.length) return;
+    if (ev && ev.target) ev.target.value = "";
+    var ta = $("pick-text"), errs = [], done = 0, ok = 0, chars = 0;
+    pickSay("准备解析 " + files.length + " 个文件…");
+    var seq = Promise.resolve();
+    files.forEach(function (f) {
+      seq = seq.then(function () {
+        pickSay("正在解析 " + f.name + "（" + (done + 1) + "/" + files.length + "）…");
+        return pickFileToText(f, pickSay).then(function (text) {
+          text = String(text || "").trim();
+          if (text) {
+            if (ta && ta.value.trim()) ta.value += "\n\n";
+            if (ta) ta.value += "【" + f.name + "】\n" + text;
+            ok++; chars += text.length;
+          }
+        }).catch(function (e) {
+          errs.push(f.name + "：" + ((e && e.message) || "解析失败"));
+        }).then(function () { done++; });
+      });
+    });
+    seq.then(function () {
+      var msg = "已解析 " + ok + "/" + files.length + " 个文件，共 " + chars + " 字";
+      if (errs.length) msg += "｜失败 " + errs.length + " 个：" + errs.join("；");
+      pickSay(msg, errs.length ? "warn" : "ok");
+      if (ok) runPickText();
     });
   }
 
@@ -2281,6 +2514,7 @@
       });
     });
     $("pick-run").addEventListener("click", runPickText);
+    $("pick-file").addEventListener("change", onPickFiles);
     $("pick-text").addEventListener("keydown", function (e) {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) runPickText();
     });
@@ -3913,4 +4147,21 @@
   loadWinTicker();
   setPlatform(plat, false);
   loadCategoryBadges();
+
+  // 精准度回归探针：只有 URL 带 ?picktest=1 才挂载，正常访问不受影响，
+  // 用于把真实公告文本灌进同一套解析/判定函数做批量实测。
+  if (/[?&]picktest=1/.test(location.search)) {
+    window.__pickProbe = {
+      parseReq: parseReq,
+      fullRequirements: fullRequirements,
+      complianceOf: complianceOf,
+      lookupSpec: lookupSpec,
+      modelTech: modelTech,
+      techProfile: techProfile,
+      pickPool: pickPool,
+      ensureProducts: ensureProducts,
+      ensureModelSpecs: ensureModelSpecs,
+      picker: picker
+    };
+  }
 })();

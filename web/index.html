@@ -110,6 +110,14 @@
     </div>
 
     <div class="pick-pane" id="ppane-text">
+      <div class="pick-filebar">
+        <label class="pick-file-btn">
+          <input type="file" id="pick-file" multiple hidden
+            accept=".xlsx,.xlsm,.docx,.doc,.xls,.pdf,.png,.jpg,.jpeg,.bmp,.webp,.gif,.tif,.tiff">
+          上传招标文件（Excel / Word / PDF / 图片）
+        </label>
+        <span id="pick-file-status" class="muted">文件只在本机浏览器解析，不上传服务器；解析出的文字会填进下方文本框，可校对后再选型。</span>
+      </div>
       <textarea id="pick-text" rows="7" placeholder="把询价通知书 / 招标文件里的需求文字粘贴到这里，例如：&#10;采购信创台式计算机 100 台，要求：海光 C86-4G 处理器 / 16G 内存 / 512G 固态硬盘 + 1T 机械硬盘 / 麒麟操作系统 / 品牌限联想、华为&#10;预算：850 万元"></textarea>
       <div class="pick-actions">
         <button id="pick-run" class="btn primary">开始选型</button>

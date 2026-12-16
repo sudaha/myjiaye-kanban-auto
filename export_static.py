@@ -83,6 +83,9 @@ HEADERS = """/index.html
 /ocr/*
   Cache-Control: public, max-age=604800
 
+/pdfjs/*
+  Cache-Control: public, max-age=604800
+
 """
 
 
@@ -710,6 +713,14 @@ def main():
         os.makedirs(dst_ocr, exist_ok=True)
         for fn in os.listdir(ocr_dir):
             shutil.copy2(os.path.join(ocr_dir, fn), os.path.join(dst_ocr, fn))
+    # PDF 文字层提取（pdf.js，选型助手上传 PDF 时才懒加载）
+    # 注意：/pdf/ 是公告附件目录（pdf/zycg、pdf/poly），库文件必须另放 /pdfjs/，不可混层
+    pdf_dir = os.path.join(WEB, "pdfjs")
+    if os.path.isdir(pdf_dir):
+        dst_pdf = os.path.join(out, "pdfjs")
+        os.makedirs(dst_pdf, exist_ok=True)
+        for fn in os.listdir(pdf_dir):
+            shutil.copy2(os.path.join(pdf_dir, fn), os.path.join(dst_pdf, fn))
 
     # 选型助手机型库（央采卖场成交公告聚合）
     products_src = os.path.join(BASE, "data", "products.json")

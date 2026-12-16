@@ -376,6 +376,12 @@
 .spec-conflict { margin: 0 0 8px; padding: 8px 11px; border-left: 3px solid #7c5bd0; background: #f6f2ff; color: #4a2f8f; font-size: 12px; line-height: 1.7; border-radius: 5px; }
 .spec-caveat { margin: 0 0 8px; padding: 8px 11px; border-left: 3px solid #0b7a8f; background: #eef8fa; color: #0a5566; font-size: 12px; line-height: 1.7; border-radius: 5px; }
 .star-mark { color: #d92d20; font-weight: 700; margin-right: 3px; }
+.pick-filebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.pick-file-btn { display: inline-block; padding: 6px 12px; border: 1px dashed #7a8ea8; border-radius: 6px; background: #f3f7fb; color: #24405e; font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none; }
+.pick-file-btn:hover { border-color: #2f6fb5; background: #e7f0f9; }
+.pick-file-status { font-size: 12px; line-height: 1.5; }
+.pick-file-status.ok { color: #087a48; }
+.pick-file-status.warn { color: #b42318; }
 .nonmatch-note { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #d97706; background: #fff8eb; color: #7a4800; font-size: 12px; line-height: 1.6; }
 
 @media (max-width: 900px) {
