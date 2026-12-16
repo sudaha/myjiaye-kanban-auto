@@ -27,7 +27,18 @@
       "zycg_mkt",
       "zycgmain"
     ],
-    "download_check": "PASS"
+    "download_check": "PASS",
+    "git": {
+      "commit": "33601c0d953bb421698c1a693dd4094b77fa3c15",
+      "author": "kanban-sync-bot",
+      "push": "ok",
+      "remote_head_matched": true,
+      "note": "仅提交 data/local_collect_status.json 与 data/download_check_status.json；提交前 rebase 到远端 auto sync 58ae3bd。代理不可用，http.curloptResolve=github.com:443:140.82.113.3 连接被重置，改用 140.82.112.3 推送成功，ls-remote 核对远端 HEAD 与本地一致。data/wins.json 有一处非本轮产生的 updated_at 改动，未纳入本次提交且未回滚。"
+    },
+    "deploy": {
+      "deployed": false,
+      "note": "本轮无新增数据，按规则不导出、不部署；线上版本仍为 09:30 部署的 202612161020 版本。"
+    }
   },
   "wins_changed": 0,
   "wins_total": 9,
