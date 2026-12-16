@@ -1714,6 +1714,32 @@
   }
 
   // topN：降级推荐（覆盖率<100%）时限制在 5-10 款；withCompliance：每款附逐项符合性表（未归类条款标注待核验）
+  function zeroMatchHtml(req, pool) {
+    var tech = req.tech || [];
+    var aud = req.audit || {};
+    var clauses = tech.filter(function (x) { return String(x.key || "").indexOf("raw.") !== 0; });
+    var rawN = typeof aud.raw === "number" ? aud.raw
+      : tech.filter(function (x) { return String(x.key || "").indexOf("raw.") === 0; }).length;
+    var out = ['<div>候选池 ' + pool.length +
+      " 个机型中没有一个通过技术参数匹配。本工具不再退回「成交最多」清单——" +
+      "成交热度与条款符合性无关，列出来只会被误当成报价依据。</div>"];
+    if (clauses.length) {
+      var shown = clauses.slice(0, 12).map(function (x) { return esc(x.label || x.key); }).join("、");
+      out.push("<div>本次解析出 <b>" + clauses.length + "</b> 条可判定条款" +
+        (rawN ? "，另有 <b>" + rawN + "</b> 条原文未能归类" : "") +
+        (typeof aud.coverage === "number" ? "，原文覆盖 " + aud.coverage + "%" : "") +
+        "：" + shown + (clauses.length > 12 ? " 等" : "") + "</div>");
+      out.push("<div>若上述条款确实与在售机型不符，说明该品类要走定制或换品牌；" +
+        "若条款漏掉了原文里的关键项（未归类 " + rawN + " 条），请交人工或 AI 逐条核对后再选型。</div>");
+    } else if (rawN) {
+      out.push("<div>" + rawN + " 条原文全部未能归类，没有可量化比对的条款。" +
+        "这类需求以功能性描述为主，本站指标库无法可靠判定，请交人工或 AI 逐条核对。</div>");
+    } else {
+      out.push("<div>这段文本里没有解析出可比对的技术参数（端口、性能、尺寸等量化项）。" +
+        "请确认粘贴的是技术要求正文，或改用「央采项目」直接读公告附件。</div>");
+    }
+    return '<div class="star-risk"><b>零命中 · 不输出机型建议</b>' + out.join("") + "</div>";
+  }
   function pickResultsHtml(req, pool, unitBudget, topN, withCompliance) {
     // 溯源提示与指纹命中型号先算：成交机型库为空时也要出验收卡，否则“参数指纹→源头型号”在页面上会断掉
     var trace = "";
@@ -1741,30 +1767,14 @@
       .filter(function (x) { return x.s.score >= 20; })
       .sort(function (a, b) { return b.s.score - a.s.score || b.p.deals - a.p.deals; })
       .slice(0, topN || 20);
-    var head, fallback = false;
-    if (scored.length) {
-      head = "命中 " + scored.length + " 个机型（候选池 " + pool.length + " 个，按匹配度排序）";
-    } else {
-      fallback = true;
-      head = "无强匹配：以下为该品类成交最多的 10 个机型，只是行情参考，未通过技术条款匹配";
-      scored = pool.slice().sort(function (a, b) {
-        return (b.deals - a.deals) || ((b.price_med || 0) - (a.price_med || 0));
-      }).slice(0, 10).map(function (p) {
-        return { p: p, s: { score: 0, hits: ["无强匹配 · 品类热门"] } };
-      });
-    }
-    // 回落时成交次数与中位价最抢眼，容易被当成推荐直接抄走，所以强制跑一遍符合性与冲突扫描并置顶警示
-    var warn = fallback
-      ? '<div class="star-risk"><b>回落结果 · 不构成选型建议</b>' +
-        '<div>下列机型仅按成交热度排序，未通过任何技术参数匹配。请勿据此报价或投标；' +
-        '下方已对每个机型按现有知识库做条款核对，出现「不满足」或「存在分歧」即代表该机不可直接选用。</div>' +
-        (req.tech && req.tech.length ? "" : "<div>本次需求未解析出可比对技术条款，核对结果全部为待核实，请补全端口与性能参数后重试。</div>") +
-        "</div>"
-      : "";
-    return trace + fpCards + warn + '<div class="pick-group">' + head + "</div>" +
+    // 零命中不再回落成「品类成交最多的 10 台」：成交热度与技术条款无关，
+    // 一旦列出来就会被当成报价依据抄走，所以直接不出机型，只交代本次解析到了什么。
+    if (!scored.length) return trace + fpCards + zeroMatchHtml(req, pool);
+    return trace + fpCards +
+      '<div class="pick-group">命中 ' + scored.length + " 个机型（候选池 " + pool.length + " 个，按匹配度排序）</div>" +
       scored.map(function (x) {
         var mdl = x.p.model || x.p.name;
-        var extra = (withCompliance || fallback)
+        var extra = withCompliance
           ? complianceHtml(complianceOf(req, mdl, lookupSpec(x.p.model || mdl)))
           : "";
         return pickCardHtml(x, unitBudget, extra);
@@ -2186,7 +2196,7 @@
   }
   var QUANT_RE = /并发连接|吞吐量|时延|延迟|纳管|租户|每秒|pps|Mpps|QPS|新建连接|转发率|吞吐/i;
   // 成交机型库里的型号名写法与知识库 key 常不一致（带品牌前缀、括号后缀），
-  // 回落卡片也要能查到已核实结论和冲突标记，否则排除项会安静地混进候选。
+  // 查不到知识库就等于绕过证据门槛，已核实的排除项会安静地混进候选。
   function lookupSpec(model) {
     var specs = picker.modelSpecs || {};
     var nm = normModel(model);
