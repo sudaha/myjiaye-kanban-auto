@@ -1,8 +1,144 @@
 {
  "source": "zycg.gov.cn main site",
- "updated_at": "2026-12-15 11:36:20",
- "count": 341,
+ "updated_at": "2026-12-16 10:10:57",
+ "count": 358,
  "items": [
+  {
+   "id": "17e9a5ef-f8f5-11f1-9615-fa163ee0ead6",
+   "title": "南京警察学院超融合服务器扩容采购项目征求意见公告",
+   "date": "2026-12-16 10:04:57",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/6d070fb4-7f28-4028-addc-d5660456f378.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "9c14fd77-f8f1-11f1-9615-fa163ee0ead6",
+   "title": "四川大学华西医院服务器采购项目更正公告",
+   "date": "2026-12-16 09:40:00",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/dac3d2e4-ad89-4909-9fc0-025f37cc0b65.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "0f028af7-f864-11f1-9615-fa163ee0ead6",
+   "title": "国家医保局医药价格和招标采购指导中心医保综合价值评价工作服务器采购项目中标公告",
+   "date": "2026-12-15 16:46:45",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/448860a7-ac7b-459d-a66a-41d1efc6e9e8.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "00f60e62-f864-11f1-9615-fa163ee0ead6",
+   "title": "国家金融监督管理总局安徽监管局12台数据库服务器采购项目中标公告",
+   "date": "2026-12-15 16:46:21",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/883eb8b0-4267-42e8-9d71-350b80bbeae6.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "d814315b-f863-11f1-9615-fa163ee0ead6",
+   "title": "国家广播电视总局广播电视卫星直播管理中心信息网络设备及软件采购项目中标公告",
+   "date": "2026-12-15 16:45:13",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/c094493b-fdd7-46d8-9f3b-6151481b3783.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "1e13176c-f862-11f1-9615-fa163ee0ead6",
+   "title": "中央广播电视总台鲁谷办公区语录机房设备融媒化升级更新（一期）系统工艺设备采购项目招标公告",
+   "date": "2026-12-15 16:32:51",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/a9d162f0-61af-4fc1-8274-1ad32f972ec4.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "2674acbb-f85b-11f1-9615-fa163ee0ead6",
+   "title": "中国科学院文献情报中心服务器和交换机采购项目中标公告",
+   "date": "2026-12-15 15:42:59",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/caa8a003-53c7-4cd4-94e0-f1a3e9b64b60.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "13910ce4-f85a-11f1-9615-fa163ee0ead6",
+   "title": "天津市气象信息中心面向短临预报的华北区域气象大数据云平台支撑算力及存储扩充采购项目中标公告",
+   "date": "2026-12-15 15:35:17",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/1a2110c6-da3b-410f-bec9-921f20fdc6e8.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "2c502ab9-f84e-11f1-9615-fa163ee0ead6",
+   "title": "工业和信息化部电子第五研究所AI芯片软件平台标准和应用采购项目中标公告",
+   "date": "2026-12-15 14:10:05",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/b8c846f3-664f-4951-adaa-aab3b86ce0f1.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "b1f84e61-f839-11f1-9615-fa163ee0ead6",
+   "title": "中国科学院高能物理研究所云平台首批服务器和核心交换机采购项目中标公告",
+   "date": "2026-12-15 11:43:30",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/191f201b-393c-4fbd-83cb-a742434a19ff.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "38c241be-f82d-11f1-9615-fa163ee0ead6",
+   "title": "教育部教育考试院数据库软硬件采购项目招标公告",
+   "date": "2026-12-15 10:14:13",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/d001535c-c5a7-449b-a727-40afe87dd29e.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "7bed76ce-f823-11f1-9615-fa163ee0ead6",
+   "title": "中国中医科学院广安门医院高水平中医医院临床科研及诊疗能力提升项目数据中心机房主机与存储采购项目中标公告",
+   "date": "2026-12-15 09:04:30",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/9c6321d1-4a76-44f2-8daf-2ae757e3c9c7.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "77077a03-f820-11f1-9615-fa163ee0ead6",
+   "title": "自然资源部第二海洋研究所磁盘阵列存储系统采购项目征求意见公告",
+   "date": "2026-12-15 08:42:54",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/f38100f2-bbd2-4359-bc04-76e74be3ba1c.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "e469a170-f79e-11f1-9615-fa163ee0ead6",
+   "title": "中山大学附属第一医院精准高性能硬件平台六期存储扩容采购项目中标公告",
+   "date": "2026-12-14 17:15:22",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/c1ef8dac-7f92-46a1-aaa2-4406a007df2a.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "ca61dc82-f796-11f1-9615-fa163ee0ead6",
+   "title": "中央国家机关2026年台式计算机批量集中采购项目-12月中标公告",
+   "date": "2026-12-14 16:17:23",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/7b65898f-b583-4868-a7e2-6a190da142b6.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "6935c731-f791-11f1-9615-fa163ee0ead6",
+   "title": "中国互联网络信息中心同城数据中心升级设备采购项目中标公告",
+   "date": "2026-12-14 15:38:52",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/e02fd2e6-2e0b-4552-862b-46d72533d716.html",
+   "source": "zycg-main"
+  },
+  {
+   "id": "adc19254-f790-11f1-9615-fa163ee0ead6",
+   "title": "中国疾病预防控制中心新址二期信息楼-数据中心-AI算力平台采购项目中标公告",
+   "date": "2026-12-14 15:33:38",
+   "seen_date": "2026-12-16",
+   "url": "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ggxx/info/2026/087a83ee-1349-4ab8-bef3-0f49415a44b7.html",
+   "source": "zycg-main"
+  },
   {
    "id": "b44c424a-f74e-11f1-9615-fa163ee0ead6",
    "title": "中央国家机关2026年便携式计算机批量集中采购项目-12月中标公告",
