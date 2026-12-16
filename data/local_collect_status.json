@@ -1,67 +1,101 @@
 {
-  "date": "2026-12-15",
-  "slot": "14:00",
+  "date": "2026-12-16",
+  "slot": "09:30",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
     "poly": "ok",
     "win_news": "none_new",
     "zycg_mkt": "none_new",
-    "zycgmain": "none_new"
+    "zycgmain": "ok"
   },
   "detail": {
-    "note": "14:00 本机下午重试槽：09:30 晨抓仅国铁商城批采未完成（登录态失效跳过），其余五项已完成，本轮只复检商城批采登录态，其余不重跑。复检仍为未登录，未抓取任何数据、无新数据，未部署、未推送。",
+    "note": "09:30 本机晨抓：6 项中 4 项有数据变化（rail_public +5、poly +5、zycgmain +17），zycg_mkt 与 win_news 无新增，rail_mall 因商城登录态失效跳过（14:00 重试）。已提交并推送 GitHub，已导出静态站并部署 Cloudflare Pages，线上验收通过。",
     "rail_mall": {
       "status": "skipped_no_ukey",
-      "rerun": true,
       "login_ok": false,
-      "note": "14:00 只在用户 Chrome 内只读复检登录态：打开 mall.95306.cn/mall-view/negotiationArea/home 被重定向至 cg.95306.cn/passport/verifyLogin 登录页；该页 localStorage 无 jdcloud 与旧键 layui_jdcloud，无 token 可取。带裸 token 探测 queryProjectPageList?pageNo=1 返回 HTTP 200、code=0-0004（您未登录或已退出登录）。按红线立即停止：未翻页、未调 queryContent、未下载附件，未写入 items/attachments；基线仍为 83 个项目键 / 70 个附件文件。需在 Chrome 内插 UKey 完成商城登录后重试（明日 09:30 晨抓会重试）。"
+      "pages_scanned": 0,
+      "checked": 0,
+      "new_projects": 0,
+      "new_attachments": 0,
+      "note": "只读核实：mall.95306.cn/mall-view/negotiationArea/home 被重定向到 cg.95306.cn/passport/verifyLogin 登录页，页面头部显示「登录」，localStorage 的 jdcloud 键存在但值为空（长度 0，无 .token），旧键 layui_jdcloud 同样为空。按红线未调用 queryProjectPageList/queryContent、未下载任何附件、未写入 items 与 attachments。基线保持 44 个项目 / 83 个项目附件键；本地缓存项目报价截止时间均已过期，故线上「国铁商城批量采购专区」当前展示 0 条。需插入 UKey 并在 Chrome 完成商城登录后于 14:00 重试。"
     },
     "rail_public": {
       "status": "ok",
-      "rerun": false,
-      "note": "复用 09:30 结果（rail_fetcher.py 去重后 130 条落库，新增 7 条均为 2026-12-14 发布），本轮不重跑。"
+      "rerun": true,
+      "before": 130,
+      "after": 125,
+      "added": 5,
+      "removed_expired": 10,
+      "note": "rail_fetcher.py 增量完成：列表 11 组关键词 × 3 页、详情 125 条；新增 5 条均为 2026-12-15 发布（服务器 4 条、网络安全 1 条），移除 10 条已过截止/出窗口项目。采集期间出现 0-0203 限流，脚本按内置 25 秒退避重试后继续，未做高频绕过。"
     },
     "poly": {
       "status": "ok",
-      "rerun": false,
-      "note": "复用 09:30 结果（poly_fetcher.py 列表 802 条归并 584 个项目，较上版 579 新增 5 个 id），幂等未重跑。"
+      "rerun": true,
+      "before": 584,
+      "after": 589,
+      "added": 5,
+      "note": "poly_fetcher.py：原始公告 807 条，按项目编号归并为 589 个项目（较上版 +5，均 2026-12-15 发布，为非 IT 类：礼盒/工服/印刷品/电梯维保/办公用品，前端 IT 口径下不展示），按 id 幂等去重，移除 0。"
     },
     "win_news": {
       "status": "none_new",
-      "rerun": false,
       "changed": 0,
       "total": 9,
-      "note": "复用 09:30 结果（四源只读核查工商全称精确匹配 0 命中，喜报仍 9 条），本轮不重跑。"
+      "sources": {
+        "央采电子卖场成交公告": {"candidates": 80, "scanned": 80, "hits": 0, "near_miss": 12},
+        "央采主站中标公告": {"candidates": 0, "scanned": 0, "hits": 0, "note": "noticeType=2 第 1 页最旧为 2026-12-15，当日暂无新中标公告"},
+        "保利结果公告": {"candidates": 0, "scanned": 0, "hits": 0, "note": "noticeType=3/4 前 2 页窗口内 0 条新公告"},
+        "国铁公开中标成交公告": {"candidates": 60, "window": 48, "scanned": 35, "hits": 0, "note": "首次 13 条 + 补核 22 条，仍有 13 条因限速预算未核"}
+      },
+      "note": "四源只读核查，中标/成交供应商字段与「北京佳业同创科技有限公司」「北京智鑫盛通科技有限公司」工商全称精确比对，命中 0 条，喜报仍 9 条；央采卖场 12 条为正文提及但供应商字段为其他公司，按口径不计入。"
     },
     "zycg_mkt": {
       "status": "none_new",
-      "rerun": false,
-      "note": "复用 09:30 结果（fetcher.py 官网进行中列表 60 条全部已在库，新增 0，last_fetch=2026-12-15 09:31:45），本轮不重跑。"
+      "rerun": true,
+      "note": "fetcher.py 官网进行中列表候选 66 条，全部已在库，新增 0 条；new_ids.json 当日为空数组，last_fetch=2026-12-16 09:34:34。"
     },
     "zycgmain": {
-      "status": "none_new",
-      "rerun": false,
-      "note": "复用 09:30 结果（主站 Chrome 只读通道补采 selectInfoMore.do 第 1-6 页 72 条，IT 过滤 16 条，与库内 341 条比对新增 0），本轮不重跑。"
+      "status": "ok",
+      "rerun": true,
+      "before": 341,
+      "after": 358,
+      "added": 17,
+      "note": "zycgmain_hunter.py 以 30 分钟为上限运行，WAF 放行窗口全程未开（10 次探测均被拒，库内未变）；改用用户 Chrome 只读通道补采 selectInfoMore.do 第 1-4 页 48 条（pageSize=12，页间 1.5 秒，详情 URL 用接口 pageurl），IT 口径过滤后新增 17 条（服务器/存储/网络设备/数据中心算力等），重复 2 条、非 IT 29 条。"
     },
     "deploy": {
-      "deployed": false,
-      "url": "https://e4f68137.myjiaye-kanban.pages.dev",
-      "version": "202612151007",
-      "note": "本轮无新数据，按规则不导出、不部署、不推送业务数据；沿用 09:30 部署版本。"
+      "deployed": true,
+      "url": "https://8a20f3d1.myjiaye-kanban.pages.dev",
+      "version": "202612161020",
+      "note": "export_static.py 导出（央采 566 条/208 份 PDF，保利 28 个项目，国铁公开 31 个项目），wrangler pages deploy --project-name=myjiaye-kanban（未带 dist 参数）。首次部署因 npx 缓存缺失 @cloudflare/workerd-windows-64 失败，改用本地安装的 wrangler 4.173.1 重试成功。"
+    },
+    "git": {
+      "commit": "641aab200275ae72db193ab494bc14ec42aca62a",
+      "author": "kanban-sync-bot",
+      "push": "ok",
+      "remote_head_matched": true,
+      "note": "127.0.0.1:7890 代理不可用，改用 git -c http.curloptResolve=github.com:443:140.82.113.3 直连推送，ls-remote 核对远端 HEAD 与本地一致。"
+    },
+    "verify_online": {
+      "version_stamp": "202612161020",
+      "rail_items_shown": 31,
+      "console_errors": 0,
+      "status_last_fetch": "2026-12-16 09:34:34",
+      "status_total": 566,
+      "result": "PASS"
     },
     "download_check": "PASS"
   },
   "wins_changed": 0,
   "wins_total": 9,
-  "deployed": false,
-  "deploy_url": "https://e4f68137.myjiaye-kanban.pages.dev",
-  "online_version": "202612151007",
+  "deployed": true,
+  "deploy_url": "https://8a20f3d1.myjiaye-kanban.pages.dev",
+  "online_version": "202612161020",
   "download_check": "PASS",
-  "finished_at": "2026-12-15T14:09:00",
+  "retry_at_1400": ["rail_mall"],
+  "finished_at": "2026-12-16T10:52:00",
   "prev_slot": {
     "date": "2026-12-15",
-    "slot": "09:30",
-    "finished_at": "2026-12-15T10:12:00"
+    "slot": "14:00",
+    "finished_at": "2026-12-15T14:09:00"
   }
 }
