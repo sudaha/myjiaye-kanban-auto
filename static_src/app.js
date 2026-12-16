@@ -859,7 +859,8 @@
         metaIt("公告状态", esc(d.stage_name || "—")) +
         metaIt("采购来源", esc(d.inquiry_source_name || "—")) +
         metaIt("集采层级", esc(d.purchase_type_name || "需补采详情")) +
-        (d.outsourcing_name ? metaIt("采购属性", esc(d.outsourcing_name)) : "") +
+        (d.outsourcing_name && d.outsourcing_name !== d.purchase_type_name
+          ? metaIt("采购属性", esc(d.outsourcing_name)) : "") +
         metaIt("竞争范围", esc(d.oriented_name || "—")) +
         metaIt("报价方式", esc(d.price_method_name || "—")) +
         metaIt("付款方式", esc(d.payment_method || "—")) +

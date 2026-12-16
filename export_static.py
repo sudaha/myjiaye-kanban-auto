@@ -466,7 +466,8 @@ def export_nr(out):
             "org_name": d.get("buyer") or "",
             "purchase_company": d.get("buyer") or "",
             "budget_amount": d.get("budget"),
-            "budget_num": money(d.get("budget")) if d.get("budget") is not None else None,
+            # 平台把「没填预算」存成 0，直接显示会读成「预算 0 元」，按未公示处理
+            "budget_num": money(d.get("budget")) if d.get("budget") else None,
             "end_time": d.get("date_end") or "",
             "publish_date": d.get("publish_date") or "",
             "pub_date": d.get("pub_date") or "",
