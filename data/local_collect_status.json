@@ -92,7 +92,7 @@
   "online_version": "202612161020",
   "download_check": "PASS",
   "retry_at_1400": ["rail_mall"],
-  "finished_at": "2026-12-16T10:52:00",
+  "finished_at": "2026-12-16T10:30:00",
   "prev_slot": {
     "date": "2026-12-15",
     "slot": "14:00",
