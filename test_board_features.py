@@ -5,6 +5,7 @@ DIST=os.path.join(ROOT,'dist')
 app=open(os.path.join(ROOT,'static_src','app.js'),encoding='utf-8').read()
 html=open(os.path.join(ROOT,'web','index.html'),encoding='utf-8').read()
 css=open(os.path.join(ROOT,'web','extra.css'),encoding='utf-8').read()
+exp=open(os.path.join(ROOT,'export_static.py'),encoding='utf-8').read()
 
 checks=[]
 def T(name,cond,detail=''):
@@ -32,39 +33,20 @@ T('calendar mobile CSS','.date-pop { position: fixed' in css and '.notice-search
 T('all zycg pdf paths exist',all((not x.get('has_pdf')) or os.path.isfile(os.path.join(DIST,x['pdf_path'].replace('/',os.sep))) for x in zy['items']))
 T('poly selection has 31 active items',po.get('total')==31,str(po.get('total')))
 
-# ---- 兵工阳光七采（第三平台，接口需登录态）----
-nrd=os.path.join(DIST,'data','nr')
-T('nr nav button with badge','data-plat="nr">兵工阳光七采<span class="badge-n" id="n-nr">' in html)
-T('nr platform meta declared','nr: { name: "兵工阳光七采"' in app)
-T('nr hash route enabled','h === "nr"' in app)
-T('nr detail renderer wired','data/nr/detail/' in app and 'detailNr(d)' in app)
-T('nr excluded from one-click selection','(plat === "zycg" || plat === "poly") && it.source !== "委托"' in app)
-T('nr honest refresh cadence note','local_chrome_login' in app and '需本机已登录 Chrome 采集' in app)
-T('record platform label maps nr','nr: "兵工七采"' in app and '"win" ? "喜报同步" : "保利"' not in app)
-if os.path.isdir(nrd):
-	nl=json.load(open(os.path.join(nrd,'list.json'),encoding='utf-8'))
-	ns=json.load(open(os.path.join(nrd,'status.json'),encoding='utf-8'))
-	ncat=json.load(open(os.path.join(nrd,'categories.json'),encoding='utf-8'))
-	T('nr list exported',nl.get('total')==len(nl['items']) and len(nl['items'])>0,'total=%s'%nl.get('total'))
-	T('nr items tagged platform nr',all(x.get('platform')=='nr' for x in nl['items']))
-	T('nr status flags login采集',ns.get('fetch_mode')=='local_chrome_login')
-	T('nr categories exported',isinstance(ncat.get('categories'),list))
-	T('nr detail json exists per item',all(os.path.isfile(os.path.join(nrd,'detail','%s.json'%x['id'])) for x in nl['items']))
-	fabricated=[]
-	leaks=[]
-	for x in nl['items']:
-		dt=json.load(open(os.path.join(nrd,'detail','%s.json'%x['id']),encoding='utf-8'))
-		# 只查联系人字段：雪花 id 里本来就含 11 位连续数字，全文正则只会误报
-		for k in ('contact','contactMobile'):
-			v=dt.get(k)
-			if v and v!='[REDACTED]': leaks.append('%s:%s'%(x['id'],k))
-		if bool(dt.get('tech_text'))!=bool(dt.get('has_tech')): fabricated.append(str(x['id']))
-	T('nr no fabricated tech text',not fabricated,','.join(fabricated[:5]))
-	T('nr details carry no mobile numbers',not leaks,','.join(leaks[:5]))
-coll=open(os.path.join(ROOT,'nr_collect.js'),encoding='utf-8').read()
-T('collector redacts contact fields','contactMobile: 1' in coll and '[REDACTED]' in coll)
-T('collector stops on first failure','failed = true' in coll and 'out.stopped_reason' in coll)
-T('collector caps call count','maxCalls' in coll and '达到 maxCalls' in coll)
+# ---- 兵工阳光七采已下架：站点不再展示、不再采集 ----
+T('nr nav button removed','data-plat="nr"' not in html and 'id="n-nr"' not in html)
+T('nr platform meta removed','兵工阳光七采' not in app)
+T('nr hash route disabled','h === "nr"' not in app)
+T('nr renderer and data path removed','detailNr' not in app and 'data/nr/detail/' not in app)
+T('nr card branch removed','plat === "nr"' not in app)
+T('nr collector scripts deleted',not os.path.isfile(os.path.join(ROOT,'nr_collect.js')) and not os.path.isfile(os.path.join(ROOT,'nr_fetcher.py')))
+T('nr data file deleted',not os.path.isfile(os.path.join(ROOT,'data','nr_items.json')))
+T('nr not exported', 'def export_nr' not in exp and 'NR_JSON' not in exp)
+T('nr dist artifacts absent',not os.path.isdir(os.path.join(DIST,'data','nr')))
+T('nr data dir gone',not os.path.isdir(os.path.join(ROOT,'data','nr_raw')))
+# 历史参与记录/客户档案里可能已存过 platform=nr，保留展示名以免显示成裸代码
+T('record label kept for history','nr: "兵工七采"' in app)
+T('cadence text restored for live platforms','每天 9/13/17/22 点自动更新' in app and 'local_chrome_login' not in app)
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))
