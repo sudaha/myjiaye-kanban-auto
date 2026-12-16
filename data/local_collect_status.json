@@ -1,6 +1,6 @@
 {
   "date": "2026-12-16",
-  "slot": "09:30",
+  "slot": "14:00",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
@@ -10,7 +10,7 @@
     "zycgmain": "ok"
   },
   "detail": {
-    "note": "09:30 本机晨抓：6 项中 4 项有数据变化（rail_public +5、poly +5、zycgmain +17），zycg_mkt 与 win_news 无新增，rail_mall 因商城登录态失效跳过（14:00 重试）。已提交并推送 GitHub，已导出静态站并部署 Cloudflare Pages，线上验收通过。",
+    "note": "14:00 本机下午重试：仅重做 09:30 遗留的 rail_mall（其余 5 项 09:30 已 ok/none_new，按规则不重跑、沿用 09:30 结果，本轮无新增数据）。商城登录态仍无效，未抓取、未下载附件、未写入任何业务数据；本轮未导出、未部署。post_collect_check.py 体检 VERDICT=PASS（无修复）。",
     "rail_mall": {
       "status": "skipped_no_ukey",
       "login_ok": false,
@@ -18,84 +18,30 @@
       "checked": 0,
       "new_projects": 0,
       "new_attachments": 0,
-      "note": "只读核实：mall.95306.cn/mall-view/negotiationArea/home 被重定向到 cg.95306.cn/passport/verifyLogin 登录页，页面头部显示「登录」，localStorage 的 jdcloud 键存在但值为空（长度 0，无 .token），旧键 layui_jdcloud 同样为空。按红线未调用 queryProjectPageList/queryContent、未下载任何附件、未写入 items 与 attachments。基线保持 44 个项目 / 83 个项目附件键；本地缓存项目报价截止时间均已过期，故线上「国铁商城批量采购专区」当前展示 0 条。需插入 UKey 并在 Chrome 完成商城登录后于 14:00 重试。"
+      "note": "用户 Chrome 只读核实（14:02 前后）：mall.95306.cn/mall-view/negotiationArea/home 页面头部显示「我的商城 | 登录 | 消息通知」，随后标签自动跳转 cg.95306.cn/passport/verifyLogin。localStorage 中 jdcloud 键存在（长度 5386），loginData.token 为 32 位十六进制字符串、login_user=jytc5126、loginData.updated=1782700811000（约 2026-06-29 过期），旧键 layui_jdcloud 不存在。以裸 token（未加 Bearer）同源调用 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1 返回 HTTP 200 / code=0-0004 / msg=您未登录或已退出登录，请重新登录后再进行操作，data 为 null。按红线判定登录失效，未翻页、未调用 queryContent/attachmentList/downloadAttachment、未写入 rail_mall_items.json 与 rail_mall_attachments.json，基线仍为 44 个项目。需插入 UKey 并在 Chrome 完成商城登录后于明天 09:30 晨抓重试。"
     },
-    "rail_public": {
-      "status": "ok",
-      "rerun": true,
-      "before": 130,
-      "after": 125,
-      "added": 5,
-      "removed_expired": 10,
-      "note": "rail_fetcher.py 增量完成：列表 11 组关键词 × 3 页、详情 125 条；新增 5 条均为 2026-12-15 发布（服务器 4 条、网络安全 1 条），移除 10 条已过截止/出窗口项目。采集期间出现 0-0203 限流，脚本按内置 25 秒退避重试后继续，未做高频绕过。"
-    },
-    "poly": {
-      "status": "ok",
-      "rerun": true,
-      "before": 584,
-      "after": 589,
-      "added": 5,
-      "note": "poly_fetcher.py：原始公告 807 条，按项目编号归并为 589 个项目（较上版 +5，均 2026-12-15 发布，为非 IT 类：礼盒/工服/印刷品/电梯维保/办公用品，前端 IT 口径下不展示），按 id 幂等去重，移除 0。"
-    },
-    "win_news": {
-      "status": "none_new",
-      "changed": 0,
-      "total": 9,
-      "sources": {
-        "央采电子卖场成交公告": {"candidates": 80, "scanned": 80, "hits": 0, "near_miss": 12},
-        "央采主站中标公告": {"candidates": 0, "scanned": 0, "hits": 0, "note": "noticeType=2 第 1 页最旧为 2026-12-15，当日暂无新中标公告"},
-        "保利结果公告": {"candidates": 0, "scanned": 0, "hits": 0, "note": "noticeType=3/4 前 2 页窗口内 0 条新公告"},
-        "国铁公开中标成交公告": {"candidates": 60, "window": 48, "scanned": 35, "hits": 0, "note": "首次 13 条 + 补核 22 条，仍有 13 条因限速预算未核"}
-      },
-      "note": "四源只读核查，中标/成交供应商字段与「北京佳业同创科技有限公司」「北京智鑫盛通科技有限公司」工商全称精确比对，命中 0 条，喜报仍 9 条；央采卖场 12 条为正文提及但供应商字段为其他公司，按口径不计入。"
-    },
-    "zycg_mkt": {
-      "status": "none_new",
-      "rerun": true,
-      "note": "fetcher.py 官网进行中列表候选 66 条，全部已在库，新增 0 条；new_ids.json 当日为空数组，last_fetch=2026-12-16 09:34:34。"
-    },
-    "zycgmain": {
-      "status": "ok",
-      "rerun": true,
-      "before": 341,
-      "after": 358,
-      "added": 17,
-      "note": "zycgmain_hunter.py 以 30 分钟为上限运行，WAF 放行窗口全程未开（10 次探测均被拒，库内未变）；改用用户 Chrome 只读通道补采 selectInfoMore.do 第 1-4 页 48 条（pageSize=12，页间 1.5 秒，详情 URL 用接口 pageurl），IT 口径过滤后新增 17 条（服务器/存储/网络设备/数据中心算力等），重复 2 条、非 IT 29 条。"
-    },
-    "deploy": {
-      "deployed": true,
-      "url": "https://8a20f3d1.myjiaye-kanban.pages.dev",
-      "version": "202612161020",
-      "note": "export_static.py 导出（央采 566 条/208 份 PDF，保利 28 个项目，国铁公开 31 个项目），wrangler pages deploy --project-name=myjiaye-kanban（未带 dist 参数）。首次部署因 npx 缓存缺失 @cloudflare/workerd-windows-64 失败，改用本地安装的 wrangler 4.173.1 重试成功。"
-    },
-    "git": {
-      "commit": "641aab200275ae72db193ab494bc14ec42aca62a",
-      "author": "kanban-sync-bot",
-      "push": "ok",
-      "remote_head_matched": true,
-      "note": "127.0.0.1:7890 代理不可用，改用 git -c http.curloptResolve=github.com:443:140.82.113.3 直连推送，ls-remote 核对远端 HEAD 与本地一致。"
-    },
-    "verify_online": {
-      "version_stamp": "202612161020",
-      "rail_items_shown": 31,
-      "console_errors": 0,
-      "status_last_fetch": "2026-12-16 09:34:34",
-      "status_total": 566,
-      "result": "PASS"
-    },
+    "carried_from_0930": [
+      "rail_public",
+      "poly",
+      "win_news",
+      "zycg_mkt",
+      "zycgmain"
+    ],
     "download_check": "PASS"
   },
   "wins_changed": 0,
   "wins_total": 9,
-  "deployed": true,
+  "deployed": false,
   "deploy_url": "https://8a20f3d1.myjiaye-kanban.pages.dev",
   "online_version": "202612161020",
   "download_check": "PASS",
-  "retry_at_1400": ["rail_mall"],
-  "finished_at": "2026-12-16T10:30:00",
+  "retry_at_next_0930": [
+    "rail_mall"
+  ],
+  "finished_at": "2026-12-16T14:06:00",
   "prev_slot": {
-    "date": "2026-12-15",
-    "slot": "14:00",
-    "finished_at": "2026-12-15T14:09:00"
+    "date": "2026-12-16",
+    "slot": "09:30",
+    "finished_at": "2026-12-16T10:30:00"
   }
 }
