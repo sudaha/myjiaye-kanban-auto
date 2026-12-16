@@ -1449,18 +1449,71 @@
       } else if (current) current.body += " " + line;
       else { current = { no: sections.length + 1, name: "其他要求", body: line }; sections.push(current); }
     });
-    var out = parseProductAttributes(productAttrText), rawSeq = 0;
+    var out = parseProductAttributes(productAttrText);
+    var rawSeq = 0, capSeq = 0, quantSeq = 0, understoodFragments = 0;
     var sourceFragments = out.length, coveredFragments = out.length;
     // 无编号、短文本通常是商品属性摘要，逗号/顿号即属性边界；
     // 编号式长公告中的逗号/顿号常用于协议或对象枚举，不能盲拆（如 SNMP V2C、V3；硬件、温度、电源告警）。
     var compactSummary = sections.length === 1 && otherText.length <= 180 && !/^\s*\d+[.、．]/m.test(otherText);
+    // 一条长句里常常塞着六七个指标（“吞吐量≥10Gb，支持用户数≥6000，并发连接数≥600000，冗余电源，硬盘≥960G”），
+    // 整条送进去只能认出第一个，剩下的既不算命中也不算未归类，覆盖率就是这么丢的。
+    // 拆分只认「自己就是一条要求」的片段：带谓语动词，或带数值+单位；
+    // 这样 “SNMP V2C、V3”“STP、RSTP、MSTP” 这类枚举值会并回前一条，不会被误拆成独立条款。
+    var PRED_RE = /^(?:支持|具备|须|应|需|提供|兼容|具有|要求|采用|内置|实配|可选|通过|接口|端口|内存|硬盘|CPU|处理器|电源|显示|分辨率|亮度|吞吐|并发|新建连接|转发|时延|重量|尺寸|机架|授权|许可|质保|升级|工作温度|存储温度|镜头|投射|光源|色彩)/;
+    var QUANT_RE2 = /\d+(?:\.\d+)?\s*(?:GB?|TB?|MB?|Gbps|Mbps|万|亿|个|条|路|口|寸|英寸|U|兆|核|线程|GHz|MHz|W|VA|流明|小时|年|个月|天|%)/i;
+    var CAP_RE = /支持|具备|须|应当|应|需|提供|兼容|具有|要求|采用|内置|可选|通过.{0,12}认证|厂商|应答|盖章|检测报告|证书|服务|培训|质保|升级|安装|调试|验收/;
+    function splitAtomic(s) {
+      var merged = [];
+      s.split(/[，,]/).forEach(function (piece) {
+        piece = piece.trim();
+        if (!piece) return;
+        var standalone = PRED_RE.test(piece) || QUANT_RE2.test(piece) || /[≥<=]|不低于|不少于|至少/.test(piece);
+        if (merged.length && !standalone) merged[merged.length - 1] += "，" + piece;
+        else merged.push(piece);
+      });
+      return merged;
+    }
+    // 词典只收录了网络设备的十来个指标，实测「切得更细」并不会多认出任何指标
+    // （873 品目上 metric 数一字未变）。真正缺的是通用抽取：任意「属性名 + 数值 + 单位」
+    // 都应当成一条量化要求，用规范化属性名做键，日后与卖场商品参数直接对上。
+    var GEN_COLON = /^([^：:，,。;；]{2,24})[：:]\s*(≥|≤|>=|<=|不低于|不少于|至少|不大于|不超过|大于|小于|>|<)?\s*(\d[\d.,]*)\s*([^\s\d，,。;；]{0,6})/;
+    var GEN_CMP = /^(.{2,20}?)(≥|≤|>=|<=|不低于|不少于|至少|不大于|不超过|大于|小于)\s*(\d[\d.,]*)\s*([^\s\d，,。;；]{0,6})$/;
+    // 裸值式：属性名 + 数值 + 单位，无冒号无比较符。单位组必须命中，否则「数量 5000」这类会误抽。
+    var GEN_BARE = /^([\u4e00-\u9fa5A-Za-z][\u4e00-\u9fa5A-Za-z0-9]{1,13})\s*()\s*(\d+(?:\.\d+)?)\s*(GB|TB|MB|GHz|MHz|英寸|寸|核|线程|个|路|口|年|个月|W|VA|流明|G|T|片|块|台|元)/;
+    function genericAttr(clause) {
+      var s = String(clause || "").replace(/^\s*(?:\d+[.、．)]+|[（(]\d+[)）]|第[一二三四五六七八九十]+、)\s*/, "").trim();
+      if (!s || s.length > 40) return null;
+      // 三种写法都要认：「内存：16GB」「内存≥16GB」「内存 16GB DDR4」。
+      // 最后这种裸值式在台式机/笔记本需求里最常见，缺了它整张符合性表会是空的。
+      var m = s.match(GEN_COLON) || s.match(GEN_CMP) ||
+        (s.length <= 24 ? s.match(GEN_BARE) : null);
+      if (!m) return null;
+      var name = String(m[1] || "").trim().replace(/\s+/g, "");
+      var rawNum = String(m[3] || "").replace(/,/g, "").replace(/\.$/, "");
+      var num = parseFloat(rawNum);
+      if (name.length < 2 || name.length > 20) return null;
+      // 属性名里出现逗号/顿号说明这条压根没切干净；以谓语动词开头的是功能性陈述，
+      // 两者都不该被当成「属性名=数值」的量化项，否则会把一句话抽成一条假指标。
+      if (/[，,、；;]/.test(name)) return null;
+      // “支持用户数≥6000”里属性名其实是“用户数”，剥掉谓语前缀才能和厂商参数对上；
+      // 但不能整条拒绝，否则安全设备的“支持XXX数”类指标会全部丢失。
+      name = name.replace(/^(支持|具备|提供|采用|通过|具有|须有|要求)+/, "");
+      if (name.length < 2) return null;
+      if (!isFinite(num) || num <= 0) return null;
+      if (/^[A-Za-z]*$/.test(name)) return null;
+      var cmp = m[2] || "≥";
+      if (cmp === ">" || cmp === ">=") cmp = "≥";
+      if (cmp === "<" || cmp === "<=") cmp = "≤";
+      return { key: "attr:" + name, label: name + cmp + rawNum + (m[4] || ""),
+        num: num, unit: m[4] || "" };
+    }
     sections.forEach(function (sec) {
       var parts = sec.body.split(compactSummary ? /[；;。，、]+/ : /[；;。]+/)
         .map(function (x) { return x.trim().replace(/^[,，、]+|[,，、]+$/g, ""); }).filter(Boolean);
       var atomic = [];
       parts.forEach(function (part) {
         // 仅在出现新的独立谓语时再拆，枚举值（STP、RSTP、MSTP）保持同一条。
-        part.split(/，(?=(?:支持|实配|接口(?:不少于|不低于|≥)|高度|全局支持|可对|未受|供应商所投))/).forEach(function (x) {
+        splitAtomic(part).forEach(function (x) {
           x = x.trim(); if (x) atomic.push(x);
         });
       });
@@ -1482,23 +1535,46 @@
               sectionNo: sec.no, section: sec.name, source: clause });
           }
         });
-        if (!Object.keys(matched).length) {
+        // 三分类：对上指标词典的是 metric；对不上但本身读得懂（功能性/服务/资质要求）
+        // 是 capability，应进「需厂商应答」而不是当解析失败；两者都不是才留 raw。
+        var gen = Object.keys(matched).length ? null : genericAttr(clause);
+        var kind = Object.keys(matched).length ? "metric"
+          : (gen ? "quantified"
+          : (CAP_RE.test(clause) || QUANT_RE2.test(clause) ? "capability" : "unknown"));
+        if (kind === "quantified") {
+          quantSeq++;
+          out.push({ key: gen.key, label: gen.label, hard: true, star: star, num: gen.num,
+            kind: kind, sectionNo: sec.no, section: sec.name, source: clause });
+        } else if (kind === "capability") {
+          capSeq++;
+          out.push({ key: "cap." + capSeq, label: "需厂商应答条款", hard: false, star: star,
+            kind: kind, sectionNo: sec.no, section: sec.name, source: clause });
+        } else if (kind === "unknown") {
           rawSeq++;
-          out.push({ key: "raw." + rawSeq, label: "未归类原始条款", hard: true, star: star,
-            sectionNo: sec.no, section: sec.name, source: clause });
+          out.push({ key: "raw." + rawSeq, label: "未能判定条款", hard: false, star: star,
+            kind: kind, sectionNo: sec.no, section: sec.name, source: clause });
         }
+        if (kind !== "unknown") understoodFragments++;
         if (hadMatch) coveredFragments++;
       });
     });
     // 同一统一属性在多处出现时合并原文证据，不重复计入符合性表。
     var unique = [], byKey = {};
     out.forEach(function (x) {
+      if (!x.kind) x.kind = "metric";
       if (!byKey[x.key]) { byKey[x.key] = x; unique.push(x); }
       else if (byKey[x.key].source.indexOf(x.source) < 0) byKey[x.key].source += "；" + x.source;
     });
+    function kindCount(k) {
+      return unique.filter(function (x) { return x.kind === k; }).length;
+    }
+    // 覆盖率口径改成「条款有没有被读懂」，不是「有没有硬凑出指标」：
+    // 功能性条款正确识别为需厂商应答同样算已理解，只有真读不懂的才计入未归类。
     unique.audit = { fragments: sourceFragments, covered: coveredFragments,
-      raw: unique.filter(function (x) { return x.key.indexOf("raw.") === 0; }).length,
-      coverage: sourceFragments ? Math.round(coveredFragments * 10000 / sourceFragments) / 100 : 0 };
+      metrics: kindCount("metric"), quantified: kindCount("quantified"),
+      capabilities: kindCount("capability"),
+      raw: kindCount("unknown"),
+      coverage: sourceFragments ? Math.round(understoodFragments * 10000 / sourceFragments) / 100 : 0 };
     return unique;
   }
   function modelTech(model) {
@@ -1717,20 +1793,33 @@
   function zeroMatchHtml(req, pool) {
     var tech = req.tech || [];
     var aud = req.audit || {};
-    var clauses = tech.filter(function (x) { return String(x.key || "").indexOf("raw.") !== 0; });
-    var rawN = typeof aud.raw === "number" ? aud.raw
-      : tech.filter(function (x) { return String(x.key || "").indexOf("raw.") === 0; }).length;
+    function pick(kindName, prefix) {
+      return tech.filter(function (x) {
+        return x.kind ? x.kind === kindName : String(x.key || "").indexOf(prefix) === 0;
+      });
+    }
+    var clauses = tech.filter(function (x) {
+      return x.kind ? (x.kind === "metric" || x.kind === "quantified")
+        : String(x.key || "").indexOf("raw.") !== 0 && String(x.key || "").indexOf("cap.") !== 0;
+    });
+    var caps = pick("capability", "cap.");
+    var rawN = typeof aud.raw === "number" ? aud.raw : pick("unknown", "raw.").length;
     var out = ['<div>候选池 ' + pool.length +
       " 个机型中没有一个通过技术参数匹配。本工具不再退回「成交最多」清单——" +
       "成交热度与条款符合性无关，列出来只会被误当成报价依据。</div>"];
     if (clauses.length) {
       var shown = clauses.slice(0, 12).map(function (x) { return esc(x.label || x.key); }).join("、");
-      out.push("<div>本次解析出 <b>" + clauses.length + "</b> 条可判定条款" +
-        (rawN ? "，另有 <b>" + rawN + "</b> 条原文未能归类" : "") +
-        (typeof aud.coverage === "number" ? "，原文覆盖 " + aud.coverage + "%" : "") +
-        "：" + shown + (clauses.length > 12 ? " 等" : "") + "</div>");
-      out.push("<div>若上述条款确实与在售机型不符，说明该品类要走定制或换品牌；" +
-        "若条款漏掉了原文里的关键项（未归类 " + rawN + " 条），请交人工或 AI 逐条核对后再选型。</div>");
+      out.push("<div>本次解析出 <b>" + clauses.length + "</b> 条可比对指标" +
+        (caps.length ? "、<b>" + caps.length + "</b> 条需厂商应答的功能性条款" : "") +
+        (rawN ? "、<b>" + rawN + "</b> 条未能判定" : "") +
+        (typeof aud.coverage === "number" ? "，条款理解率 " + aud.coverage + "%" : "") +
+        "。指标清单：" + shown + (clauses.length > 12 ? " 等" : "") + "</div>");
+      out.push("<div>若上述指标确实与在售机型不符，说明该品类要走定制或换品牌；" +
+        "若机型库里根本没有这个品类，那是库内无货，不是解析失误。</div>");
+    } else if (caps.length) {
+      out.push("<div>本公告 " + caps.length + " 条要求全部是功能性、服务性或资质描述，" +
+        "没有任何可比对的量化指标。这类参数通常用来锁定品牌，正确做法是要求厂商逐条书面应答并盖章，" +
+        "而不是按参数凑一台机型出来。</div>");
     } else if (rawN) {
       out.push("<div>" + rawN + " 条原文全部未能归类，没有可量化比对的条款。" +
         "这类需求以功能性描述为主，本站指标库无法可靠判定，请交人工或 AI 逐条核对。</div>");
@@ -2220,7 +2309,14 @@
     techProfile(negatives).forEach(function (x) { negProfile[x.key] = x; });
     var ev = bestEvidence(info);
     var gateOk = !!(ev && ev.usable);
-    var rows = (req.tech || []).map(function (need) {
+    // 需厂商应答的功能性条款不进符合性表：它们没有可比对的数值，硬判只会把
+    // 「待核实」灌满整张表，反而盖掉真正需要看的指标行。
+    var rows = (req.tech || []).filter(function (n) {
+      var k = String(n.key || "");
+      // 只排除功能性条款：它们没有可比对数值。attr: 通用量化参数必须留在表里，
+      // 实测排除后台式机类需求的符合性表只剩 2 行「未能判定」，等于没有核对。
+      return k.indexOf("cap.") !== 0;
+    }).map(function (need) {
       var label = need.label || "", row = { need: need };
       var neg = negProfile[need.key];
       // 机架U数：数值比对，官方小于要求即硬性不满足（母版：端口全中≠整机符合）
@@ -2245,9 +2341,13 @@
       } else if (inferredOnly[need.key]) {
         row.status = "verify";
         row.note = "型号结构推断（" + inferredOnly[need.key].label + "），需官方核实，不作满足依据";
+      } else if (need.key.indexOf("attr:") === 0) {
+        row.status = "verify";
+        row.note = "公告里的量化参数，但规格库尚未收录该属性：需按厂商公开规格逐项应答（属性名 " +
+          need.key.slice(5) + "）";
       } else if (need.key.indexOf("raw.") === 0) {
         row.status = "verify";
-        row.note = "原文未归类、未参与打分，属没把握项，必须人工对照采购附件核验";
+        row.note = "未能判定条款、未参与打分，属没把握项，必须人工对照采购附件核验";
       } else {
         row.status = "verify";
         row.note = QUANT_RE.test(label)
@@ -2359,15 +2459,18 @@
             '</span><div class="attr-source">原文：' + esc(x.source || x.label) + "</div></div>";
         }).join("") + "</div>";
     }).join("");
-    var audit = req.audit || { fragments: tech.length, covered: tech.length, raw: 0, coverage: tech.length ? 100 : 0 };
-    var gate = audit.coverage === 100 && audit.raw === 0
-      ? '<span class="coverage-ok">归类覆盖率 100% · 未归类 0 · 允许生成推荐</span>'
-      : '<span class="coverage-bad">归类覆盖率 ' + audit.coverage + "% · 未归类保留 " + audit.raw +
-        " · 已降级推荐：未归类条款未参与打分，逐款标注「待核验」（原文未删除，补充属性字典后自动恢复完整推荐）</span>";
+    var audit = req.audit || { fragments: tech.length, covered: tech.length,
+      metrics: tech.length, capabilities: 0, raw: 0, coverage: tech.length ? 100 : 0 };
+    // 门禁只看「有没有读不懂的条款」：功能性条款识别为需应答是正确结果，不该长期卡在降级态
+    var gate = audit.raw === 0
+      ? '<span class="coverage-ok">条款理解率 ' + audit.coverage + "% · 允许生成推荐（功能性条款仍需厂商应答）</span>"
+      : '<span class="coverage-bad">条款理解率 ' + audit.coverage +
+        "% · 已降级推荐：未能判定条款未参与打分，逐款标注「待核验」，投标前须人工对照附件核验</span>";
     return '<div class="tech-box"><div class="tech-title">采购附件全量技术要求（' + tech.length +
       " 个统一属性；原文逐条保留，绝不删除）</div>" +
-      '<div class="coverage-audit">原文分片 ' + audit.fragments + " 条（全部保留）· 已归类 " + audit.covered +
-      " 条 · 未归类保留 " + audit.raw + " 条 · " + gate + "</div>" +
+      '<div class="coverage-audit">原文分片 ' + audit.fragments + " 条（全部保留）· 指标词典命中 " + audit.metrics +
+      " 条 · 通用量化参数 " + (audit.quantified || 0) +
+      " 条 · 需厂商应答 " + audit.capabilities + " 条 · 未能判定 " + audit.raw + " 条 · " + gate + "</div>" +
       (body || '<span class="muted">未提取到技术条款，请打开公告详情人工核对附件</span>') + "</div>";
   }
   function runPickNotice(idArg) {
@@ -2430,16 +2533,18 @@
            return req.explicitModels.indexOf(x.model) < 0;
          });
          var audit = req.audit || {};
-         if (audit.coverage === 100 && audit.raw === 0) {
-           html += '<div class="pick-group">同品牌 / 同品类备选（需逐项核验技术条款）</div>' + pickResultsHtml(req, pool, unitB);
-         } else {
-           // 覆盖率不足 100%：不再停止推荐——按已归类属性降级推荐前 10 款，
-           // 未归类条款未参与打分，逐款列入符合性表并标注「待核验·未参与打分」
-           html += '<div class="pick-warn">原文归类覆盖率 ' + audit.coverage + "%（未归类保留 " + audit.raw +
-             ' 条）：以下降级推荐仅按已归类属性打分，未归类条款未参与打分，已逐款列入符合性表标注「待核验」。投标前须人工对照采购附件逐条核验，避免漏项造成错误选型。</div>' +
-             '<div class="pick-group">同品牌 / 同品类降级备选（覆盖率 ' + audit.coverage + "% · 最多 10 款 · 未归类项已标注）</div>" +
-             pickResultsHtml(req, pool, unitB, 10, true);
-         }
+          if (audit.raw === 0) {
+            html += '<div class="pick-group">同品牌 / 同品类备选（需逐项核验技术条款；功能性条款 ' +
+              (audit.capabilities || 0) + ' 条须厂商书面应答）</div>' + pickResultsHtml(req, pool, unitB);
+          } else {
+            // 仍有读不懂的条款：不中止推荐，但按已识别指标降级打分，
+            // 未能判定条款不参与打分并逐款列入符合性表标注「待核验」
+            html += '<div class="pick-warn">条款理解率 ' + audit.coverage + "%（指标词典 " + (audit.metrics || 0) +
+              " 条 · 通用量化 " + (audit.quantified || 0) + " 条 · 需厂商应答 " + (audit.capabilities || 0) + " 条 · 未能判定 " + audit.raw +
+              ' 条）：以下降级推荐仅按已识别指标打分，未能判定条款未参与打分，已逐款标注「待核验」。投标前须人工对照采购附件逐条核验，避免漏项造成错误选型。</div>' +
+              '<div class="pick-group">同品牌 / 同品类降级备选（理解率 ' + audit.coverage + "% · 最多 10 款 · 未能判定项已标注）</div>" +
+              pickResultsHtml(req, pool, unitB, 10, true);
+          }
       });
       box.innerHTML = html;
       bindZycgDetailLinks(box);
