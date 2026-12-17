@@ -123,5 +123,13 @@ if os.path.isdir(syd):
 	bud=[x['id'] for x in sl['items'] if x.get('budget_num')]
 	T('sy never fabricates a budget',not bud,','.join(bud[:4]))
 
+wsrc=open(os.path.join(ROOT,'sineva_watch.py'),encoding='utf-8').read()
+wcode=wsrc.split('"""')[-1]
+T('sy watcher covers enroll and open stages','NOT_ENROLLED' in wcode and 'NOT_OFFER' in wcode and 'sourcing_sup_not_involved_list' in wcode)
+T('sy watcher uses jgrid rule keys not old keys','"option"' in wcode and '"values"' in wcode and '"property":"pageTypeEk"' not in wcode)
+T('sy watcher state stays outside the repo','_transfer' in wcode)
+T('sy watcher never submits anything',not any(k in wcode.lower() for k in ['submit','/offer"','enroll/','apply','signup']))
+T('sy watcher holds no credentials','passwd' not in wcode.lower() and 'password' not in wcode.lower() and 'token=' not in wcode)
+
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))
