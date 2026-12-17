@@ -1,6 +1,6 @@
 {
   "date": "2026-12-17",
-  "slot": "09:30",
+  "slot": "14:00",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
@@ -19,112 +19,63 @@
       "baseline_projects": 44,
       "baseline_attachment_projects": 83,
       "baseline_attachments": 70,
-      "note": "用户 Chrome 只读核实：mall.95306.cn 首页头部仍显示「登录」入口；localStorage 中 jdcloud 键存在，loginData.token 为 32 位十六进制串，但以裸 token（无 Bearer）同源调 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1 返回 HTTP 200 / code=0-0004 / msg=您未登录或已退出登录，data 为 null。按红线判定登录失效，未翻页、未调 queryContent、未下载附件，rail_mall_items.json 与 rail_mall_attachments.json 未改动。需插入 UKey 并在 Chrome 完成商城登录后于 14:00 重试。"
+      "note": "14:00 用户 Chrome 只读复核（browser 子会话）：用户 Chrome 初始无标签页，新开一页导航 mall.95306.cn/mall-view/negotiationArea/home 后自动跳转 cg.95306.cn/passport/verifyLogin（页面标题「登录」）；页面头部显示「我的商城 | 登录 | 消息通知」，即前端未登录。localStorage 共 84 个键，jdcloud 存在（原值长度 5386，键含 loginData/login_user/accountId/accountType/auth），旧键 layui_jdcloud 不存在；loginData.token 为 32 位十六进制（无 Bearer），login_user=jytc5126，loginData.updated=1782700811000（约 2026-06-29）。以裸 token 同源调 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1 返回 HTTP 200 / code=0-0004 / msg=您未登录或已退出登录，请重新登录后再进行操作，data 为 null。按红线判定登录失效：未翻页、未调 queryContent、未下载附件，rail_mall_items.json 与 rail_mall_attachments.json 一字未改（基线仍 44 项 / 70 附件）。需插入 UKey 并在 Chrome 完成商城登录后于明日 09:30 晨抓重试。"
     },
-    "rail_public": {
-      "added": 2,
-      "removed": 3,
-      "total": 124,
-      "active": 29,
-      "new_items": [
-        "哈尔滨局集团公司哈尔滨国铁科技集团股份有限公司轴承检修自动化设备及国产GPU服务器采购（截止 2026-12-21 15:00）",
-        "广州局集团公司会议室无线网络设备购置（公告 12-16，截止已过）"
-      ],
-      "note": "cg.95306.cn 公开接口采集，过程中出现 0-0203 限流按 25 秒退避后继续，未高频绕过；数据已刷新为 09:55:04。"
-    },
-    "poly": {
-      "added": 4,
-      "total": 592,
-      "it_hits": 0,
-      "new_items": [
-        "制麦发酵加工设备(第二次)",
-        "保利集团VI优化升级及宣传册设计制作服务",
-        "忻州大剧院演出工人劳务服务",
-        "保久甘肃爆破小型民爆物品储存库安保服务"
-      ],
-      "note": "4 条新增均为非 IT 品类，按口径不进入详情与附件下载（附件下载 0 条）。"
-    },
-    "win_news": {
-      "new_wins": 0,
-      "total_wins": 9,
-      "zycg_main": {
-        "today_awards": 2,
-        "verified": 12,
-        "hits": 0
-      },
-      "poly": {
-        "candidates": 5,
-        "verified": 5,
-        "hits": 0
-      },
-      "rail": {
-        "candidates": 7,
-        "verified": 7,
-        "hits": 0
-      },
-      "coverage_note": "国铁结果类公告列表枚举时 0-0203 限流，40 次请求中 12 次成功、28 次被拒；已枚举出的 7 条候选详情全部核完（含 4 条补核），0 命中。未发布任何喜报。"
-    },
-    "zycg_mkt": {
-      "added": 10,
-      "ids": [
-        "838638",
-        "838639",
-        "838640",
-        "838641",
-        "838642",
-        "838643",
-        "838644",
-        "838645",
-        "838646",
-        "838647"
-      ],
-      "pdfs": 10,
-      "note": "mkt.zycg.gov.cn 增量 0 新增（09:31 首跑）；rebase 到远端 CI 快照后二次运行补入今日新增 10 条并下载 10 份 PDF，库内共 582 条 / 进行中 330 条。"
-    },
-    "zycgmain": {
-      "added": 6,
-      "total": 364,
-      "channel": "browser_fallback",
-      "note": "zycgmain_hunter.py 本轮 30 分钟上限内 WAF 窗口始终未开（09:33-10:02 每 3 分钟探测一次均被拒），按预案改用用户 Chrome 页面内只读通道补采：selectInfoMore.do pageSize=12、单次最多 3 页、间隔 1.5 秒，翻 3 页；取 2026-12-16 起 25 行，经 IT 口径过滤后新增 6 条入库（364 条）。详情 URL 一律用接口 pageurl 拼接。"
-    }
-  },
-  "carried_from_prev": [],
-  "download_check": "PASS",
-  "git": {
-    "commit": "c46ee75f100efb785a6bfe3b27aca8e06f3773cf",
-    "commits": [
-      "2c4d24d chore(09:30): 晨抓 rail_public +2 / poly +4 / zycgmain +6",
-      "c46ee75 chore(09:30): 补入央采电子询价今日新增 10 条"
+    "carried_from_0930": [
+      "rail_public",
+      "poly",
+      "win_news",
+      "zycg_mkt",
+      "zycgmain"
     ],
-    "author": "kanban-sync-bot",
-    "push": "ok",
-    "remote_head_matched": true,
-    "note": "代理 127.0.0.1:7890 不可用，改用 http.curloptResolve=github.com:443:140.82.113.3 推送；ls-remote 核对远端 main == 本地 HEAD。rebase 时 data/board.db 冲突，取远端 CI 版本后重跑 fetcher 补齐今日 10 条，避免丢数据。data/wins.json 有一处非本轮产生的 updated_at 改动，未纳入提交也未回滚。"
+    "note": "14:00 本机下午重试：09:30 状态文件（date=2026-12-17、finished_at=10:11:53）中 rail_public=ok / poly=ok / win_news=none_new / zycg_mkt=ok / zycgmain=ok，按规则不重跑，本轮仅重做遗留的 rail_mall；该项登录仍失效，本轮无任何新增数据，未导出、未部署。"
   },
-  "deploy": {
-    "deployed": true,
-    "url": "https://aaee5e36.myjiaye-kanban.pages.dev",
-    "online_version": "202612171008",
-    "verified": {
-      "app_js_version": "202612171008",
-      "zycg_last_fetch": "2026-12-17 10:07:47",
-      "zycg_latest_date": "2026-12-17",
-      "zycg_new_count": 10,
-      "rail_total": 29,
-      "rail_last_fetch": "2026-12-17 09:55:04"
-    }
+  "new_data": {
+    "rail_mall_projects": 0,
+    "rail_mall_attachments": 0,
+    "rail_public": 0,
+    "poly": 0,
+    "zycg_mkt": 0,
+    "zycgmain": 0
   },
+  "carried_from_prev": [
+    "rail_public",
+    "poly",
+    "win_news",
+    "zycg_mkt",
+    "zycgmain"
+  ],
+  "download_check": "FAIL",
   "download_check_detail": {
-    "zycg_pdf": 218,
+    "zycg_pdf": 249,
     "poly_att": 0,
     "repaired": 0,
     "failed": 0,
-    "naming_issues": 0,
+    "naming_issues": [
+      "zycg 平台 1 条超250字节"
+    ],
+    "naming_detail": "条目 837432（存储/自然资源部大地测量数据处理中心…计算机网络设备(询价)采购项目）：截断到 250 字节后与同名条目撞名，去重后缀 _2 追加在截断之后 → 252 字节，超出 250 字节安全阈值（仍 < 255 硬限）。前端 makeZipNamer 同款逻辑会产出同名 252 字节条目。未擅自改代码，留待确认。",
     "redeployed": false,
-    "verdict": "PASS"
+    "verdict": "FAIL"
   },
-  "retry_at_next_1400": [
+  "git": {
+    "note": "本轮无业务数据改动；仅提交状态文件与下载体检结果（见 commit）。",
+    "push": "ok",
+    "remote_head_matched": true
+  },
+  "deployed": false,
+  "deploy": {
+    "deployed": false,
+    "url": "https://aaee5e36.myjiaye-kanban.pages.dev",
+    "online_version": "202612171008"
+  },
+  "retry_at_next_0930": [
     "rail_mall"
   ],
-  "finished_at": "10:11:53"
+  "finished_at": "2026-12-17 14:03:35",
+  "prev_slot": {
+    "date": "2026-12-17",
+    "slot": "14:00",
+    "finished_at": "2026-12-17 14:03:30"
+  }
 }
