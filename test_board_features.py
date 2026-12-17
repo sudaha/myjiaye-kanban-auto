@@ -85,5 +85,43 @@ if os.path.isdir(zhd):
 	noms=[x['id'] for x in zl['items'] if x.get('is_end')==0 and not x.get('end_ms')]
 	T('zh active items all have computable deadline',not noms,','.join(noms[:4]))
 
+# ---- 合肥欣奕华 SRM 寻源大厅（公开分区，但不显示我方投标结果）----
+sysrc=open(os.path.join(ROOT,'sineva_fetcher.py'),encoding='utf-8').read()
+T('sy nav button with badge','data-plat="sy">欣奕华采购<span class="badge-n" id="n-sy">' in html)
+T('sy platform meta declared','sy: { name: "欣奕华采购"' in app)
+T('sy hash route enabled','h === "sy"' in app)
+T('sy detail renderer wired','data/sy/detail/' in app and 'detailSy(d)' in app)
+T('sy deadline reuses zh countdown block','if (plat === "zh" || plat === "sy") {' in app)
+T('sy excluded from join/abandon buttons','var participatable = plat === "zycg" || plat === "poly" || plat === "rail";' in app)
+T('sy exported by static build','def export_sy' in exp and 'n_sy, p_sy = export_sy(out)' in exp)
+syscode=sysrc.split('"""')[-1]
+T('sy collector keeps no quote prices','priceSheet' not in syscode)
+T('sy collector keeps no executor names','sourcingExecutorName' not in syscode)
+T('sy collector holds no login credentials','passwd' not in sysrc.lower() and 'password' not in sysrc.lower() and not os.path.isfile(os.path.join(ROOT,'sineva_token.txt')))
+T('sy token comes from env or repo-external file','SINEVA_TOKEN' in sysrc and '_transfer' in sysrc)
+T('sy collector converts UTC to Beijing','calendar.timegm' in sysrc)
+syd=os.path.join(DIST,'data','sy')
+if os.path.isdir(syd):
+	sl=json.load(open(os.path.join(syd,'list.json'),encoding='utf-8'))
+	ss=json.load(open(os.path.join(syd,'status.json'),encoding='utf-8'))
+	sc=json.load(open(os.path.join(syd,'categories.json'),encoding='utf-8'))
+	T('sy list exported',sl.get('total')==len(sl['items']) and len(sl['items'])>0,'total=%s'%sl.get('total'))
+	T('sy items tagged platform sy',all(x.get('platform')=='sy' for x in sl['items']))
+	leak=[]
+	for x in sl['items']:
+		for k in x.keys():
+			if 'my_status' in k or 'price' in k or 'supplier' in k.lower(): leak.append('list:%s'%k)
+		dt=json.load(open(os.path.join(syd,'detail','%s.json'%x['id']),encoding='utf-8'))
+		for k in dt.keys():
+			if 'my_status' in k or 'price' in k or 'supplier' in k.lower(): leak.append('%s:%s'%(x['id'],k))
+		if not os.path.isfile(os.path.join(syd,'detail','%s.json'%x['id'])): leak.append('%s:missing'%x['id'])
+	T('sy dist leaks no bid result or quote fields',not leak,','.join(sorted(set(leak))[:5]))
+	nospec=[x['id'] for x in sl['items'] if not (json.load(open(os.path.join(syd,'detail','%s.json'%x['id']),encoding='utf-8')).get('specs_len') or 0)]
+	T('sy every notice carries tech requirement text',not nospec,'%d missing: %s'%(len(nospec),','.join(nospec[:4])))
+	T('sy status marks selection not ready',ss.get('selection_ready') is False and bool(ss.get('selection_note')))
+	T('sy categories exported',isinstance(sc.get('categories'),list) and len(sc['categories'])>0)
+	bud=[x['id'] for x in sl['items'] if x.get('budget_num')]
+	T('sy never fabricates a budget',not bud,','.join(bud[:4]))
+
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

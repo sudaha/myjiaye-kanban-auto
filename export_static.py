@@ -552,6 +552,93 @@ def export_zh(out):
     return len(items), 0
 
 
+# ---------------- 合肥欣奕华 SRM 寻源大厅 ----------------
+# 接口必须登录态（Bearer + Content-Sign），token 只放本机，不进仓库也不进 CI。
+# 用户 2026-12-17 明确口径：公开分区，但**不显示我方投标结果**（my_status /
+# 报价金额 / 报价附件一律不出现在 dist），所以这里不搬运这些字段。
+SY_JSON = os.path.join(BASE, "data", "sy_items.json")
+
+
+def export_sy(out):
+    if not os.path.isfile(SY_JSON):
+        return 0, 0
+    data = json.loads(open(SY_JSON, encoding="utf-8").read())
+    items = []
+    for d in (data.get("items") or []):
+        mats = d.get("materials") or []
+        brands = ",".join(sorted({m.get("brand") for m in mats if m.get("brand")}))
+        qty = sum([m.get("qty") or 0 for m in mats]) if mats else None
+        it = {
+            "id": str(d["id"]), "platform": "sy",
+            "title": d.get("title") or "",
+            "enquiry_name": d.get("title") or "",
+            "org_name": d.get("purorg") or "",
+            "purchase_company": d.get("company") or "",
+            "budget_amount": None, "budget_num": None,
+            "end_time": d.get("end_time") or "",
+            "end_ms": d.get("end_ms"),
+            "publish_date": d.get("publish_date") or "",
+            "pub_date": d.get("pub_date") or "",
+            "category": d.get("category") or "",
+            "brands": brands,
+            "is_end": d.get("is_end", 1),
+            "enquiry_no": d.get("sourcing_no") or "",
+            "has_pdf": False, "pdf_path": None,
+            "it_hint": True,
+            "notice_type_name": d.get("mode") or "",
+            "qty": qty,
+            "is_new": False,
+        }
+        items.append(it)
+        # 详情只搬公告侧字段：技术要求正文/数量/品牌是商机信息，
+        # 我方参与状态与报价一律不落 dist
+        write_json(os.path.join(out, "data", "sy", "detail", "%s.json" % d["id"]), dict(
+            it,
+            join_type=d.get("join_type") or "",
+            cur_round=d.get("cur_round"),
+            materials=mats,
+            specs_len=d.get("specs_len") or 0,
+            detail_ready=bool(d.get("detail_ready")),
+            source_url=d.get("source_url") or "",
+        ))
+
+    today_bj = (datetime.datetime.now(datetime.timezone.utc)
+                + datetime.timedelta(hours=8)).strftime("%Y-%m-%d")
+
+    def sday(it):
+        return (it["publish_date"] or "")[:10]
+
+    new_sy = {it["id"] for it in items if sday(it) == today_bj}
+    for it in items:
+        it["is_new"] = it["id"] in new_sy
+    cats = sorted({x["category"] for x in items if x["category"]})
+    active = len([x for x in items if x["is_end"] == 0])
+    latest = max([x["publish_date"] for x in items if x["publish_date"]] or [""])
+    date_counts = {}
+    for it in items:
+        dd = sday(it)
+        if dd:
+            date_counts[dd] = date_counts.get(dd, 0) + 1
+
+    write_json(os.path.join(out, "data", "sy", "list.json"),
+               {"total": len(items), "items": items})
+    write_json(os.path.join(out, "data", "sy", "categories.json"), {"categories": cats})
+    write_json(os.path.join(out, "data", "sy", "status.json"), {
+        "platform": "sy", "total": len(items), "active": active,
+        "latest_date": latest, "available_dates": date_counts,
+        "new_count": len(new_sy),
+        "new_days": sorted({sday(i) for i in items if i["id"] in new_sy}, reverse=True),
+        "last_fetch": data.get("updated_at") or "",
+        "refresh_seconds": 3600,
+        # 采集节奏写在数据里，页脚不再对所有平台一律宣称"9/13/17/22 自动更新"
+        "refresh_note": "本机工作日 10:45 采集（需本机登录态，token 约 30 天需刷新）",
+        "selection_ready": False,
+        "selection_note": "技术要求为自由文本，可在选型助手粘贴解析；站点无预算字段，"
+                          "我方报价与投标结果不在公开展示范围内",
+    })
+    return len(items), 0
+
+
 # ---------------- 国铁商城批采 / 国铁采购平台 ----------------
 def _parse_mall_brief(d):
     """从商城批采详情正文提取卡片速览：品目×数量、品牌行、商品描述摘要。
@@ -785,6 +872,7 @@ def main():
     n_poly, p_poly = export_poly(out)
     n_rail, p_rail = export_rail(out)
     n_zh, p_zh = export_zh(out)
+    n_sy, p_sy = export_sy(out)
 
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(build_index_html())
@@ -877,6 +965,7 @@ def main():
     print("央采     : %d 条公告 / %d 份 PDF" % (n_zycg, p_zycg))
     print("保利     : %d 个项目 / %d 份 PDF" % (n_poly, p_poly))
     print("中化招投标: %d 条公告（免登接口采集，只列公告与截止提醒，不参与选型）" % n_zh)
+    print("欣奕华   : %d 条询价（本机登录态采集；不显示我方投标结果）" % n_sy)
     print("国铁批采 : %d 个项目（公开公告；商城批采需登录）" % n_rail)
     print("文件总数 : %d，总体积 %.2f MB" % (len(manifest), total_size / 1048576.0))
 
