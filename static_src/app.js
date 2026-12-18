@@ -6,7 +6,7 @@
     poly: { name: "保利集团招标", sub: "中国保利集团招标采购供应链平台 · 全量项目", hint: "保利以工程/服务类为主，勾选「只看 IT 相关」筛硬件项目" },
     rail: { name: "国铁商城批采招投标", sub: "国铁商城批量采购专区 + 国铁采购平台相关招投标", hint: "可切换查看两个来源的项目公告" },
     zh: { name: "中化招投标", sub: "中国中化电子招投标平台（中化商务）· 已筛信创整机与网络设备", hint: "只列公告与投标截止提醒：免登接口不返回技术参数，招标文件需注册缴费下载，本分区不做选型判定" },
-    sy: { name: "欣奕华采购", sub: "合肥欣奕华 SRM 寻源大厅 · 邀请本公司参与的询价（已筛 IT 硬件）", hint: "技术要求正文在接口内，可复制到选型助手解析；站点无预算字段；我方报价与投标结果不在本站展示" },
+    sy: { name: "欣奕华采购", sub: "合肥欣奕华 SRM 寻源大厅 · 邀请本公司参与的询价（已筛 IT 硬件）", hint: "技术要求正文在接口内，可直接查看逐条参数；站点无预算字段；我方报价与投标结果不在本站展示" },
     bid: { name: "招标公告·新源", sub: "央采主站（招标/征求/更正）+ 中国政府采购网（中央/地方）· 已筛 IT 硬件", hint: "点开卡片跳转原公告页查看采购人与预算；关键词/日期筛选可用" },
     docs: { name: "商务单证", sub: "报价单 / 货物签收单 · 整块粘贴信息，一键生成下载", hint: "选择报价单或货物签收单，整块粘贴信息后生成正式文件；支持 PDF / Word / Excel 三种版本（数据不上传）" },
     picker: { name: "选型助手", sub: "基于央采卖场真实成交记录建库 · 需求一键选型 + 成交价参考", hint: "粘贴需求文本或挑一条公告，按品类/CPU/品牌匹配机型库（含真实成交价带）" },
@@ -16,7 +16,9 @@
   function platFromHash() {
     var h = (location.hash || "").replace("#", "");
     // bid（招标公告·新源）2026-11-17 应用户要求暂时下线，#bid 回退到央采
-    return h === "poly" || h === "rail" || h === "zh" || h === "sy" || h === "picker" || h === "docs" || h === "records" || h === "crm" ? h : "zycg";
+    // 选型助手（picker）与商务单证（docs）2026-12-17 应用户要求下线：选型判定不准，
+    // 单证页不再使用。代码与数据保留在库里，旧链接 #picker / #docs 一律回退到央采。
+    return h === "poly" || h === "rail" || h === "zh" || h === "sy" || h === "records" || h === "crm" ? h : "zycg";
   }
   var plat = platFromHash();
   var state = { page: 1, pageSize: 20, total: 0, filters: {}, items: [], loaded: false, picked: {}, availableDates: {}, dateBreakdown: {}, dateMonth: null, railSource: "", zycgSource: "", abandoned: {} };
@@ -85,7 +87,7 @@
     $("batchbar").classList.toggle("hide", p !== "zycg" && p !== "poly");
     if ($("btn-zip")) $("btn-zip").textContent = p === "poly" ? "⬇ 打包下载选中项目资料" : "⬇ 打包下载选中 PDF";
     if ($("notice-date-picker")) $("notice-date-picker").classList.toggle("hide", p !== "zycg" && p !== "poly" && p !== "rail" && p !== "zh" && p !== "sy");
-    $("pickerbox").classList.toggle("hide", !isPicker);
+    if ($("pickerbox")) $("pickerbox").classList.toggle("hide", !isPicker);
     if ($("docsbox")) $("docsbox").classList.toggle("hide", !isDocs);
     if ($("recordsbox")) $("recordsbox").classList.toggle("hide", !isRecords);
     if ($("crmbox")) $("crmbox").classList.toggle("hide", !isCrm);
@@ -190,9 +192,7 @@
         $("n-" + p).textContent = s.total;
       }).catch(function () { });
     });
-    getJSON("data/products.json").then(function (d) {
-      $("n-picker").textContent = d.product_count;
-    }).catch(function () { });
+    // 选型助手已下线，导航不再有机型库角标，成交机型库数量不再请求
   }
   function loadCategories() {
     // 捕获发起请求时的平台；切换平台后旧请求即使较晚返回，也不能覆盖新平台品类。
@@ -429,11 +429,7 @@
           updateSel();
         });
       });
-      Array.prototype.forEach.call(list.querySelectorAll(".quick-pick"), function (b) {
-        b.addEventListener("click", function (e) {
-          e.preventDefault(); e.stopPropagation(); jumpToPickerNotice(b.dataset.id);
-        });
-      });
+      // 卡片上的「一键技术选型」随选型助手一起下线（2026-12-17 用户要求）
       Array.prototype.forEach.call(list.querySelectorAll(".join-btn"), function (b) {
         b.addEventListener("click", function (e) {
           e.preventDefault(); e.stopPropagation();
@@ -549,7 +545,7 @@
             (joined ? '<span class="join-tag">已参与投标</span>' : "")) +
          (participatable
            ? '<button type="button" class="join-btn' + (joined ? " joined" : "") + '" data-id="' + esc(it.id) + '" title="' + (joined ? "点击取消参与" : "点击参与投标") + '">' + (joined ? "取消参与" : "＋ 参与投标") + "</button>" : "") +
-         (plat === "zycg" && it.source !== "委托" ? '<button type="button" class="quick-pick" data-id="' + esc(it.id) + '">一键技术选型</button>' : "") +
+
          // 放弃项目按钮：央采询价招投标（询价+委托）、国铁商城批采招投标（批采+公招）、保利集团招标 全覆盖（2026-11-20 用户要求）
          (participatable
            ? '<button type="button" class="abandon-btn' + (abandoned ? " off" : "") + '" data-id="' + esc(it.id) + '" title="' + (abandoned ? "点击恢复（云端同步）" : "核查后不适合参与，标记放弃并同步云端，其他成员刷新后同样可见") + '">' + (abandoned ? "已放弃·点击恢复" : "放弃项目") + "</button>" : "") +
@@ -814,7 +810,7 @@
         "<th>物料</th><th>数量</th><th>品牌要求</th><th>分类</th><th>技术要求（原文）</th></tr></thead>" +
         "<tbody>" + rows + "</tbody></table>" : "") +
       '<div class="d-sec">技术条款</div><div class="scope-box muted">技术要求正文由接口直接给出（自由文本，共 ' +
-        esc(String(d.specs_len || 0)) + ' 字），可复制到「选型助手」按品类与参数比对机型库；报价请以询价函为准。' +
+        esc(String(d.specs_len || 0)) + ' 字）；报价请以询价函为准。' +
         '我方报价金额、报价附件与投标结果不在公开展示范围内。<a href="' + esc(d.source_url) +
         '" target="_blank" rel="noopener noreferrer">打开原询价</a></div>' +
       (d.detail_ready ? "" : '<div class="pick-warn">本条只取到列表要素，详情字段未补齐。</div>') +
@@ -2761,7 +2757,9 @@
       if (e.key === "Enter") { picker.browsePage = 1; runBrowse(); }
     });
   }
-  bindPicker();
+  // 选型助手页面已下线（2026-12-17），pickerbox 不在 DOM 里；不加这层判空，
+  // bindPicker 里的 $("pick-run") 会在脚本加载时直接抛错，整站白屏。
+  if ($("pick-run")) bindPicker();
 
   // ---------- 全站中标喜讯（官方成交结果 + 当前浏览器手动中标） ----------
   var publicWins = [];

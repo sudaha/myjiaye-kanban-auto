@@ -47,9 +47,7 @@
     <button class="plat" data-plat="poly">保利集团招标<span class="badge-n" id="n-poly">-</span></button>
     <button class="plat" data-plat="zh">中化招投标<span class="badge-n" id="n-zh">-</span></button>
     <button class="plat" data-plat="sy">欣奕华采购<span class="badge-n" id="n-sy">-</span></button>
-    <button class="plat" data-plat="picker">选型助手<span class="badge-n" id="n-picker">-</span></button>
     <button class="plat" data-plat="records">参与投标记录<span class="badge-n" id="n-records">-</span></button>
-    <button class="plat" data-plat="docs">商务单证</button>
     <button class="plat" data-plat="crm">内部协作</button>
     <span class="plat-hint" id="plat-hint"></span>
   </nav>
@@ -103,82 +101,6 @@
     <span id="upd-time" class="muted"></span>
   </div>
 
-  <!-- 选型助手（第三板块：基于央采卖场真实成交记录建库，独立于央采/保利公告列表） -->
-  <section id="pickerbox" class="pickerbox hide">
-    <div class="pick-tabs">
-      <button class="ptab on" data-pane="text">粘贴需求文本</button>
-      <button class="ptab" data-pane="notice">央采项目选择</button>
-      <button class="ptab" data-pane="browse">浏览机型库</button>
-    </div>
-
-    <div class="pick-pane" id="ppane-text">
-      <div class="pick-filebar">
-        <label class="pick-file-btn">
-          <input type="file" id="pick-file" multiple hidden
-            accept=".xlsx,.xlsm,.docx,.doc,.xls,.pdf,.png,.jpg,.jpeg,.bmp,.webp,.gif,.tif,.tiff">
-          上传招标文件（Excel / Word / PDF / 图片）
-        </label>
-        <span id="pick-file-status" class="muted">文件只在本机浏览器解析，不上传服务器；解析出的文字会填进下方文本框，可校对后再选型。</span>
-      </div>
-      <textarea id="pick-text" rows="7" placeholder="把询价通知书 / 招标文件里的需求文字粘贴到这里，例如：&#10;采购信创台式计算机 100 台，要求：海光 C86-4G 处理器 / 16G 内存 / 512G 固态硬盘 + 1T 机械硬盘 / 麒麟操作系统 / 品牌限联想、华为&#10;预算：850 万元"></textarea>
-      <div class="pick-actions">
-        <button id="pick-run" class="btn primary">开始选型</button>
-        <span id="pick-summary" class="muted"></span>
-      </div>
-    </div>
-
-    <div class="pick-pane hide" id="ppane-notice">
-      <div class="notice-search-row">
-        <input type="search" id="pick-notice-key" class="pick-notice-key" placeholder="搜索标题 / 采购公司 / 品牌 / 品类…">
-        <span id="pick-notice-count" class="muted"></span>
-      </div>
-      <div class="notice-row">
-        <select id="pick-notice-cat" class="pick-select br-cat" title="按项目类型筛选"></select>
-        <select id="pick-notice" class="pick-select"></select>
-        <button id="pick-notice-run" class="btn primary">按技术参数选型</button>
-      </div>
-      <span id="pick-notice-summary" class="muted">选择公告后，将从采购需求附件中提取技术参数、品牌和指定型号，推荐倾向性更强的具体配置。</span>
-      <div class="notice-workbench">
-        <aside id="pick-notice-list" class="notice-list" aria-label="公告列表"></aside>
-        <div id="pick-notice-analysis" class="notice-analysis"><div class="pick-empty">请从左侧选择公告，查看技术参数和具体型号推荐</div></div>
-      </div>
-    </div>
-
-    <div class="pick-pane hide" id="ppane-browse">
-      <div class="notice-row">
-        <select id="br-cat"></select>
-        <select id="br-brand"></select>
-        <input type="search" id="br-key" placeholder="搜索型号 / 规格 / 供应商…">
-        <button id="br-run" class="btn primary">查询</button>
-        <span id="br-info" class="muted"></span>
-      </div>
-      <div id="br-table"></div>
-    </div>
-
-    <div id="pick-results"></div>
-  </section>
-
-  <!-- 商务单证（报价单 / 货物签收单） -->
-  <section id="docsbox" class="docsbox hide">
-    <div class="pick-tabs">
-      <button class="docs-tab on" data-doc="quote">报价单</button>
-      <button class="docs-tab" data-doc="receipt">货物签收单</button>
-    </div>
-    <div id="docs-hint" class="docs-hint muted"></div>
-    <textarea id="docs-input" rows="12"></textarea>
-    <div class="pick-actions">
-      <button id="docs-gen" class="btn primary">📄 生成正式文件</button>
-      <span id="docs-msg" class="muted"></span>
-    </div>
-    <div id="docs-actions" class="hide">
-      <button id="docs-dl-1" class="btn primary hide"></button>
-      <button id="docs-dl-2" class="btn hide"></button>
-      <button id="docs-dl-3" class="btn hide"></button>
-      <button id="docs-dl-4" class="btn hide"></button>
-    </div>
-    <div id="docs-preview" class="hide"></div>
-  </section>
-
   <section id="recordsbox" class="recordsbox hide"></section>
 
   <!-- 内部协作（小满式 CRM：客户/项目档案 + 销售进程 + 附件，二级密码 API 级防护） -->
@@ -220,8 +142,6 @@
 
 <script src="/app.js"></script>
 <script src="/jszip.min.js"></script>
-<script src="/docs.js"></script>
-<script src="/docs_v3.js"></script>
 
 <!-- 登录门：密码不存网页，只存 SHA-256 哈希；当次会话免重复输入 -->
 <style>

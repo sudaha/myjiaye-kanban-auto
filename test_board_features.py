@@ -22,8 +22,16 @@ for it in zy['items']:
 T('status available_dates equals actual list dates',zs.get('available_dates')==dates,repr(zs.get('available_dates')))
 T('date picker replaces native input','type="hidden" id="f-date"' in html and 'id="date-grid"' in html)
 T('unavailable date disabled logic','unavailable' in app and 'disabled title="该日无公告"' in app)
-T('picker notice keyword search UI','id="pick-notice-key"' in html and '搜索标题 / 采购公司 / 品牌 / 品类' in html)
-T('picker search covers required fields','it.purchase_company' in app and 'it.brands' in app and 'it.category' in app)
+# 选型助手与商务单证 2026-12-17 应用户要求下线（选型判定不准）
+T('picker nav entry removed','data-plat="picker"' not in html and '选型助手' not in html)
+T('docs nav entry removed','data-plat="docs"' not in html and '商务单证' not in html)
+T('picker and docs sections out of html','id="pickerbox"' not in html and 'id="docsbox"' not in html)
+T('docs generator scripts no longer loaded','/docs.js' not in html and '/docs_v3.js' not in html)
+T('hash route no longer accepts picker or docs','h === "picker"' not in app and 'h === "docs"' not in app)
+T('no one-click selection button on cards','class="quick-pick"' not in app and 'jumpToPickerNotice(b.dataset.id)' not in app)
+T('picker init guarded so site still boots','if ($("pick-run")) bindPicker();' in app)
+T('picker badge no longer fetched','n-picker' not in app)
+T('picker code kept for rollback','function parseReq(text)' in app and 'PICK_CAT_RULES' in app)
 T('official notice route verified string','https://mkt.zycg.gov.cn/mall-view/information/detail?noticeId=' in app)
 T('official notice click binds and fallback','bindOriginalNoticeLinks' in app and 'window.location.href = url' in app)
 T('poly cards pickable','plat === "zycg" || plat === "poly"' in app)
@@ -54,8 +62,7 @@ T('zh nav button with badge','data-plat="zh">中化招投标<span class="badge-n
 T('zh platform meta declared','zh: { name: "中化招投标"' in app)
 T('zh hash route enabled','h === "zh"' in app)
 T('zh detail renderer wired','data/zh/detail/' in app and 'detailZh(d)' in app)
-qline=[l for l in app.splitlines() if 'class="quick-pick"' in l and 'button' in l]
-T('zh has no one-click selection entry',len(qline)==1 and 'plat === "zycg"' in qline[0] and '"zh"' not in qline[0],str(len(qline)))
+
 T('zh excluded from join/abandon buttons','var participatable = plat === "zycg" || plat === "poly" || plat === "rail";' in app)
 T('zh states why selection is unavailable','不做逐项参数比对与机型推荐' in app)
 T('zh deadline styles exist','dl-soon' in css and 'dl-ok' in css and 'dl-off' in css)
