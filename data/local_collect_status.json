@@ -1,81 +1,16 @@
 {
-  "date": "2026-12-17",
-  "slot": "14:00",
+  "date": "2026-12-18",
+  "slot": "09:30",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
-    "poly": "ok",
-    "win_news": "none_new",
-    "zycg_mkt": "ok",
+    "poly": "none_new",
+    "win_news": "ok",
+    "zycg_mkt": "none_new",
     "zycgmain": "ok"
   },
-  "detail": {
-    "rail_mall": {
-      "status": "skipped_no_ukey",
-      "login_ok": false,
-      "pages_scanned": 0,
-      "new_projects": 0,
-      "new_attachments": 0,
-      "baseline_projects": 44,
-      "baseline_attachment_projects": 83,
-      "baseline_attachments": 70,
-      "note": "14:00 用户 Chrome 只读复核（browser 子会话）：用户 Chrome 初始无标签页，新开一页导航 mall.95306.cn/mall-view/negotiationArea/home 后自动跳转 cg.95306.cn/passport/verifyLogin（页面标题「登录」）；页面头部显示「我的商城 | 登录 | 消息通知」，即前端未登录。localStorage 共 84 个键，jdcloud 存在（原值长度 5386，键含 loginData/login_user/accountId/accountType/auth），旧键 layui_jdcloud 不存在；loginData.token 为 32 位十六进制（无 Bearer），login_user=jytc5126，loginData.updated=1782700811000（约 2026-06-29）。以裸 token 同源调 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1 返回 HTTP 200 / code=0-0004 / msg=您未登录或已退出登录，请重新登录后再进行操作，data 为 null。按红线判定登录失效：未翻页、未调 queryContent、未下载附件，rail_mall_items.json 与 rail_mall_attachments.json 一字未改（基线仍 44 项 / 70 附件）。需插入 UKey 并在 Chrome 完成商城登录后于明日 09:30 晨抓重试。"
-    },
-    "carried_from_0930": [
-      "rail_public",
-      "poly",
-      "win_news",
-      "zycg_mkt",
-      "zycgmain"
-    ],
-    "note": "14:00 本机下午重试：09:30 状态文件（date=2026-12-17、finished_at=10:11:53）中 rail_public=ok / poly=ok / win_news=none_new / zycg_mkt=ok / zycgmain=ok，按规则不重跑，本轮仅重做遗留的 rail_mall；该项登录仍失效，本轮无任何新增数据，未导出、未部署。"
-  },
-  "new_data": {
-    "rail_mall_projects": 0,
-    "rail_mall_attachments": 0,
-    "rail_public": 0,
-    "poly": 0,
-    "zycg_mkt": 0,
-    "zycgmain": 0
-  },
-  "carried_from_prev": [
-    "rail_public",
-    "poly",
-    "win_news",
-    "zycg_mkt",
-    "zycgmain"
-  ],
-  "download_check": "FAIL",
-  "download_check_detail": {
-    "zycg_pdf": 249,
-    "poly_att": 0,
-    "repaired": 0,
-    "failed": 0,
-    "naming_issues": [
-      "zycg 平台 1 条超250字节"
-    ],
-    "naming_detail": "条目 837432（存储/自然资源部大地测量数据处理中心…计算机网络设备(询价)采购项目）：截断到 250 字节后与同名条目撞名，去重后缀 _2 追加在截断之后 → 252 字节，超出 250 字节安全阈值（仍 < 255 硬限）。前端 makeZipNamer 同款逻辑会产出同名 252 字节条目。未擅自改代码，留待确认。",
-    "redeployed": false,
-    "verdict": "FAIL"
-  },
-  "git": {
-    "note": "本轮无业务数据改动；仅提交状态文件与下载体检结果（见 commit）。",
-    "push": "ok",
-    "remote_head_matched": true
-  },
-  "deployed": false,
-  "deploy": {
-    "deployed": false,
-    "url": "https://aaee5e36.myjiaye-kanban.pages.dev",
-    "online_version": "202612171008"
-  },
-  "retry_at_next_0930": [
-    "rail_mall"
-  ],
-  "finished_at": "2026-12-17 14:03:35",
-  "prev_slot": {
-    "date": "2026-12-17",
-    "slot": "14:00",
-    "finished_at": "2026-12-17 14:03:30"
-  }
+  "note": "rail_mall: jdcloud.loginData.token 存在但 queryProjectPageList 返 0-0004，未抓取；zycgmain: Python WAF 窗口全天未开，改用户 Chrome 只读通道补采 55 条",
+  "finished_at": "11:50:57",
+  "deployed": true
 }
+
