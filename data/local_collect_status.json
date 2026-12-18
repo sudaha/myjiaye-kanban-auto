@@ -1,16 +1,1 @@
-{
-  "date": "2026-12-18",
-  "slot": "09:30",
-  "items": {
-    "rail_mall": "skipped_no_ukey",
-    "rail_public": "ok",
-    "poly": "none_new",
-    "win_news": "ok",
-    "zycg_mkt": "none_new",
-    "zycgmain": "ok"
-  },
-  "note": "rail_mall: jdcloud.loginData.token 存在但 queryProjectPageList 返 0-0004，未抓取；zycgmain: Python WAF 窗口全天未开，改用户 Chrome 只读通道补采 55 条",
-  "finished_at": "11:50:57",
-  "deployed": true
-}
-
+{"date": "2026-12-18", "slot": "14:00", "items": {"rail_mall": "skipped_no_ukey", "rail_public": "ok", "poly": "none_new", "win_news": "ok", "zycg_mkt": "none_new", "zycgmain": "ok"}, "note": "14:00 仅重试 rail_mall：用户 Chrome 只读复核 mall.95306.cn 自动跳转 cg.95306.cn/passport/verifyLogin，页面头部显示「登录」，jdcloud 存在（原值长度 5386，layui_jdcloud 不存在），loginData.token 为 32 位十六进制、login_user=jytc5126、loginData.updated=1782700811000（约 2026-06-29）；裸 token 同源调 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1 返 HTTP 200 / code=0-0004 / data=null。按红线判定登录失效：未翻页、未调 queryContent、未下载附件，rail_mall_items.json 与 rail_mall_attachments.json 一字未改（基线 44 项）。其余 5 项 09:30 已 ok/none_new，按规则不重跑。", "finished_at": "14:04:28", "deployed": false}
