@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-17 15:32",
+ "updated_at": "2026-12-18 10:46",
  "platform": "sy",
  "platform_name": "欣奕华采购",
  "token_source": "file",
@@ -99,9 +99,9 @@
    "detail_ready": true,
    "company": "合肥欣奕华智能机器股份有限公司",
    "stage": "OFFER",
-   "stage_status": "GOING",
-   "end_time": "",
-   "end_ms": null,
+   "stage_status": "FINISH",
+   "end_time": "2026-12-17 17:08",
+   "end_ms": 1797498483000,
    "publish_date": "2026-12-11 19:59",
    "pub_date": "2026-12-11",
    "materials": [
