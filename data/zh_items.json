@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-17 15:41",
+ "updated_at": "2026-12-18 06:45",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
@@ -2783,17 +2783,6 @@
     "服务器",
     "防火墙",
     "数据库"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "北京银行2026年数币业务防火墙设备采购项目"
    ]
   },
   {
@@ -2824,17 +2813,6 @@
     "交换机",
     "路由器",
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "财政信创签名服务器"
    ]
   },
   {
@@ -2864,17 +2842,6 @@
     "交换机",
     "操作系统",
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "代理非税系统信创改造"
    ]
   },
   {
@@ -2890,7 +2857,7 @@
    "section_name": "北银理财非标审批系统国产化改造项目 （第二次）",
    "project_code": "0747--2660SCCZND17",
    "tenderer": "北银理财有限责任公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-17 08:04",
    "pub_date": "2026-11-17",
    "bid_end": "2026-11-25 08:00",
@@ -2903,21 +2870,6 @@
    "kw": [
     "操作系统",
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "北银理财非标审批系统国产化改造项目 （第二次）采购失败公告.pdf"
-    }
-   ],
-   "sections": [
-    "北银理财非标审批系统国产化改造项目 （第二次）"
    ]
   },
   {
@@ -2933,7 +2885,7 @@
    "section_name": "北银理财标的中心国产化改造项目(第二次)",
    "project_code": "0747--2660SCCZND16",
    "tenderer": "北银理财有限责任公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-17 08:03",
    "pub_date": "2026-11-17",
    "bid_end": "2026-11-25 07:00",
@@ -2945,21 +2897,6 @@
    "it_hint": true,
    "kw": [
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "北银理财标的中心国产化改造项目(第二次)采购失败公告.pdf"
-    }
-   ],
-   "sections": [
-    "北银理财标的中心国产化改造项目(第二次)"
    ]
   },
   {
