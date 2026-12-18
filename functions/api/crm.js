@@ -51,14 +51,24 @@ async function pbkdf2hex(password, saltBuf) {
 
 async function issueToken(env, identity) {
   const token = crypto.randomUUID();
-  await env.ABANDONED.put("crm:tok:" + token, identity, { expirationTtl: TOKEN_TTL });
-  if (identity !== "admin") {
-    const key = "crm:utok:" + identity;
-    let arr = (await env.ABANDONED.get(key, "json")) || [];
-    arr.push(token);
-    await env.ABANDONED.put(key, JSON.stringify(arr.slice(-20)), { expirationTtl: TOKEN_TTL });
+  let val = identity;
+  if (identity === "admin") {
+    const epoch = await env.ABANDONED.get("crm:admin_epoch");
+    if (epoch) val = "admin@" + epoch;
   }
+  await env.ABANDONED.put("crm:tok:" + token, val, { expirationTtl: TOKEN_TTL });
+  // 管理员会话同样入册（crm:atok），否则换密码后旧令牌 7 天内无法作废
+  const key = identity === "admin" ? "crm:atok" : "crm:utok:" + identity;
+  let arr = (await env.ABANDONED.get(key, "json")) || [];
+  arr.push(token);
+  await env.ABANDONED.put(key, JSON.stringify(arr.slice(-20)), { expirationTtl: TOKEN_TTL });
   return token;
+}
+
+async function revokeAdminTokens(env) {
+  const arr = (await env.ABANDONED.get("crm:atok", "json")) || [];
+  for (const t of arr) await env.ABANDONED.delete("crm:tok:" + t);
+  await env.ABANDONED.delete("crm:atok");
 }
 
 async function revokeUserTokens(env, email) {
@@ -72,6 +82,13 @@ async function identityOf(env, t) {
   if (!t || typeof t !== "string" || t.length !== 36) return null;
   const v = await env.ABANDONED.get("crm:tok:" + t);
   if (!v) return null;
+  const epoch = await env.ABANDONED.get("crm:admin_epoch");
+  if (epoch) {
+    // 换过主密码：只认换密后签发的 admin@<epoch>；旧版 admin 与 v1 遗留 "1" 一律作废
+    if (v === "admin@" + epoch) return "admin";
+    if (v === "admin" || v === "1" || v.indexOf("admin@") === 0) return null;
+    return v; // 成员邮箱不受换密影响（其会话由 crm:utok 单独吊销）
+  }
   return v === "1" ? "admin" : v; // "1" 为 v1 共享口令遗留会话，等同管理员
 }
 
@@ -95,6 +112,7 @@ function cleanRecord(r) {
     contact: String(r.contact || "").slice(0, 120),
     budget: String(r.budget || "").slice(0, 40),
     stage: STAGES.indexOf(r.stage) >= 0 ? r.stage : "线索",
+    next_at: String(r.next_at || "").slice(0, 16), // 下次跟进时间，工作台日程与待跟进的唯一数据源
     notes: String(r.notes || "").slice(0, 4000),
     follows: (Array.isArray(r.follows) ? r.follows : [])
       .slice(0, 200)
@@ -292,7 +310,17 @@ export async function onRequestPost(context) {
     // 管理员：邮箱留空或填 admin，校验主密码
     if (!email || email === "admin") {
       if (await env.ABANDONED.get("crm:lock")) return json({ ok: false, error: "locked" }, 403);
-      if (pw && (await sha256hex(pw)) === ADMIN_SHA) {
+      // 迁移后主密码按 PBKDF2 加盐存 KV，公开仓库里的常量不再参与判定；
+      // 只有 crm:admincred 尚未写入时才回退到旧常量，保证换密前不会把管理员锁在门外。
+      const cred = await env.ABANDONED.get("crm:admincred", "json");
+      let okAdmin = false;
+      if (cred && cred.salt && cred.hash) {
+        const asalt = Uint8Array.from(String(cred.salt).match(/../g).map((b) => parseInt(b, 16)));
+        okAdmin = !!pw && (await pbkdf2hex(pw, asalt)) === cred.hash;
+      } else {
+        okAdmin = !!pw && (await sha256hex(pw)) === ADMIN_SHA;
+      }
+      if (okAdmin) {
         await env.ABANDONED.delete("crm:fail");
         return json({ ok: true, token: await issueToken(env, "admin"), role: "admin", identity: "admin" });
       }
@@ -421,6 +449,22 @@ export async function onRequestPost(context) {
     await revokeUserTokens(env, email); // 旧会话立即作废
     await addLog(env, "admin", "重置密码", email);
     return json({ ok: true, email, new_password: pw, generated });
+  }
+  // ---- 管理员：更换主密码（加盐存 KV，并作废换密前的全部管理员会话） ----
+  if (action === "set_admin_pw") {
+    if (identity !== "admin") return json({ ok: false, error: "forbidden" }, 403);
+    const pw = String(body.password || "");
+    if (pw.length < 8) return json({ ok: false, error: "主密码至少 8 位" }, 400);
+    const asalt = crypto.getRandomValues(new Uint8Array(16));
+    const epoch = String(Date.now());
+    await env.ABANDONED.put("crm:admincred", JSON.stringify({
+      salt: hex(asalt), hash: await pbkdf2hex(pw, asalt),
+      updated: new Date().toISOString().slice(0, 16).replace("T", " "),
+    }));
+    await env.ABANDONED.put("crm:admin_epoch", epoch);
+    await revokeAdminTokens(env);
+    await addLog(env, "admin", "更换主密码", "");
+    return json({ ok: true, need_relogin: true });
   }
 
   // ---- 数据接口：客户档案按归属私有化（管理员可见全部并标注归属） ----

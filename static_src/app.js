@@ -3503,7 +3503,7 @@
   var CRM_SOURCES = ["央采", "国铁", "保利", "兵工七采", "其他"];
   var CRM_KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
   var CRM_DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
-  var crmState = { records: [], view: "list", editing: null };
+  var crmState = { records: [], view: "home", editing: null, calYm: "", calDay: "", sugCache: null };
 
   function crmToken() {
     try { return sessionStorage.getItem("jiaye_crm_token"); } catch (e) { return null; }
@@ -3566,8 +3566,16 @@
   }
 
   function crmDispatch(box) {
-    var v = crmState.view || "list";
-    if (v === "editor") {
+    var v = crmState.view || "home";
+    var isAdmin = crmRole() === "admin";
+    if (v === "home") crmRenderHome(box);
+    else if (v === "suggest") crmRenderSuggest(box);
+    else if (v === "dup") crmRenderDup(box);
+    else if (v === "goals" && isAdmin) crmRenderGoals(box);
+    else if (v === "feed" && isAdmin) crmRenderFeed(box);
+    else if (v === "members" && isAdmin) crmRenderMembers(box);
+    else if (v === "passwd" && isAdmin) crmRenderPasswd(box);
+    else if (v === "editor") {
       var rec = null;
       for (var i = 0; i < crmState.records.length; i++) {
         if (crmState.records[i].id === crmState.editing) { rec = crmState.records[i]; break; }
@@ -3601,41 +3609,91 @@
     });
   }
 
-  // 应用框架：深色侧边栏 + 浅色主内容区
+  // 应用框架：左侧图标栏（悬浮二级菜单）+ 浅色主内容区，结构参照 OKKI CRM
+  var CRM_ICONS = {
+    home: '<path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M6 10v10h12V10"/>',
+    cust: '<circle cx="9.2" cy="8" r="3.1"/><path d="M3.6 19.6c0-3.2 2.5-5 5.6-5s5.6 1.8 5.6 5"/><path d="M16.2 5.7a2.9 2.9 0 0 1 0 5.2"/><path d="M17.5 14.9c2 .7 3 2.3 3 4.7"/>',
+    docs: '<path d="M4.6 5.3A1.3 1.3 0 0 1 5.9 4H19v16H5.9a1.3 1.3 0 0 1-1.3-1.3z"/><path d="M8.6 4v16"/>',
+    team: '<path d="M4 20V9.5"/><path d="M9.6 20V4"/><path d="M15.2 20v-6.8"/><path d="M21 20H3"/>',
+    gear: '<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/>'
+  };
+  function crmNavModel(isAdmin) {
+    var g = [
+      { k: "home", ico: "home", lb: "工作台", sub: [["home", "工作台"]] },
+      { k: "cust", ico: "cust", lb: "客户", sub: [["list", "客户列表"], ["suggest", "建档建议"], ["dup", "客户查重"]] },
+      { k: "docs", ico: "docs", lb: "资料", sub: [["kb_all", "公司知识库"], ["kb_private", "我的私有资料"], ["drive", "公司云盘"]] }
+    ];
+    if (isAdmin) {
+      g.push({ k: "team", ico: "team", lb: "团队数据", sub: [["goals", "目标完成情况"], ["feed", "跟进动态"], ["members", "下属单页"]] });
+    }
+    var set = [["trash", "回收站"]];
+    if (isAdmin) set = set.concat([["users", "用户管理"], ["passwd", "修改主密码"]]);
+    g.push({ k: "set", ico: "gear", lb: "设置", sub: set });
+    return g;
+  }
+  function crmGroupOf(view) {
+    if (view === "editor" || view === "new") return "cust";
+    if (view === "kb_edit") return "docs";
+    var hit = "home";
+    crmNavModel(true).forEach(function (g) {
+      g.sub.forEach(function (s) { if (s[0] === view) hit = g.k; });
+    });
+    return hit;
+  }
   function crmFrame(active, contentHtml) {
     var isAdmin = crmRole() === "admin";
     var who = isAdmin ? "管理员" : (crmName() || "成员");
-    var navs = [["list", "我的客户"], ["kb_all", "公司知识库"], ["kb_private", "我的私有资料"], ["drive", "公司云盘"], ["trash", "回收站"]];
-    if (isAdmin) navs.push(["users", "用户管理"]);
+    var on = crmGroupOf(active);
+    var rail = crmNavModel(isAdmin).map(function (g) {
+      return '<div class="crm-rail-item' + (g.k === on ? " on" : "") + '" data-grp="' + g.k + '">' +
+        '<span class="crm-rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+        CRM_ICONS[g.ico] + "</svg></span>" +
+        '<span class="crm-rail-lb">' + g.lb + "</span>" +
+        '<span class="crm-pop">' + g.sub.map(function (s) {
+          return '<button type="button" class="crm-pop-item' + (s[0] === active ? " on" : "") + '" data-nav="' + s[0] + '">' + s[1] + "</button>";
+        }).join("") + "</span></div>";
+    }).join("");
     return '<div class="crm-app">' +
       '<aside class="crm-side">' +
-      '<div class="crm-side-brand"><img src="/jiaye_logo.jpg" alt=""><span>佳业 · 内部协作</span></div>' +
-      '<nav class="crm-nav">' + navs.map(function (n) {
-        return '<button type="button" class="crm-nav-item' + (n[0] === active ? " on" : "") + '" data-nav="' + n[0] + '">' + n[1] + "</button>";
-      }).join("") + "</nav>" +
+      '<div class="crm-side-brand"><img src="/jiaye_logo.jpg" alt=""></div>' +
+      '<nav class="crm-nav">' + rail + "</nav>" +
       '<div class="crm-side-foot">' +
       '<div class="crm-side-user"><span class="crm-side-avatar">' + esc(String(who).charAt(0)) + "</span>" +
       '<span class="crm-side-uname">' + esc(who) + "</span></div>" +
-      '<div class="crm-side-btns"><button type="button" id="crm-out">退出登录</button>' +
-      '<button type="button" id="crm-home">返回看板</button></div>' +
+      '<div class="crm-side-btns"><button type="button" id="crm-out">退出</button>' +
+      '<button type="button" id="crm-home">看板</button></div>' +
       "</div></aside>" +
       '<div class="crm-mainwrap"><main class="crm-main" id="crm-main">' + contentHtml + "</main></div></div>";
   }
 
   function crmBindFrame(box) {
-    box.querySelectorAll(".crm-nav-item").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var v = b.dataset.nav;
-        if (v === "list") { crmState.view = "list"; crmRenderList(box); }
-        else if (v === "kb_all") { crmState.view = "kb_all"; crmRenderKB(box, "all"); }
-        else if (v === "kb_private") { crmState.view = "kb_private"; crmRenderKB(box, "private"); }
-        else if (v === "drive") { crmState.view = "drive"; crmRenderDrive(box); }
-        else if (v === "trash") { crmState.view = "trash"; crmRenderTrash(box); }
-        else if (v === "users" && crmRole() === "admin") { crmState.view = "users"; crmRenderUsers(box); }
+    var isAdmin = crmRole() === "admin";
+    box.querySelectorAll(".crm-rail-item").forEach(function (el) {
+      var grp = el.dataset.grp;
+      var model = crmNavModel(isAdmin).filter(function (g) { return g.k === grp; })[0];
+      el.addEventListener("click", function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains("crm-pop-item")) return;
+        // 触屏没有 hover：点一下先展开，已展开则进该组首项
+        if (!el.classList.contains("open")) {
+          box.querySelectorAll(".crm-rail-item").forEach(function (x) { if (x !== el) x.classList.remove("open"); });
+          el.classList.add("open");
+          return;
+        }
+        el.classList.remove("open");
+        crmState.view = model.sub[0][0];
+        crmDispatch(box);
+      });
+      el.querySelectorAll(".crm-pop-item").forEach(function (b) {
+        b.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          el.classList.remove("open");
+          crmState.view = b.dataset.nav;
+          crmDispatch(box);
+        });
       });
     });
     $("crm-out").addEventListener("click", function () {
-      crmSetToken(null); crmState.view = "list"; crmState.editing = null; renderCrm();
+      crmSetToken(null); crmState.view = "home"; crmState.editing = null; renderCrm();
     });
     $("crm-home").addEventListener("click", function () { setPlatform("zycg", true); });
   }
@@ -3699,7 +3757,7 @@
       var email = $("crm-li-email").value.trim();
       crmApi("auth", { email: email, password: $("crm-li-pw").value }).then(function (d) {
         saveSession(d);
-        crmState.view = "list";
+        crmState.view = "home";
         renderCrm();
       }).catch(function (e) { showErr(errText(e.message)); });
     }
@@ -3780,11 +3838,12 @@
     var bid = recs.filter(function (r) { return r.stage === "已投标"; }).length;
     var isAdmin = crmRole() === "admin";
     var head = '<div class="crm-view-head">' +
-      '<div><div class="crm-view-title">我的客户</div>' +
+      '<div><div class="crm-view-title">客户列表</div>' +
       '<div class="crm-view-sub">仅自己可见的客户/项目档案（管理员可见全部并标注归属） · 跟进记录 · 附件</div></div>' +
       '<div class="crm-chips"><span class="crm-chip">全部 <b>' + recs.length + "</b></span>" +
       '<span class="crm-chip">跟进中 <b>' + doing + "</b></span>" +
-      '<span class="crm-chip">已投标 <b>' + bid + "</b></span></div>" +
+      '<span class="crm-chip">已投标 <b>' + bid + "</b></span>" +
+      '<span class="crm-chip">逾期 <b>' + crmTaskRecs().filter(function (r) { return String(r.next_at) < crmNowMin(); }).length + "</b></span></div>" +
       '<button id="crm-new" class="crm-btn primary" type="button">＋ 新建档案</button>' +
       "</div>";
     var body;
@@ -3802,6 +3861,8 @@
           (isAdmin ? '<span class="crm-owner">归属 ' + esc(owner === "admin" ? "管理员" : owner) + " · </span>" : "") +
           (r.contact ? "联系人 " + esc(r.contact) + " · " : "") +
           (r.budget ? "预算 " + esc(r.budget) + " · " : "") +
+          (r.next_at ? '<span class="' + (String(r.next_at) < crmNowMin() ? "crm-nx-late" : "crm-nx") + '">下次 ' +
+            esc(String(r.next_at).slice(5)) + "</span> · " : "") +
           "更新 " + esc(r.updated || "") + "</div>" +
           '<div class="crm-card-foot">' +
           (r.follows && r.follows.length ? r.follows.length + " 条跟进 · " : "") +
@@ -3817,6 +3878,426 @@
       el.addEventListener("click", function () {
         var r = crmState.records.filter(function (x) { return x.id === el.dataset.id; })[0];
         if (r) { crmState.editing = r.id; crmState.view = "editor"; crmRenderEditor(box, r); }
+      });
+    });
+  }
+
+  // ---- 工作台：日程月历 + 待跟进任务 + 阶段漏斗（数据源全部来自档案的 next_at/follows） ----
+  function crmDateKey(d) {
+    return d.getFullYear() + "-" + (d.getMonth() + 1 < 10 ? "0" : "") + (d.getMonth() + 1) +
+      "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+  }
+  // 必须用本地时间：datetime-local 存的是北京时间，若拿 toISOString(UTC) 比对会差 8 小时
+  function crmNowMin() {
+    var d = new Date();
+    return crmDateKey(d) + " " + (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" +
+      (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+  }
+  function crmTaskRecs() {
+    return crmState.records.filter(function (r) { return !!r.next_at && CRM_STAGES.indexOf(r.stage) < 3; })
+      .sort(function (a, b) { return String(a.next_at).localeCompare(String(b.next_at)); });
+  }
+  function crmRenderHome(box) {
+    crmState.view = "home";
+    var isAdmin = crmRole() === "admin";
+    var who = isAdmin ? "管理员" : (crmName() || "成员");
+    var recs = crmState.records;
+    var today = crmDateKey(new Date());
+    var ym = crmState.calYm || today.slice(0, 7);
+    var tasks = crmTaskRecs();
+    var byDay = {};
+    tasks.forEach(function (r) {
+      var k = String(r.next_at).slice(0, 10);
+      (byDay[k] = byDay[k] || []).push(r);
+    });
+    var overdue = tasks.filter(function (r) { return String(r.next_at) < crmNowMin(); });
+    var upcoming = tasks.filter(function (r) { return String(r.next_at) >= crmNowMin(); }).slice(0, 8);
+
+    var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+    var lead = new Date(y, m - 1, 1).getDay();
+    var days = new Date(y, m, 0).getDate();
+    var cells = "";
+    for (var i0 = 0; i0 < lead; i0++) cells += '<div class="crm-cal-cell off"></div>';
+    for (var dnum = 1; dnum <= days; dnum++) {
+      var key = y + "-" + (m < 10 ? "0" : "") + m + "-" + (dnum < 10 ? "0" : "") + dnum;
+      var n = (byDay[key] || []).length;
+      cells += '<div class="crm-cal-cell' + (key === today ? " today" : "") + (key === crmState.calDay ? " sel" : "") +
+        '" data-day="' + key + '"><span class="crm-cal-n">' + dnum + "</span>" +
+        (n ? '<span class="crm-cal-dot">' + n + "</span>" : "") + "</div>";
+    }
+    var cal = '<div class="crm-cal">' +
+      '<div class="crm-cal-head"><button type="button" class="crm-u-act" data-cal="prev">‹</button>' +
+      '<b>' + y + " 年 " + m + " 月</b>" +
+      '<button type="button" class="crm-u-act" data-cal="next">›</button>' +
+      '<button type="button" class="crm-u-act" data-cal="today">今天</button></div>' +
+      '<div class="crm-cal-week">' + "日一二三四五六".split("").map(function (w) { return "<span>" + w + "</span>"; }).join("") + "</div>" +
+      '<div class="crm-cal-grid">' + cells + "</div></div>";
+
+    var picked = crmState.calDay ? (byDay[crmState.calDay] || []) : [];
+    var pickedHtml = crmState.calDay
+      ? '<div class="crm-sec"><h4>' + crmState.calDay + " 待跟进（" + picked.length + "）</h4>" +
+        (picked.length ? picked.map(function (r) { return crmTaskRow(r, "本期待跟进 " + r.next_at); }).join("") : '<div class="crm-none">这一天没有安排跟进</div>') +
+        "</div>"
+      : "";
+
+    function rowList(arr, note) {
+      return arr.length ? arr.map(function (r) { return crmTaskRow(r, note(r)); }).join("") : '<div class="crm-none">暂无</div>';
+    }
+    var stageBar = CRM_STAGES.map(function (s) {
+      var n = recs.filter(function (r) { return r.stage === s; }).length;
+      var pct = recs.length ? Math.round((n / recs.length) * 100) : 0;
+      return '<div class="crm-funnel-row"><span class="crm-funnel-lb">' + s + "</span>" +
+        '<span class="crm-funnel-bar"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="crm-funnel-n">' + n + "</span></div>";
+    }).join("");
+    var win = recs.filter(function (r) { return r.stage === "中标"; }).length;
+    var lost = recs.filter(function (r) { return r.stage === "丢单"; }).length;
+    var winRate = (win + lost) ? Math.round((win / (win + lost)) * 100) + "%" : "暂无结果数据";
+
+    var feedAll = [];
+    recs.forEach(function (r) {
+      (r.follows || []).forEach(function (f) { feedAll.push({ at: f.at, text: f.text, r: r }); });
+    });
+    feedAll.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+
+    var html = '<div class="crm-hi"><span class="crm-hi-wave">你好</span> <b>' + esc(who) + "</b>" +
+      '<span class="crm-hi-date">' + today + " · 进行中档案 " + recs.length + " 个</span></div>" +
+      '<div class="crm-home-grid">' +
+      '<section class="crm-panel"><h4>日程</h4>' + cal + pickedHtml + "</section>" +
+      '<section class="crm-panel"><h4>跟进任务</h4>' +
+      '<div class="crm-task-grp">逾期 ' + overdue.length + " 条 · 待跟进 " + upcoming.length + " 条</div>" +
+      rowList(overdue.slice(0, 6), function (r) { return '<span class="tag dl-soon">逾期</span> 原定 ' + r.next_at; }) +
+      '<div class="crm-task-grp">接下来</div>' +
+      rowList(upcoming, function (r) { return '<span class="tag dl-ok">' + String(r.next_at).slice(5) + "</span>"; }) +
+      "</section></div>" +
+      '<div class="crm-home-grid">' +
+      '<section class="crm-panel"><h4>销售漏斗</h4>' + stageBar +
+      '<div class="crm-kv"><span>中标率（中标 / 已出结果）</span><b>' + winRate + "</b></div>" +
+      '<div class="crm-kv"><span>已设下次跟进</span><b>' + tasks.length + " / " + recs.length + "</b></div>" +
+      '<div class="crm-quick"><button type="button" class="crm-btn primary" data-go="new">＋ 新建档案</button>' +
+      '<button type="button" class="crm-btn ghost" data-go="suggest">建档建议</button>' +
+      '<button type="button" class="crm-btn ghost" data-go="dup">客户查重</button></div></section>' +
+      '<section class="crm-panel"><h4>最近跟进</h4>' +
+      (feedAll.length ? feedAll.slice(0, 6).map(function (f) {
+        return '<div class="crm-feed-row"><span class="crm-follow-at">' + esc(f.at) + "</span>" +
+          '<span class="crm-feed-who">' + esc(f.r.name) + "</span>" +
+          '<span class="crm-feed-txt">' + esc(f.text) + "</span></div>";
+      }).join("") : '<div class="crm-none">还没有跟进记录</div>') +
+      "</section></div>";
+    box.innerHTML = crmFrame("home", '<div class="crm-view-head"><div><div class="crm-view-title">工作台</div>' +
+      '<div class="crm-view-sub">日程、待跟进与团队概况 · 跟进时间在各档案「下次跟进」里设定</div></div></div>' + html);
+    crmBindFrame(box);
+    box.querySelectorAll("[data-cal]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var a = crmState.calYm || today.slice(0, 7);
+        var yy = Number(a.slice(0, 4)), mm = Number(a.slice(5, 7));
+        if (b.dataset.cal === "prev") { mm--; if (mm < 1) { mm = 12; yy--; } }
+        else if (b.dataset.cal === "next") { mm++; if (mm > 12) { mm = 1; yy++; } }
+        else { yy = Number(today.slice(0, 4)); mm = Number(today.slice(5, 7)); }
+        crmState.calYm = yy + "-" + (mm < 10 ? "0" : "") + mm;
+        crmState.calDay = "";
+        crmRenderHome(box);
+      });
+    });
+    box.querySelectorAll(".crm-cal-cell[data-day]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        crmState.calDay = crmState.calDay === el.dataset.day ? "" : el.dataset.day;
+        crmRenderHome(box);
+      });
+    });
+    box.querySelectorAll("[data-go]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var g = b.dataset.go;
+        if (g === "new") { crmState.editing = null; crmState.view = "editor"; crmRenderEditor(box, null); }
+        else { crmState.view = g; crmDispatch(box); }
+      });
+    });
+    crmBindTaskRows(box);
+  }
+  function crmTaskRow(r, noteHtml) {
+    return '<div class="crm-task" data-id="' + esc(r.id) + '">' + noteHtml +
+      '<span class="crm-task-name">' + esc(r.name) + "</span>" +
+      '<span class="crm-stage ' + crmStageCls(r.stage) + '">' + esc(r.stage) + "</span></div>";
+  }
+  function crmBindTaskRows(box) {
+    box.querySelectorAll(".crm-task[data-id]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var r = crmState.records.filter(function (x) { return x.id === el.dataset.id; })[0];
+        if (r) { crmState.editing = r.id; crmState.view = "editor"; crmRenderEditor(box, r); }
+      });
+    });
+  }
+
+  // ---- 建档建议：从已抓到的公告里挑出还没建档的采购单位，一键生成档案 ----
+  function crmNormName(s) {
+    return String(s || "").replace(/[\s（）()【】、,，]/g, "").toLowerCase();
+  }
+  function crmBudgetTxt(n) {
+    n = Number(n) || 0;
+    if (!n) return "";
+    return n >= 10000 ? (n / 10000).toFixed(n >= 1000000 ? 0 : 1) + "万" : Math.round(n) + "元";
+  }
+  function crmSuggestCandidates(items) {
+    var owned = {};
+    crmState.records.forEach(function (r) { owned[crmNormName(r.name)] = 1; });
+    var seen = {}, out = [];
+    items.forEach(function (it) {
+      var c = String(it.purchase_company || it.org_name || "").trim();
+      if (!c || it.is_end) return;
+      var k = crmNormName(c);
+      if (!k || owned[k] || seen[k]) return;
+      seen[k] = 1;
+      out.push(it);
+    });
+    out.sort(function (a, b) { return (Number(b.budget_num) || 0) - (Number(a.budget_num) || 0); });
+    return out.slice(0, 30);
+  }
+  function crmRenderSuggest(box) {
+    crmState.view = "suggest";
+    if (crmState.sugCache) { crmSuggestView(box, crmState.sugCache); return; }
+    box.innerHTML = crmFrame("suggest", '<div class="crm-view-head"><div><div class="crm-view-title">建档建议</div>' +
+      '<div class="crm-view-sub">从看板已抓到的进行中公告里挑采购单位，一键建档案</div></div></div>' +
+      '<div class="crm-none">正在读取公告数据…</div>');
+    crmBindFrame(box);
+    getJSON("data/zycg/list.json").then(function (d) {
+      crmState.sugCache = (d && d.items) || [];
+      crmSuggestView(box, crmState.sugCache);
+    }).catch(function (e) {
+      box.innerHTML = crmFrame("suggest", '<div class="crm-err">公告数据读取失败：' + esc(e.message) + "</div>");
+      crmBindFrame(box);
+    });
+  }
+  function crmSuggestView(box, items) {
+    var list = crmSuggestCandidates(items);
+    var html = '<div class="crm-view-head"><div><div class="crm-view-title">建档建议</div>' +
+      '<div class="crm-view-sub">进行中的央采电子询价里，这些采购单位还没有档案（按预算从高到低，最多 30 条）</div></div>' +
+      '<div class="crm-chips"><span class="crm-chip">建议 <b>' + list.length + "</b></span>" +
+      '<span class="crm-chip">已建档 <b>' + crmState.records.length + "</b></span></div></div>";
+    if (!list.length) {
+      html += '<div class="crm-empty">没有新的建档建议：进行中的公告采购单位都已经建档了。</div>';
+    } else {
+      html += '<div class="crm-sug-list">';
+      list.forEach(function (it, idx) {
+        html += '<div class="crm-sug-row">' +
+          '<span class="crm-sug-n">' + (idx + 1) + "</span>" +
+          '<span class="crm-sug-name" title="' + esc(it.enquiry_name || it.title || "") + '">' + esc(it.purchase_company || it.org_name || "") + "</span>" +
+          '<span class="crm-sug-meta">' + esc(it.category || "") + " · 预算 " + (crmBudgetTxt(it.budget_num) || "未公示") +
+          " · 截止 " + esc(String(it.end_time || "").slice(0, 10) || "未公示") + "</span>" +
+          '<button type="button" class="crm-u-act ok" data-sug="' + idx + '">＋ 建档</button></div>';
+      });
+      html += "</div>";
+    }
+    box.innerHTML = crmFrame("suggest", html);
+    crmBindFrame(box);
+    box.querySelectorAll("[data-sug]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var it = list[Number(b.dataset.sug)];
+        if (!it) return;
+        b.disabled = true;
+        b.textContent = "建档中…";
+        var rec = {
+          id: "r" + Date.now() + Math.floor(Math.random() * 900 + 100),
+          name: String(it.purchase_company || it.org_name || "").slice(0, 120),
+          source: "央采", stage: "线索", contact: "",
+          budget: crmBudgetTxt(it.budget_num), next_at: "",
+          notes: "项目：" + String(it.enquiry_name || it.title || "").slice(0, 200) +
+            "\n询价编号：" + String(it.enquiry_no || "").slice(0, 60) +
+            "\n品类：" + String(it.category || "").slice(0, 40) +
+            "\n预算：" + String(it.budget_amount || "").slice(0, 20) +
+            "\n投标截止：" + String(it.end_time || "").slice(0, 16) +
+            "\n品牌要求：" + String(it.brands || "无").slice(0, 80),
+          follows: [], files: []
+        };
+        crmApi("save", { record: rec }).then(function () {
+          return crmApi("list").then(function (d) { crmState.records = d.records || []; });
+        }).then(function () { crmSuggestView(box, items); })
+          .catch(function (e) { b.disabled = false; b.textContent = "＋ 建档"; alert("建档失败：" + e.message); });
+      });
+    });
+  }
+
+  // ---- 客户查重：同名（去后缀）或同联系电话的档案归组，避免多人重复跟进 ----
+  function crmCorpKey(s) {
+    return crmNormName(s).replace(/(股份有限公司|有限责任公司|有限公司|集团|分公司|办事处)+$/g, "");
+  }
+  function crmRenderDup(box) {
+    crmState.view = "dup";
+    var recs = crmState.records;
+    var byName = {}, byTel = {};
+    recs.forEach(function (r) {
+      var k = crmCorpKey(r.name);
+      if (k) (byName[k] = byName[k] || []).push(r);
+      var tels = String(r.contact || "").match(/\d{7,}/g) || [];
+      tels.forEach(function (t) {
+        var tail = t.slice(-8);
+        (byTel[tail] = byTel[tail] || []).push(r);
+      });
+    });
+    var nameGroups = Object.keys(byName).filter(function (k) { return byName[k].length > 1; });
+    var telGroups = Object.keys(byTel).filter(function (k) {
+      return byTel[k].length > 1 && byTel[k].some(function (r, i) { return byTel[k].indexOf(r) !== i; });
+    });
+    function block(title, sub, groups, pick) {
+      var body = "";
+      groups.forEach(function (k) {
+        var arr = pick(k);
+        var uniq = [];
+        arr.forEach(function (r) { if (uniq.indexOf(r) < 0) uniq.push(r); });
+        body += '<div class="crm-dup-grp"><div class="crm-dup-key">' + esc(title === "同名" ? k : "尾号 " + k) + "</div>" +
+          uniq.map(function (r) {
+            return '<div class="crm-dup-row" data-id="' + esc(r.id) + '">' +
+              '<span class="crm-stage ' + crmStageCls(r.stage) + '">' + esc(r.stage) + "</span>" +
+              '<span class="crm-dup-name">' + esc(r.name) + "</span>" +
+              '<span class="crm-dup-meta">' + esc((r.owner === "admin" ? "管理员" : (r.owner || ""))) + " · 更新 " + esc(r.updated || "") + "</span></div>";
+          }).join("") + "</div>";
+      });
+      return '<div class="crm-sec"><h4>' + sub + "</h4>" + (body || '<div class="crm-none">' + esc(title) + "检查没有发现重复</div>") + "</div>";
+    }
+    var html = '<div class="crm-view-head"><div><div class="crm-view-title">客户查重</div>' +
+      '<div class="crm-view-sub">按单位名称（去掉「有限公司」等后缀）与联系电话尾号比对全部档案</div></div>' +
+      '<div class="crm-chips"><span class="crm-chip">同名组 <b>' + nameGroups.length + "</b></span>" +
+      '<span class="crm-chip">同电话组 <b>' + telGroups.length + "</b></span></div></div>" +
+      block("同名", "疑似同一单位（" + nameGroups.length + " 组）", nameGroups, function (k) { return byName[k]; }) +
+      block("同电话", "共用联系电话（" + telGroups.length + " 组）", telGroups, function (k) { return byTel[k]; });
+    box.innerHTML = crmFrame("dup", html);
+    crmBindFrame(box);
+    box.querySelectorAll(".crm-dup-row").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var r = recs.filter(function (x) { return x.id === el.dataset.id; })[0];
+        if (r) { crmState.editing = r.id; crmState.view = "editor"; crmRenderEditor(box, r); }
+      });
+    });
+  }
+
+  // ---- 团队数据（仅管理员）：目标完成 / 跟进动态 / 下属单页 ----
+  function crmRenderGoals(box) {
+    crmState.view = "goals";
+    var recs = crmState.records;
+    var ymNow = crmDateKey(new Date()).slice(0, 7);
+    var monthFollows = 0, activeFollowers = {};
+    recs.forEach(function (r) {
+      (r.follows || []).forEach(function (f) {
+        if (String(f.at).slice(0, 7) === ymNow) {
+          monthFollows++;
+          activeFollowers[r.owner === "admin" ? "管理员" : (r.owner || "")] = 1;
+        }
+      });
+    });
+    var withNext = recs.filter(function (r) { return !!r.next_at; }).length;
+    var overdue = crmTaskRecs().filter(function (r) { return String(r.next_at) < crmNowMin(); }).length;
+    var win = recs.filter(function (r) { return r.stage === "中标"; }).length;
+    var lost = recs.filter(function (r) { return r.stage === "丢单"; }).length;
+    var rows = CRM_STAGES.map(function (s) {
+      var n = recs.filter(function (r) { return r.stage === s; }).length;
+      return { lb: s, n: n };
+    });
+    var max = Math.max.apply(null, rows.map(function (x) { return x.n; }).concat([1]));
+    var html = '<div class="crm-view-head"><div><div class="crm-view-title">目标完成情况</div>' +
+      '<div class="crm-view-sub">全团队阶段分布与本月跟进强度</div></div></div>' +
+      '<div class="crm-home-grid"><section class="crm-panel"><h4>阶段分布（' + recs.length + " 个档案）</h4>" +
+      rows.map(function (x) {
+        return '<div class="crm-funnel-row"><span class="crm-funnel-lb">' + x.lb + "</span>" +
+          '<span class="crm-funnel-bar"><i style="width:' + Math.round((x.n / max) * 100) + '%"></i></span>' +
+          '<span class="crm-funnel-n">' + x.n + "</span></div>";
+      }).join("") + "</section>" +
+      '<section class="crm-panel"><h4>关键指标</h4>' +
+      '<div class="crm-kv"><span>中标率</span><b>' + ((win + lost) ? Math.round((win / (win + lost)) * 100) + "%" : "暂无结果") + "</b></div>" +
+      '<div class="crm-kv"><span>已投标待结果</span><b>' + recs.filter(function (r) { return r.stage === "已投标"; }).length + "</b></div>" +
+      '<div class="crm-kv"><span>本月跟进条数</span><b>' + monthFollows + "</b></div>" +
+      '<div class="crm-kv"><span>本月有跟进的人</span><b>' + Object.keys(activeFollowers).length + "</b></div>" +
+      '<div class="crm-kv"><span>逾期未跟进</span><b>' + overdue + "</b></div>" +
+      '<div class="crm-kv"><span>设定了下次跟进</span><b>' + withNext + " / " + recs.length + "</b></div>" +
+      "</section></div>";
+    box.innerHTML = crmFrame("goals", html);
+    crmBindFrame(box);
+  }
+  function crmRenderFeed(box) {
+    crmState.view = "feed";
+    var arr = [];
+    crmState.records.forEach(function (r) {
+      (r.follows || []).forEach(function (f) { arr.push({ at: f.at, text: f.text, r: r }); });
+    });
+    arr.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    var html = '<div class="crm-view-head"><div><div class="crm-view-title">跟进动态</div>' +
+      '<div class="crm-view-sub">全团队最新跟进记录（最多 60 条）</div></div>' +
+      '<div class="crm-chips"><span class="crm-chip">跟进总数 <b>' + arr.length + "</b></span></div></div>" +
+      (arr.length ? '<div class="crm-feed">' + arr.slice(0, 60).map(function (f) {
+        return '<div class="crm-feed-row"><span class="crm-follow-at">' + esc(f.at) + "</span>" +
+          '<span class="crm-feed-who">' + esc(f.r.owner === "admin" ? "管理员" : (f.r.owner || "")) + " · " + esc(f.r.name) + "</span>" +
+          '<span class="crm-feed-txt">' + esc(f.text) + "</span></div>";
+      }).join("") + "</div>" : '<div class="crm-none">还没有跟进记录</div>');
+    box.innerHTML = crmFrame("feed", html);
+    crmBindFrame(box);
+  }
+  function crmRenderMembers(box) {
+    crmState.view = "members";
+    var map = {};
+    crmState.records.forEach(function (r) {
+      var k = r.owner === "admin" ? "管理员" : (r.owner || "未标注");
+      var o = map[k] || (map[k] = { n: 0, bid: 0, win: 0, lost: 0, late: 0, last: "", recs: [] });
+      o.n++;
+      if (r.stage === "已投标") o.bid++;
+      if (r.stage === "中标") o.win++;
+      if (r.stage === "丢单") o.lost++;
+      if (r.next_at && String(r.next_at) < crmNowMin() && CRM_STAGES.indexOf(r.stage) < 3) o.late++;
+      (r.follows || []).forEach(function (f) { if (String(f.at) > o.last) o.last = f.at; });
+      o.recs.push(r);
+    });
+    var keys = Object.keys(map).sort(function (a, b) { return map[b].n - map[a].n; });
+    var html = '<div class="crm-view-head"><div><div class="crm-view-title">下属单页</div>' +
+      '<div class="crm-view-sub">按人查看档案与跟进状态 · 点档案名进入编辑</div></div></div>';
+    if (!keys.length) html += '<div class="crm-empty">还没有成员建立档案。</div>';
+    keys.forEach(function (k) {
+      var o = map[k];
+      html += '<div class="crm-sec"><h4>' + esc(k) + "</h4>" +
+        '<div class="crm-m-kv">档案 <b>' + o.n + "</b> 已投标 <b>" + o.bid + "</b> 中标 <b>" + o.win +
+        "</b> 丢单 <b>" + o.lost + "</b> 逾期 <b>" + o.late + "</b> 最近跟进 <b>" + (o.last || "无") + "</b></div>" +
+        '<div class="crm-m-list">' + o.recs.slice(0, 12).map(function (r) {
+          return '<span class="crm-m-chip" data-id="' + esc(r.id) + '">' + esc(r.name) +
+            '<i class="crm-stage ' + crmStageCls(r.stage) + '">' + esc(r.stage) + "</i></span>";
+        }).join("") + "</div></div>";
+    });
+    box.innerHTML = crmFrame("members", html);
+    crmBindFrame(box);
+    box.querySelectorAll(".crm-m-chip").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var r = crmState.records.filter(function (x) { return x.id === el.dataset.id; })[0];
+        if (r) { crmState.editing = r.id; crmState.view = "editor"; crmRenderEditor(box, r); }
+      });
+    });
+  }
+
+  // ---- 修改主密码：新主密码只走接口，前端不留存 ----
+  function crmRenderPasswd(box) {
+    crmState.view = "passwd";
+    var html = '<div class="crm-view-head"><div><div class="crm-view-title">修改主密码</div>' +
+      '<div class="crm-view-sub">改密后所有旧登录状态立即失效，需用新密码重新登录</div></div></div>' +
+      '<div class="crm-ed-card"><div class="crm-form">' +
+      '<label>新主密码（至少 8 位，建议 14 位以上含数字与符号）<input id="crm-apw1" type="password" maxlength="64" autocomplete="new-password"></label>' +
+      '<label>再输一遍<input id="crm-apw2" type="password" maxlength="64" autocomplete="new-password"></label>' +
+      '<div><button type="button" id="crm-apw-go" class="crm-btn primary">确认修改</button>' +
+      '<span id="crm-apw-st" class="crm-save-status"></span></div>' +
+      '<div class="crm-kb-readonly">提示：主密码是管理员总控口，成员各自的密码在「用户管理」里重置。' +
+      '本站只对密码做加盐哈希存储，任何人（包括我）都无法反查明文，忘了只能重设。</div>' +
+      "</div></div>";
+    box.innerHTML = crmFrame("passwd", html);
+    crmBindFrame(box);
+    $("crm-apw-go").addEventListener("click", function () {
+      var p1 = $("crm-apw1").value, p2 = $("crm-apw2").value, st = $("crm-apw-st");
+      if (p1.length < 8) { st.textContent = "至少 8 位"; st.style.color = "#c0392b"; return; }
+      if (p1 !== p2) { st.textContent = "两次输入不一致"; st.style.color = "#c0392b"; return; }
+      st.textContent = "提交中…"; st.style.color = "";
+      $("crm-apw-go").disabled = true;
+      crmApi("set_admin_pw", { password: p1 }).then(function () {
+        st.textContent = "已修改，请用新密码重新登录";
+        $("crm-apw1").value = ""; $("crm-apw2").value = "";
+        setTimeout(function () {
+          crmSetToken(null); crmState.view = "home";
+          renderCrmLogin($("crmbox"), "主密码已更新，请用新密码登录");
+        }, 1200);
+      }).catch(function (e) {
+        st.textContent = "修改失败：" + e.message; st.style.color = "#c0392b";
+        $("crm-apw-go").disabled = false;
       });
     });
   }
@@ -4201,7 +4682,7 @@
   function crmRenderEditor(box, r) {
     crmState.view = "editor";
     var isNew = !r;
-    r = r || { id: "r" + Date.now(), name: "", source: "央采", contact: "", budget: "", stage: "线索", notes: "", follows: [], files: [] };
+    r = r || { id: "r" + Date.now(), name: "", source: "央采", contact: "", budget: "", stage: "线索", next_at: "", notes: "", follows: [], files: [] };
     crmState.editing = r.id;
     var opt = function (arr, cur) {
       return arr.map(function (o) {
@@ -4226,6 +4707,11 @@
       '<div class="crm-row">' +
       '<label>联系人 <input id="crm-f-contact" maxlength="120" value="' + esc(r.contact) + '" placeholder="姓名/单位/电话"></label>' +
       '<label>预算 <input id="crm-f-budget" maxlength="40" value="' + esc(r.budget) + '" placeholder="如 500万 或 5000000"></label>' +
+      "</div>" +
+      '<div class="crm-row">' +
+      '<label>下次跟进（工作台日历与待跟进取自这里）<input id="crm-f-next" type="datetime-local" value="' +
+      esc(String(r.next_at || "").replace(" ", "T")) + '"></label>' +
+      '<label class="crm-cell-hint">留空表示暂不安排；到点前后会出现在「逾期 / 接下来」列表里。</label>' +
       "</div>" +
       '<label>备注 <textarea id="crm-f-notes" rows="3" maxlength="4000" placeholder="需求要点、竞争对手、内部判断等">' + esc(r.notes) + "</textarea></label>" +
       "</div>" +
@@ -4262,6 +4748,8 @@
       r.stage = $("crm-f-stage").value;
       r.contact = $("crm-f-contact").value.trim();
       r.budget = $("crm-f-budget").value.trim();
+      var nx = $("crm-f-next");
+      r.next_at = nx ? nx.value.replace("T", " ").slice(0, 16) : (r.next_at || "");
       r.notes = $("crm-f-notes").value;
     }
     function status(msg, ok) {
