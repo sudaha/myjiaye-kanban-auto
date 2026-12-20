@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-20 06:36",
+ "updated_at": "2026-12-20 15:07",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
@@ -587,7 +587,17 @@
     "服务器",
     "路由器"
    ],
-   "detail_ready": false
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "2026年第二批鲲鹏服务器采购项目（包1）"
+   ]
   },
   {
    "id": "1580646890660003841",
