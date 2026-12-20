@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-19 14:55",
+ "updated_at": "2026-12-20 06:36",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
@@ -587,17 +587,7 @@
     "服务器",
     "路由器"
    ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "2026年第二批鲲鹏服务器采购项目（包1）"
-   ]
+   "detail_ready": false
   },
   {
    "id": "1580646890660003841",
@@ -2442,17 +2432,6 @@
     "交换机",
     "路由器",
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "北京银行天津分行2026年虚拟化服务器采购项目"
    ]
   },
   {
@@ -2468,7 +2447,7 @@
    "section_name": "智算服务器采购",
    "project_code": "0747-2660SCCZNU81",
    "tenderer": "北京国家金融科技风险监控中心有限公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-19 07:46",
    "pub_date": "2026-11-19",
    "bid_end": "2026-11-24 07:00",
@@ -2482,21 +2461,6 @@
     "服务器",
     "路由器",
     "计算机"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "智算服务器采购澄清公告.pdf"
-    }
-   ],
-   "sections": [
-    "智算服务器采购"
    ]
   },
   {
@@ -2512,7 +2476,7 @@
    "section_name": "中国邮政航空有限责任公司导航数据库校验服务项目（二次）",
    "project_code": "0747-2660SCCZAB432",
    "tenderer": "中国邮政航空有限责任公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-19 01:00",
    "pub_date": "2026-11-19",
    "bid_end": "2026-12-09 01:00",
@@ -2525,21 +2489,6 @@
    "kw": [
     "服务器",
     "数据库"
-   ],
-   "detail_ready": true,
-   "organize_form": "委托代理",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "2026-11-28 09:00",
-   "doc_get_start": "2026-11-19 01:00",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "中国邮政航空有限责任公司导航数据库校验服务项目（二次）招标公告.pdf"
-    }
-   ],
-   "sections": [
-    "中国邮政航空有限责任公司导航数据库校验服务项目（二次）"
    ]
   },
   {
