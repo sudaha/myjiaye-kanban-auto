@@ -1,10 +1,59 @@
 {
- "updated_at": "2026-12-21 07:23",
+ "updated_at": "2026-12-21 15:58",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
- "total": 246,
+ "total": 247,
  "items": [
+  {
+   "id": "1584627497995972608",
+   "platform": "zh",
+   "title": "2026年车险平台信创改造框式交换机及接入交换机采购项目中止公告",
+   "notice_type": 5,
+   "notice_type_name": "异常公告",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "2026年车险平台信创改造框式交换机及接入交换机采购项目",
+   "section_name": "2026年车险平台信创改造框式交换机及接入交换机采购项目",
+   "project_code": "0747-2660SCCZNE07",
+   "tenderer": "中国银行保险信息技术管理有限公司",
+   "agency": "中化商务有限公司",
+   "publish_date": "2026-12-21 09:43",
+   "pub_date": "2026-12-21",
+   "bid_end": "2026-12-25 01:30",
+   "doc_get_end": "2026-12-11 09:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1584627497995972608&noticeType=5&publishStatus=1",
+   "is_end": 0,
+   "category": "网络",
+   "it_hint": true,
+   "kw": [
+    "交换机",
+    "计算机",
+    "台式机",
+    "一体机",
+    "信创",
+    "信息化",
+    "机柜",
+    "打印机"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [
+    {
+     "name": "2026年车险平台信创改造框式交换机及接入交换机采购项目中止公告.pdf"
+    }
+   ],
+   "sections": [
+    "2026年车险平台信创改造框式交换机及接入交换机采购项目"
+   ]
+  },
   {
    "id": "1583560650214518785",
    "platform": "zh",
@@ -108,7 +157,7 @@
    "doc_get_end": "2026-11-30 09:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1583186202285600769&noticeType=3&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "服务器",
    "it_hint": true,
    "kw": [
@@ -237,7 +286,7 @@
    "doc_get_end": "2026-11-23 08:30",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1582725198673235968&noticeType=3&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "服务器",
    "it_hint": true,
    "kw": [
