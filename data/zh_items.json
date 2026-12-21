@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-20 15:07",
+ "updated_at": "2026-12-21 07:23",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
@@ -2384,7 +2384,7 @@
    "section_name": "电子凭证库和电子签章信创改造(二次)",
    "project_code": "0747-2660SCCJX321",
    "tenderer": "北京银行股份有限公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-20 09:20",
    "pub_date": "2026-11-20",
    "bid_end": "2026-11-24 06:30",
@@ -2397,21 +2397,6 @@
    "kw": [
     "数据库",
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "北京银行南昌分行财政国产国产化改造项目-电子凭证库和电子签章国产化改造（二次）采购失败公告.pdf"
-    }
-   ],
-   "sections": [
-    "电子凭证库和电子签章信创改造(二次)"
    ]
   },
   {
