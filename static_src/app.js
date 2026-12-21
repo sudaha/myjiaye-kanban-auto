@@ -3500,10 +3500,15 @@
 
   // ---------- 内部协作 CRM（二级密码 API 级防护，KV 云端同步） ----------
   var CRM_STAGES = ["线索", "跟进中", "已投标", "中标", "丢单"];
-  var CRM_SOURCES = ["央采", "国铁", "保利", "兵工七采", "其他"];
+  // 必须与后端 SOURCES 完全一致：兵工七采已下架，留着会让后端静默改写成"其他"
+  var CRM_SOURCES = ["央采", "国铁", "保利", "欣奕华", "中化", "其他"];
+  var CRM_OPP_STAGES = ["初步接触", "需求确认", "方案报价", "投标中", "赢单", "输单", "暂停"];
+  // 加权预测用的默认成交概率：只是把阶段折算成期望值，不代表承诺
+  var CRM_OPP_W = { 初步接触: 0.1, 需求确认: 0.25, 方案报价: 0.4, 投标中: 0.6, 赢单: 1, 输单: 0, 暂停: 0 };
   var CRM_KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
   var CRM_DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
-  var crmState = { records: [], view: "home", editing: null, calYm: "", calDay: "", sugCache: null };
+  var crmState = { records: [], opps: [], view: "home", editing: null, editingOpp: null,
+    calYm: "", calDay: "", sugCache: null, oppFilter: "", oppPre: null };
 
   function crmToken() {
     try { return sessionStorage.getItem("jiaye_crm_token"); } catch (e) { return null; }
@@ -3569,6 +3574,10 @@
     var v = crmState.view || "home";
     var isAdmin = crmRole() === "admin";
     if (v === "home") crmRenderHome(box);
+    else if (v === "opps") crmRenderOpps(box);
+    else if (v === "opp_board") crmRenderOppBoard(box);
+    else if (v === "opp_stats") crmRenderOppStats(box);
+    else if (v === "opp_edit") crmRenderOppEditor(box, crmState.editingOpp);
     else if (v === "suggest") crmRenderSuggest(box);
     else if (v === "dup") crmRenderDup(box);
     else if (v === "goals" && isAdmin) crmRenderGoals(box);
@@ -3598,7 +3607,11 @@
     crmApi("list").then(function (d) {
       if (plat !== "crm") return;
       crmState.records = d.records || [];
-      crmDispatch(box);
+      // 商机取不到就留空，不能因为它把整个 CRM 拖成"加载失败"
+      crmApi("opp_list").then(function (o) { crmState.opps = o.opps || []; },
+        function () { crmState.opps = []; }).then(function () {
+        if (plat === "crm") crmDispatch(box);
+      });
     }).catch(function (e) {
       if (String(e.message) === "auth expired") { crmSetToken(null); renderCrmLogin(box, "验证已失效，请重新输入二级密码"); return; }
       crmAppOn(true);
@@ -3614,6 +3627,7 @@
     home: '<path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M6 10v10h12V10"/>',
     cust: '<circle cx="9.2" cy="8" r="3.1"/><path d="M3.6 19.6c0-3.2 2.5-5 5.6-5s5.6 1.8 5.6 5"/><path d="M16.2 5.7a2.9 2.9 0 0 1 0 5.2"/><path d="M17.5 14.9c2 .7 3 2.3 3 4.7"/>',
     docs: '<path d="M4.6 5.3A1.3 1.3 0 0 1 5.9 4H19v16H5.9a1.3 1.3 0 0 1-1.3-1.3z"/><path d="M8.6 4v16"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
     team: '<path d="M4 20V9.5"/><path d="M9.6 20V4"/><path d="M15.2 20v-6.8"/><path d="M21 20H3"/>',
     gear: '<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/>'
   };
@@ -3621,6 +3635,7 @@
     var g = [
       { k: "home", ico: "home", lb: "工作台", sub: [["home", "工作台"]] },
       { k: "cust", ico: "cust", lb: "客户", sub: [["list", "客户列表"], ["suggest", "建档建议"], ["dup", "客户查重"]] },
+      { k: "opp", ico: "target", lb: "商机", sub: [["opps", "商机列表"], ["opp_board", "商机看板"], ["opp_stats", "商机分析"]] },
       { k: "docs", ico: "docs", lb: "资料", sub: [["kb_all", "公司知识库"], ["kb_private", "我的私有资料"], ["drive", "公司云盘"]] }
     ];
     if (isAdmin) {
@@ -3633,6 +3648,7 @@
   }
   function crmGroupOf(view) {
     if (view === "editor" || view === "new") return "cust";
+    if (view === "opp_edit") return "opp";
     if (view === "kb_edit") return "docs";
     var hit = "home";
     crmNavModel(true).forEach(function (g) {
@@ -3866,6 +3882,7 @@
           "更新 " + esc(r.updated || "") + "</div>" +
           '<div class="crm-card-foot">' +
           (r.follows && r.follows.length ? r.follows.length + " 条跟进 · " : "") +
+          (crmOppsOf(r.id).length ? '<span class="crm-nx">' + crmOppsOf(r.id).length + " 个商机</span> · " : "") +
           (r.files && r.files.length ? r.files.length + " 个附件" : "") +
           "</div></div>";
       });
@@ -3904,7 +3921,9 @@
     var recs = crmState.records;
     var today = crmDateKey(new Date());
     var ym = crmState.calYm || today.slice(0, 7);
-    var tasks = crmTaskRecs();
+    var tasks = crmAllTasks();
+    var recTasks = crmTaskRecs();
+    var oppTasks = tasks.filter(function (t) { return t.kind === "商机"; });
     var byDay = {};
     tasks.forEach(function (r) {
       var k = String(r.next_at).slice(0, 10);
@@ -3973,8 +3992,12 @@
       '<div class="crm-home-grid">' +
       '<section class="crm-panel"><h4>销售漏斗</h4>' + stageBar +
       '<div class="crm-kv"><span>中标率（中标 / 已出结果）</span><b>' + winRate + "</b></div>" +
-      '<div class="crm-kv"><span>已设下次跟进</span><b>' + tasks.length + " / " + recs.length + "</b></div>" +
+      '<div class="crm-kv"><span>已设下次跟进</span><b>档案 ' + recTasks.length + " / " + recs.length +
+      " 单 · 商机 " + oppTasks.length + " / " + crmState.opps.length + " 单</b></div>" +
+      '<div class="crm-kv"><span>推进中商机</span><b>' + crmOppOpen(crmState.opps).length + " 单 · 加权 " +
+      crmMoney(crmOppWeighted(crmOppOpen(crmState.opps))) + "</b></div>" +
       '<div class="crm-quick"><button type="button" class="crm-btn primary" data-go="new">＋ 新建档案</button>' +
+      '<button type="button" class="crm-btn primary" data-go="oppnew">＋ 新建商机</button>' +
       '<button type="button" class="crm-btn ghost" data-go="suggest">建档建议</button>' +
       '<button type="button" class="crm-btn ghost" data-go="dup">客户查重</button></div></section>' +
       '<section class="crm-panel"><h4>最近跟进</h4>' +
@@ -4009,23 +4032,37 @@
       b.addEventListener("click", function () {
         var g = b.dataset.go;
         if (g === "new") { crmState.editing = null; crmState.view = "editor"; crmRenderEditor(box, null); }
+        else if (g === "oppnew") { crmState.editingOpp = null; crmState.view = "opp_edit"; crmRenderOppEditor(box, null); }
         else { crmState.view = g; crmDispatch(box); }
       });
     });
     crmBindTaskRows(box);
   }
-  function crmTaskRow(r, noteHtml) {
-    return '<div class="crm-task" data-id="' + esc(r.id) + '">' + noteHtml +
-      '<span class="crm-task-name">' + esc(r.name) + "</span>" +
-      '<span class="crm-stage ' + crmStageCls(r.stage) + '">' + esc(r.stage) + "</span></div>";
+  function crmTaskRow(t, noteHtml) {
+    return '<div class="crm-task" data-id="' + esc(t.id) + '" data-kind="' + esc(t.kind) + '">' + noteHtml +
+      '<span class="crm-task-kind">' + esc(t.kind) + "</span>" +
+      '<span class="crm-task-name">' + esc(t.name) + "</span>" +
+      '<span class="crm-stage ' + t.cls + '">' + esc(t.stage) + "</span></div>";
   }
   function crmBindTaskRows(box) {
     box.querySelectorAll(".crm-task[data-id]").forEach(function (el) {
       el.addEventListener("click", function () {
+        if (el.dataset.kind === "商机") { crmOpenOpp(box, el.dataset.id); return; }
         var r = crmState.records.filter(function (x) { return x.id === el.dataset.id; })[0];
         if (r) { crmState.editing = r.id; crmState.view = "editor"; crmRenderEditor(box, r); }
       });
     });
+  }
+  // 待跟进口径：档案按 stage 未到结果态 + 商机按未关闭，两类都算"要动的事"
+  function crmAllTasks() {
+    var out = crmTaskRecs().map(function (r) {
+      return { kind: "档案", id: r.id, name: r.name, stage: r.stage, next_at: r.next_at, cls: crmStageCls(r.stage) };
+    });
+    crmState.opps.forEach(function (o) {
+      if (!o.next_at || CRM_OPP_CLOSED.indexOf(o.stage) >= 0) return;
+      out.push({ kind: "商机", id: o.id, name: o.name, stage: o.stage, next_at: o.next_at, cls: "crm-opp-stage " + crmOppStageCls(o.stage) });
+    });
+    return out.sort(function (a, b) { return String(a.next_at).localeCompare(String(b.next_at)); });
   }
 
   // ---- 建档建议：从已抓到的公告里挑出还没建档的采购单位，一键生成档案 ----
@@ -4300,6 +4337,312 @@
         $("crm-apw-go").disabled = false;
       });
     });
+  }
+
+  // ---- 商机：一单一对象的推进过程，挂在客户档案下但独立跟进 ----
+  var CRM_OPP_CLOSED = ["赢单", "输单", "暂停"];
+  function crmOppStageCls(s) {
+    return "crm-os" + Math.max(1, CRM_OPP_STAGES.indexOf(s) + 1);
+  }
+  function crmMoney(n) {
+    n = Number(n) || 0;
+    if (!n) return "—";
+    if (n >= 100000000) return (n / 100000000).toFixed(2) + "亿";
+    if (n >= 10000) return (n / 10000).toFixed(n >= 1000000 ? 0 : 1) + "万";
+    return n + "元";
+  }
+  function crmOppOpen(list) {
+    return list.filter(function (o) { return CRM_OPP_CLOSED.indexOf(o.stage) < 0; });
+  }
+  function crmOppWeighted(list) {
+    var s = 0;
+    list.forEach(function (o) { s += (Number(o.amount_num) || 0) * (CRM_OPP_W[o.stage] || 0); });
+    return s;
+  }
+  function crmOppLate(list) {
+    var now = crmNowMin();
+    return list.filter(function (o) { return !!o.next_at && String(o.next_at) < now && CRM_OPP_CLOSED.indexOf(o.stage) < 0; });
+  }
+  function crmOppsOf(recordId) {
+    return crmState.opps.filter(function (o) { return o.record_id === recordId; });
+  }
+  function crmReloadOpps() {
+    return crmApi("opp_list").then(function (o) { crmState.opps = o.opps || []; });
+  }
+  function crmOppRow(o, isAdmin, extra) {
+    var late = !!o.next_at && String(o.next_at) < crmNowMin() && CRM_OPP_CLOSED.indexOf(o.stage) < 0;
+    return '<div class="crm-opp-row" data-id="' + esc(o.id) + '">' +
+      '<span class="crm-opp-stage ' + crmOppStageCls(o.stage) + '">' + esc(o.stage) + "</span>" +
+      '<span class="crm-opp-name">' + esc(o.name) + "</span>" +
+      '<span class="crm-opp-cust">' + esc(o.customer || "未关联客户") + "</span>" +
+      '<span class="crm-opp-amt">' + crmMoney(o.amount_num) + "</span>" +
+      '<span class="crm-opp-meta">' + esc(o.source || "") +
+      (o.expect_at ? " · 预计 " + esc(o.expect_at) : "") +
+      (o.next_at ? ' · <span class="' + (late ? "crm-nx-late" : "crm-nx") + '">' +
+        (late ? "逾期 " : "下次 ") + esc(String(o.next_at).slice(5)) + "</span>" : "") +
+      (isAdmin ? " · " + esc(o.owner === "admin" ? "管理员" : (o.owner || "")) : "") +
+      "</span>" + (extra || "") + "</div>";
+  }
+  function crmRenderOpps(box) {
+    crmState.view = "opps";
+    var isAdmin = crmRole() === "admin";
+    var all = crmState.opps;
+    var open = crmOppOpen(all);
+    var list = crmState.oppFilter ? all.filter(function (o) { return o.stage === crmState.oppFilter; }) : all;
+    var html = '<div class="crm-view-head"><div><div class="crm-view-title">商机列表</div>' +
+      '<div class="crm-view-sub">一单一对象的推进过程 · 关联客户档案，金额与阶段独立于档案</div></div>' +
+      '<div class="crm-chips"><span class="crm-chip">商机 <b>' + all.length + "</b></span>" +
+      '<span class="crm-chip">推进中 <b>' + open.length + "</b></span>" +
+      '<span class="crm-chip">加权金额 <b>' + crmMoney(crmOppWeighted(open)) + "</b></span>" +
+      '<span class="crm-chip">逾期 <b>' + crmOppLate(all).length + "</b></span></div>" +
+      '<button id="crm-opp-new" class="crm-btn primary" type="button">＋ 新建商机</button></div>' +
+      '<div class="crm-cat-btns">' + ["全部"].concat(CRM_OPP_STAGES).map(function (s) {
+        var key = s === "全部" ? "" : s;
+        return '<button type="button" class="crm-cat-btn' + (key === crmState.oppFilter ? " on" : "") +
+          '" data-of="' + esc(key) + '">' + s + "</button>";
+      }).join("") + "</div>";
+    html += list.length ? '<div class="crm-opp-list">' + list.map(function (o) { return crmOppRow(o, isAdmin); }).join("") + "</div>"
+      : '<div class="crm-empty">' + (crmState.oppFilter ? "该阶段还没有商机。" : "还没有商机。点右上「＋ 新建商机」录第一单——从看到询价、报出价格到开标结果，每一单都能单独跟。") + "</div>";
+    box.innerHTML = crmFrame("opps", html);
+    crmBindFrame(box);
+    $("crm-opp-new").addEventListener("click", function () {
+      crmState.editingOpp = null; crmState.view = "opp_edit"; crmRenderOppEditor(box, null);
+    });
+    box.querySelectorAll("[data-of]").forEach(function (b) {
+      b.addEventListener("click", function () { crmState.oppFilter = b.dataset.of; crmRenderOpps(box); });
+    });
+    box.querySelectorAll(".crm-opp-row").forEach(function (el) {
+      el.addEventListener("click", function () { crmOpenOpp(box, el.dataset.id); });
+    });
+  }
+  function crmOpenOpp(box, id) {
+    var o = crmState.opps.filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    crmState.editingOpp = o;
+    crmState.view = "opp_edit";
+    crmRenderOppEditor(box, o);
+  }
+  function crmOppMove(box, id, dir) {
+    var o = crmState.opps.filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    var i = CRM_OPP_STAGES.indexOf(o.stage);
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= CRM_OPP_STAGES.length) return;
+    o.stage = CRM_OPP_STAGES[j];
+    crmApi("opp_save", { opp: o }).then(crmReloadOpps).then(function () { crmRenderOppBoard(box); })
+      .catch(function (e) { alert("阶段更新失败：" + e.message); crmReloadOpps().then(function () { crmRenderOppBoard(box); }); });
+  }
+  function crmRenderOppBoard(box) {
+    crmState.view = "opp_board";
+    var all = crmState.opps;
+    var cols = CRM_OPP_STAGES.map(function (s) {
+      var items = all.filter(function (o) { return o.stage === s; });
+      var amt = items.reduce(function (a, o) { return a + (Number(o.amount_num) || 0); }, 0);
+      return '<div class="crm-kan-col"><div class="crm-kan-head"><span class="crm-opp-stage ' + crmOppStageCls(s) +
+        '">' + s + "</span><b>" + items.length + "</b><i>" + crmMoney(amt) + "</i></div>" +
+        (items.length ? items.map(function (o) {
+          var i = CRM_OPP_STAGES.indexOf(s);
+          return '<div class="crm-kan-card" data-id="' + esc(o.id) + '">' +
+            '<div class="crm-kan-name">' + esc(o.name) + "</div>" +
+            '<div class="crm-kan-meta">' + esc(o.customer || "未关联客户") + " · " + crmMoney(o.amount_num) + "</div>" +
+            (o.next_at ? '<div class="crm-kan-due">' + esc(String(o.next_at).slice(5)) + "</div>" : "") +
+            '<div class="crm-kan-acts">' +
+            (i > 0 ? '<button type="button" data-back="' + esc(o.id) + '">◂ 回退</button>' : "") +
+            (i < CRM_OPP_STAGES.length - 1 ? '<button type="button" data-fwd="' + esc(o.id) + '">推进 ▸</button>' : "") +
+            "</div></div>";
+        }).join("") : '<div class="crm-none">暂无</div>') + "</div>";
+    }).join("");
+    box.innerHTML = crmFrame("opp_board",
+      '<div class="crm-view-head"><div><div class="crm-view-title">商机看板</div>' +
+      '<div class="crm-view-sub">按阶段推进 · 点卡片进详情，「推进/回退」直接改阶段</div></div>' +
+      '<div class="crm-chips"><span class="crm-chip">合计 <b>' + all.length + "</b></span>" +
+      '<span class="crm-chip">推进中金额 <b>' + crmMoney(crmOppOpen(all).reduce(function (a, o) { return a + (Number(o.amount_num) || 0); }, 0)) + "</b></span></div></div>" +
+      '<div class="crm-kanban">' + cols + "</div>");
+    crmBindFrame(box);
+    box.querySelectorAll(".crm-kan-card").forEach(function (el) {
+      el.addEventListener("click", function (e) {
+        if (e.target && e.target.dataset && (e.target.dataset.fwd || e.target.dataset.back)) return;
+        crmOpenOpp(box, el.dataset.id);
+      });
+    });
+    box.querySelectorAll("[data-fwd]").forEach(function (b) {
+      b.addEventListener("click", function (e) { e.stopPropagation(); crmOppMove(box, b.dataset.fwd, 1); });
+    });
+    box.querySelectorAll("[data-back]").forEach(function (b) {
+      b.addEventListener("click", function (e) { e.stopPropagation(); crmOppMove(box, b.dataset.back, -1); });
+    });
+  }
+  function crmRenderOppStats(box) {
+    crmState.view = "opp_stats";
+    var all = crmState.opps;
+    var open = crmOppOpen(all);
+    var win = all.filter(function (o) { return o.stage === "赢单"; });
+    var lost = all.filter(function (o) { return o.stage === "输单"; });
+    var maxN = Math.max.apply(null, CRM_OPP_STAGES.map(function (s) {
+      return all.filter(function (o) { return o.stage === s; }).length;
+    }).concat([1]));
+    var funnel = CRM_OPP_STAGES.map(function (s) {
+      var items = all.filter(function (o) { return o.stage === s; });
+      var amt = items.reduce(function (a, o) { return a + (Number(o.amount_num) || 0); }, 0);
+      return '<div class="crm-funnel-row"><span class="crm-funnel-lb">' + s + "</span>" +
+        '<span class="crm-funnel-bar"><i style="width:' + Math.round((items.length / maxN) * 100) + '%"></i></span>' +
+        '<span class="crm-funnel-n">' + items.length + "</span>" +
+        '<span class="crm-funnel-amt">' + crmMoney(amt) + "</span></div>";
+    }).join("");
+    function distBy(key) {
+      var m = {};
+      all.forEach(function (o) {
+        var k = o[key] || "未填写";
+        var x = m[k] || (m[k] = { n: 0, amt: 0 });
+        x.n++; x.amt += Number(o.amount_num) || 0;
+      });
+      var ks = Object.keys(m).sort(function (a, b) { return m[b].amt - m[a].amt; });
+      return ks.length ? ks.map(function (k) {
+        return '<div class="crm-kv"><span>' + esc(k) + " · " + m[k].n + " 单</span><b>" + crmMoney(m[k].amt) + "</b></div>";
+      }).join("") : '<div class="crm-none">暂无数据</div>';
+    }
+    var noFollow = all.filter(function (o) { return !(o.follows && o.follows.length); });
+    var soon = open.filter(function (o) {
+      var e = String(o.expect_at || "");
+      if (e.length < 7) return false;
+      var d = new Date(Number(e.slice(0, 4)), Number(e.slice(5, 7)), 0);
+      return d.getTime() - Date.now() < 30 * 86400000;
+    });
+    var avg = open.length ? open.reduce(function (a, o) { return a + (Number(o.amount_num) || 0); }, 0) / open.length : 0;
+    box.innerHTML = crmFrame("opp_stats",
+      '<div class="crm-view-head"><div><div class="crm-view-title">商机分析</div>' +
+      '<div class="crm-view-sub">阶段分布、金额加权与跟进缺口 · 概率为默认口径（初步接触 10% 至投标中 60%）</div></div></div>' +
+      '<div class="crm-home-grid"><section class="crm-panel"><h4>商机漏斗（' + all.length + " 单）</h4>" + funnel + "</section>" +
+      '<section class="crm-panel"><h4>关键指标</h4>' +
+      '<div class="crm-kv"><span>推进中商机金额合计</span><b>' + crmMoney(open.reduce(function (a, o) { return a + (Number(o.amount_num) || 0); }, 0)) + "</b></div>" +
+      '<div class="crm-kv"><span>加权预测（期望成交额）</span><b>' + crmMoney(crmOppWeighted(open)) + "</b></div>" +
+      '<div class="crm-kv"><span>平均单笔（推进中）</span><b>' + crmMoney(Math.round(avg)) + "</b></div>" +
+      '<div class="crm-kv"><span>赢单 / 输单</span><b>' + win.length + " / " + lost.length + "</b></div>" +
+      '<div class="crm-kv"><span>有结果商机的赢单率</span><b>' + ((win.length + lost.length) ? Math.round((win.length / (win.length + lost.length)) * 100) + "%" : "暂无结果") + "</b></div>" +
+      '<div class="crm-kv"><span>30 天内预计成交</span><b>' + soon.length + "</b></div>" +
+      '<div class="crm-kv"><span>逾期未跟进</span><b>' + crmOppLate(all).length + "</b></div>" +
+      '<div class="crm-kv"><span>一次跟进都没记</span><b>' + noFollow.length + "</b></div>" +
+      "</section></div>" +
+      '<div class="crm-home-grid"><section class="crm-panel"><h4>按来源</h4>' + distBy("source") + "</section>" +
+      '<section class="crm-panel"><h4>按客户（金额前 8）</h4>' + distBy("customer") + "</section></div>" +
+      (noFollow.length ? '<section class="crm-panel"><h4>待补跟进</h4>' +
+        noFollow.slice(0, 10).map(function (o) { return crmOppRow(o, crmRole() === "admin"); }).join("") + "</section>" : ""));
+    crmBindFrame(box);
+    box.querySelectorAll(".crm-opp-row").forEach(function (el) {
+      el.addEventListener("click", function () { crmOpenOpp(box, el.dataset.id); });
+    });
+  }
+  function crmRenderOppEditor(box, o) {
+    crmState.view = "opp_edit";
+    var isNew = !o;
+    if (isNew) {
+      var pre = crmState.oppPre || {};
+      o = { id: "o" + Date.now() + Math.floor(Math.random() * 900 + 100), name: pre.name || "",
+        record_id: pre.record_id || "", customer: pre.customer || "", source: pre.source || "央采",
+        stage: "初步接触", amount: "", amount_num: 0, expect_at: "",
+        next_at: "", competitor: "", notes: "", follows: [] };
+    }
+    crmState.editingOpp = o;
+    var opt = function (arr, cur) {
+      return arr.map(function (x) {
+        return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(x) + "</option>";
+      }).join("");
+    };
+    var recOpts = '<option value="">（不关联客户档案）</option>' + crmState.records.map(function (r) {
+      return '<option value="' + esc(r.id) + '"' + (r.id === o.record_id ? " selected" : "") + ">" + esc(r.name) + "</option>";
+    }).join("");
+    var body = '<div class="crm-ed-bar">' +
+      '<button id="crm-oback" class="crm-btn ghost" type="button">← 返回</button>' +
+      '<h3 class="crm-ed-title">' + (isNew ? "新建商机" : "编辑商机") + "</h3>" +
+      '<span id="crm-ost" class="crm-save-status"></span>' +
+      '<button id="crm-osave" class="crm-btn primary" type="button">保存商机</button>' +
+      (isNew ? "" : '<button id="crm-odel" class="crm-btn danger" type="button">移入回收站</button>') +
+      "</div>" +
+      '<div class="crm-ed-card"><div class="crm-form">' +
+      '<label>商机名称 <input id="crm-o-name" maxlength="120" value="' + esc(o.name) + '" placeholder="如：某局服务器询价 / XX 单位笔记本批采"></label>' +
+      '<div class="crm-row"><label>关联客户档案 <select id="crm-o-rec">' + recOpts + "</select></label>" +
+      '<label>来源 <select id="crm-o-src">' + opt(CRM_SOURCES, o.source) + "</select></label></div>" +
+      '<div class="crm-row"><label>阶段 <select id="crm-o-stage">' + opt(CRM_OPP_STAGES, o.stage) + "</select></label>" +
+      '<label>金额（元）<input id="crm-o-amt" type="number" min="0" step="1000" value="' + esc(String(o.amount_num || "")) + '" placeholder="如 180000"></label></div>' +
+      '<div class="crm-row"><label>预计成交（月）<input id="crm-o-exp" type="month" value="' + esc(o.expect_at || "") + '"></label>' +
+      '<label>下次跟进 <input id="crm-o-next" type="datetime-local" value="' + esc(String(o.next_at || "").replace(" ", "T")) + '"></label></div>' +
+      '<label>竞争对手 <input id="crm-o-comp" maxlength="120" value="' + esc(o.competitor || "") + '" placeholder="联想 / 软通华方 / 攀升…"></label>' +
+      '<label>备注 <textarea id="crm-o-notes" rows="3" maxlength="4000" placeholder="需求要点、参数门槛、内部判断、报价策略">' + esc(o.notes || "") + "</textarea></label>" +
+      '<div class="crm-cell-hint">金额只填数字，加权预测按阶段概率折算；赢单/输单/暂停不再计入推进中。</div>' +
+      "</div>" +
+      '<div class="crm-sec"><h4>推进记录</h4>' +
+      '<div class="crm-follows">' + ((o.follows || []).slice().reverse().map(function (f) {
+        return '<div class="crm-follow"><span class="crm-follow-at">' + esc(f.at) + "</span> " + esc(f.text) + "</div>";
+      }).join("") || '<div class="crm-none">暂无推进记录</div>') + "</div>" +
+      '<div class="crm-follow-add"><input id="crm-ofollow-in" maxlength="2000" placeholder="今天推进到哪一步了？">' +
+      '<button id="crm-ofollow-go" class="crm-btn primary" type="button">添加推进</button></div></div></div>';
+    box.innerHTML = crmFrame("opp_edit", body);
+    crmBindFrame(box);
+    function collect() {
+      o.name = $("crm-o-name").value.trim();
+      o.record_id = $("crm-o-rec").value;
+      var r = crmState.records.filter(function (x) { return x.id === o.record_id; })[0];
+      o.customer = r ? r.name : "";
+      o.source = $("crm-o-src").value;
+      o.stage = $("crm-o-stage").value;
+      o.amount_num = Number($("crm-o-amt").value) || 0;
+      o.amount = o.amount_num ? String(o.amount_num) : "";
+      o.expect_at = $("crm-o-exp").value;
+      o.next_at = $("crm-o-next").value.replace("T", " ").slice(0, 16);
+      o.competitor = $("crm-o-comp").value.trim();
+      o.notes = $("crm-o-notes").value;
+    }
+    function st(msg, bad) {
+      var el = $("crm-ost");
+      if (el) { el.textContent = msg; el.style.color = bad ? "#c0392b" : "#1e7e44"; }
+    }
+    function reloadBack() {
+      return crmReloadOpps().then(function () { crmState.view = "opps"; crmRenderOpps(box); });
+    }
+    $("crm-oback").addEventListener("click", function () {
+      crmState.editingOpp = null;
+      var p = crmState.oppPre;
+      crmState.oppPre = null;
+      // 从客户档案里点进来的，退回原档案，不要把人流扔到商机列表
+      if (p && p.record_id) {
+        var rec = crmState.records.filter(function (x) { return x.id === p.record_id; })[0];
+        if (rec) { crmState.editing = rec.id; crmState.view = "editor"; crmRenderEditor(box, rec); return; }
+      }
+      crmState.view = "opps";
+      crmRenderOpps(box);
+    });
+    $("crm-osave").addEventListener("click", function () {
+      collect();
+      if (!o.name) { st("商机名称必填", true); $("crm-o-name").focus(); return; }
+      $("crm-osave").disabled = true;
+      st("保存中…");
+      crmApi("opp_save", { opp: o }).then(function () {
+        st("已保存 ✓");
+        return new Promise(function (rs) { setTimeout(rs, 450); });
+      }).then(reloadBack).catch(function (e) { st("保存失败：" + e.message, true); $("crm-osave").disabled = false; });
+    });
+    $("crm-ofollow-go").addEventListener("click", function () {
+      var t = $("crm-ofollow-in").value.trim();
+      if (!t) return;
+      collect();
+      o.follows = o.follows || [];
+      var d = new Date();
+      o.follows.push({ at: crmDateKey(d) + " " + (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes(), text: t });
+      crmApi("opp_save", { opp: o }).then(crmReloadOpps).then(function () {
+        crmState.editingOpp = crmState.opps.filter(function (x) { return x.id === o.id; })[0] || o;
+        crmRenderOppEditor(box, crmState.editingOpp);
+      }).catch(function (e) { st("记录失败：" + e.message, true); });
+    });
+    if (!isNew) {
+      $("crm-odel").addEventListener("click", function () {
+        if (!confirm("确认将商机「" + o.name + "」移入回收站？\n7 天内可恢复，超期自动彻底清除。")) return;
+        crmApi("opp_del", { id: o.id }).then(function () {
+          crmState.editingOpp = null;
+          return crmReloadOpps();
+        }).then(function () { crmState.view = "opps"; crmRenderOpps(box); })
+          .catch(function (e) { st("删除失败：" + e.message, true); });
+      });
+    }
   }
 
   function crmRenderDrive(box) {
@@ -4654,7 +4997,8 @@
         items.forEach(function (it) {
           body += '<div class="crm-trash-row">' +
             '<span class="crm-trash-name">' + esc(it.name) + "</span>" +
-            '<span class="crm-trash-meta">' + esc(it.source) + " · " + esc(it.stage) +
+            '<span class="crm-trash-meta">' + (it.kind === "opp" ? "商机 · " : "档案 · ") +
+            esc(it.source) + " · " + esc(it.stage) +
             " · 删除于 " + esc(it.deleted_at) + " · 操作人 " + esc(it.deleted_by === "admin" ? "管理员" : it.deleted_by) + "</span>" +
             '<span class="crm-trash-acts">' +
             '<button type="button" class="crm-u-act ok" data-act="restore" data-id="' + esc(it.id) + '">恢复</button>' +
@@ -4725,6 +5069,12 @@
       '<input id="crm-follow-in" maxlength="2000" placeholder="今天谈到哪一步了？记录一下">' +
       '<button id="crm-follow-go" class="crm-btn primary" type="button">添加跟进</button>' +
       "</div></div>" +
+      (isNew ? "" :
+        '<div class="crm-sec"><h4>该客户的商机（' + crmOppsOf(r.id).length + "）</h4>" +
+        (crmOppsOf(r.id).length ? '<div class="crm-opp-list">' + crmOppsOf(r.id).map(function (o) {
+          return crmOppRow(o, crmRole() === "admin");
+        }).join("") + "</div>" : '<div class="crm-none">这个客户还没有商机</div>') +
+        '<div class="crm-follow-add"><button id="crm-o-newfor" class="crm-btn ghost" type="button">＋ 为该客户新建商机</button></div></div>') +
       '<div class="crm-sec"><h4>资料附件（单文件 ≤ 25MB）</h4>' +
       '<div class="crm-files" id="crm-files">' +
       ((r.files || []).map(function (f) {
@@ -4757,6 +5107,16 @@
       if (el) { el.textContent = msg; el.style.color = ok === false ? "#c0392b" : "#1e7e44"; }
     }
     $("crm-back").addEventListener("click", function () { crmState.editing = null; crmState.view = "list"; crmRenderList(box); });
+    var newFor = $("crm-o-newfor");
+    if (newFor) newFor.addEventListener("click", function () {
+      crmState.editingOpp = null;
+      crmState.oppPre = { record_id: r.id, customer: r.name, source: r.source, name: r.name + " 商机" };
+      crmState.view = "opp_edit";
+      crmRenderOppEditor(box, null);
+    });
+    box.querySelectorAll(".crm-opp-row").forEach(function (el) {
+      el.addEventListener("click", function () { crmOpenOpp(box, el.dataset.id); });
+    });
     $("crm-save").addEventListener("click", function () {
       collect();
       if (!r.name) { status("名称必填", false); $("crm-f-name").focus(); return; }

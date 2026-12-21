@@ -6,6 +6,8 @@
 // 限流：成员按邮箱 5 次失败锁 15 分钟；管理员 5 次失败锁 15 分钟。
 // KV 键：
 //   crm:records        -> {id: record} 全部客户/项目档案
+//   crm:opps           -> {id: opp}    全部商机（挂在客户档案下，可独立跟进）
+//   crm:trash          -> {id: {record, kind, ...}}  kind: 缺省/\"rec\"=档案，\"opp\"=商机
 //   crm:users          -> {email: {email,name,salt,hash,status,created,last_login}}
 //   crm:tok:<token>    -> "admin" | email（TTL 7 天）
 //   crm:utok:<email>   -> JSON [token]（TTL 7 天，随会话）
@@ -21,7 +23,10 @@ const MAX_B64 = 34000000; // ≈25MB 二进制
 const PBKDF2_ITER = 100000;
 
 const STAGES = ["线索", "跟进中", "已投标", "中标", "丢单"];
-const SOURCES = ["央采", "国铁", "保利", "其他"];
+// 商机阶段：与档案阶段分开——档案是"这个客户现在怎么样"，商机是"这一单走到哪一步"
+const OPP_STAGES = ["初步接触", "需求确认", "方案报价", "投标中", "赢单", "输单", "暂停"];
+// 与前端 CRM_SOURCES 必须一致；不一致时 cleanRecord/cleanOpp 会把它静默改写成"其他"
+const SOURCES = ["央采", "国铁", "保利", "欣奕华", "中化", "其他"];
 const KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
 const DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
 const DRIVE_MAX_B64 = 40 * 1024 * 1024; // ≈30MB 二进制
@@ -107,7 +112,8 @@ function cleanRecord(r) {
   if (!r || typeof r !== "object" || !r.id) return null;
   const rec = {
     id: String(r.id).slice(0, 64),
-    name: String(r.name || "").slice(0, 120),
+    // 必须 trim：只填空格也能过 !name 判定，会造出一条看不见却占 id 的档案
+    name: String(r.name || "").trim().slice(0, 120),
     source: SOURCES.indexOf(r.source) >= 0 ? r.source : "其他",
     contact: String(r.contact || "").slice(0, 120),
     budget: String(r.budget || "").slice(0, 40),
@@ -134,11 +140,40 @@ function cleanRecord(r) {
   return rec;
 }
 
+function cleanOpp(o) {
+  if (!o || typeof o !== "object" || !o.id) return null;
+  const amt = Number(o.amount_num);
+  const opp = {
+    id: String(o.id).slice(0, 64),
+    name: String(o.name || "").trim().slice(0, 120),
+    // 关联的客户档案 id；customer 冗余存一份名称，档案被删后商机仍能显示归属
+    record_id: String(o.record_id || "").slice(0, 64),
+    customer: String(o.customer || "").slice(0, 120),
+    source: SOURCES.indexOf(o.source) >= 0 ? o.source : "其他",
+    stage: OPP_STAGES.indexOf(o.stage) >= 0 ? o.stage : "初步接触",
+    amount: String(o.amount || "").slice(0, 40),
+    amount_num: isFinite(amt) && amt > 0 ? Math.round(amt) : 0,
+    expect_at: String(o.expect_at || "").slice(0, 10),
+    next_at: String(o.next_at || "").slice(0, 16),
+    competitor: String(o.competitor || "").slice(0, 120),
+    notes: String(o.notes || "").slice(0, 4000),
+    follows: (Array.isArray(o.follows) ? o.follows : [])
+      .slice(0, 200)
+      .map((f) => ({
+        at: String((f && f.at) || "").slice(0, 16),
+        text: String((f && f.text) || "").slice(0, 2000),
+      })),
+  };
+  if (!opp.name) return null;
+  opp.updated = new Date().toISOString().slice(0, 16).replace("T", " ");
+  return opp;
+}
+
 function cleanKB(k) {
   if (!k || typeof k !== "object" || !k.id) return null;
   const item = {
     id: String(k.id).slice(0, 64),
-    title: String(k.title || "").slice(0, 120),
+    title: String(k.title || "").trim().slice(0, 120),
     category: KB_CATS.indexOf(k.category) >= 0 ? k.category : "其他",
     content: String(k.content || "").slice(0, 20000),
     scope: k.scope === "private" ? "private" : "all",
@@ -509,6 +544,59 @@ export async function onRequestPost(context) {
     return json({ ok: true, id });
   }
 
+  // ---- 商机：与档案同套归属规则（成员只见自己，管理员见全部） ----
+  if (action === "opp_list") {
+    const map = (await env.ABANDONED.get("crm:opps", "json")) || {};
+    const opps = Object.values(map)
+      .filter((o) => canTouch(identity, ownerOf(o)))
+      .sort((a, b) =>
+        (Number(b.amount_num) || 0) - (Number(a.amount_num) || 0) ||
+        String(b.updated || "").localeCompare(String(a.updated || "")));
+    return json({ ok: true, opps, identity });
+  }
+
+  if (action === "opp_save") {
+    const opp = cleanOpp(body.opp);
+    if (!opp) return json({ ok: false, error: "bad opp" }, 400);
+    const map = (await env.ABANDONED.get("crm:opps", "json")) || {};
+    const existed = !!map[opp.id];
+    if (existed && !canTouch(identity, ownerOf(map[opp.id]))) {
+      return json({ ok: false, error: "无权修改他人商机" }, 403);
+    }
+    // 关联档案必须是本人可见的，否则只留名称不留 id，避免拿商机窥探别人的客户
+    if (opp.record_id) {
+      const recs = (await env.ABANDONED.get("crm:records", "json")) || {};
+      const linked = recs[opp.record_id];
+      if (!linked || !canTouch(identity, ownerOf(linked))) {
+        opp.record_id = "";
+        opp.customer = "";
+      } else {
+        opp.customer = String(linked.name || "").slice(0, 120);
+      }
+    }
+    if (!existed) opp.owner = identity;
+    else opp.owner = ownerOf(map[opp.id]);
+    map[opp.id] = opp;
+    await env.ABANDONED.put("crm:opps", JSON.stringify(map));
+    await addLog(env, identity, existed ? "更新商机" : "新建商机", opp.name, opp.id);
+    return json({ ok: true, id: opp.id });
+  }
+
+  if (action === "opp_del") {
+    const id = String(body.id || "").slice(0, 64);
+    const map = (await env.ABANDONED.get("crm:opps", "json")) || {};
+    if (!map[id]) return json({ ok: false, error: "not found" }, 404);
+    if (!canTouch(identity, ownerOf(map[id]))) return json({ ok: false, error: "无权操作他人商机" }, 403);
+    const opp = map[id];
+    delete map[id];
+    await env.ABANDONED.put("crm:opps", JSON.stringify(map));
+    const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
+    trash[id] = { record: opp, kind: "opp", deleted_at: new Date().toISOString(), deleted_by: identity };
+    await env.ABANDONED.put("crm:trash", JSON.stringify(trash));
+    await addLog(env, identity, "商机移入回收站", opp.name || id, id);
+    return json({ ok: true, id });
+  }
+
   if (action === "trash") {
     await purgeTrash(env);
     const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
@@ -517,7 +605,8 @@ export async function onRequestPost(context) {
       .map((k) => {
       const t = trash[k];
       return { id: k, name: (t.record || {}).name || "", stage: (t.record || {}).stage || "",
-        source: (t.record || {}).source || "", deleted_at: (t.deleted_at || "").slice(0, 16).replace("T", " "),
+        source: (t.record || {}).source || "", kind: t.kind === "opp" ? "opp" : "rec",
+        deleted_at: (t.deleted_at || "").slice(0, 16).replace("T", " "),
         deleted_by: t.deleted_by || "" };
     }).sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at)));
     return json({ ok: true, items });
@@ -528,14 +617,15 @@ export async function onRequestPost(context) {
     const trash = (await env.ABANDONED.get("crm:trash", "json")) || {};
     if (!trash[id]) return json({ ok: false, error: "not found" }, 404);
     if (!canTouch(identity, ownerOf(trash[id].record))) return json({ ok: false, error: "无权操作他人档案" }, 403);
-    const map = (await env.ABANDONED.get("crm:records", "json")) || {};
+    const isOpp = trash[id].kind === "opp";
+    const map = (await env.ABANDONED.get(isOpp ? "crm:opps" : "crm:records", "json")) || {};
     if (map[id]) return json({ ok: false, error: "id conflict" }, 409);
     const rec = trash[id].record;
     map[id] = rec;
     delete trash[id];
-    await env.ABANDONED.put("crm:records", JSON.stringify(map));
+    await env.ABANDONED.put(isOpp ? "crm:opps" : "crm:records", JSON.stringify(map));
     await env.ABANDONED.put("crm:trash", JSON.stringify(trash));
-    await addLog(env, identity, "从回收站恢复", rec.name || id, id);
+    await addLog(env, identity, isOpp ? "从回收站恢复商机" : "从回收站恢复", rec.name || id, id);
     return json({ ok: true, id });
   }
 
