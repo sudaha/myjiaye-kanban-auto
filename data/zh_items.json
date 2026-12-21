@@ -1,10 +1,93 @@
 {
- "updated_at": "2026-12-18 06:45",
+ "updated_at": "2026-12-20 15:07",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
- "total": 244,
+ "total": 246,
  "items": [
+  {
+   "id": "1583560650214518785",
+   "platform": "zh",
+   "title": "中加基金2027年度网络和安全设备维保与防火墙规则库升级服务采购项目竞争性磋商公告",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "column": "企业采购",
+   "project_type": "服务",
+   "purchase_mode": "谈判采购（竞谈、竞磋）",
+   "project_name": "中加基金2027年度网络和安全设备维保与防火墙规则库升级服务采购项目",
+   "section_name": "中加基金2027年度网络和安全设备维保与防火墙规则库升级服务采购项目",
+   "project_code": "0747-2660SCCZNE44",
+   "tenderer": "中加基金管理有限公司",
+   "agency": "中化商务有限公司",
+   "publish_date": "2026-12-18 09:00",
+   "pub_date": "2026-12-18",
+   "bid_end": "2026-12-29 06:00",
+   "doc_get_end": "2026-12-23 09:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1583560650214518785&noticeType=1&publishStatus=1",
+   "is_end": 0,
+   "category": "网络",
+   "it_hint": true,
+   "kw": [
+    "服务器",
+    "防火墙",
+    "数据库"
+   ],
+   "detail_ready": true,
+   "organize_form": "委托代理",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "2026-12-28 09:00",
+   "doc_get_start": "2026-12-18 09:00",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [
+    {
+     "name": "中加基金2027年度网络和安全设备维保与防火墙规则库升级服务采购项目竞争性磋商公告.pdf"
+    }
+   ],
+   "sections": [
+    "中加基金2027年度网络和安全设备维保与防火墙规则库升级服务采购项目"
+   ]
+  },
+  {
+   "id": "1583556356762087424",
+   "platform": "zh",
+   "title": "北京银行2027年OceanBase数据库维保项目成交结果公告",
+   "notice_type": 4,
+   "notice_type_name": "中标结果公告",
+   "column": "企业采购",
+   "project_type": "服务",
+   "purchase_mode": "谈判采购（竞谈、竞磋）",
+   "project_name": "北京银行2027年OceanBase数据库维保项目",
+   "section_name": "北京银行2027年OceanBase数据库维保项目",
+   "project_code": "0747--2660SCCZNE22",
+   "tenderer": "北京银行股份有限公司",
+   "agency": "",
+   "publish_date": "2026-12-18 06:00",
+   "pub_date": "2026-12-18",
+   "bid_end": "",
+   "doc_get_end": "2026-12-18 06:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1583556356762087424&noticeType=4&publishStatus=1",
+   "is_end": 1,
+   "category": "基础软件",
+   "it_hint": true,
+   "kw": [
+    "交换机",
+    "数据库"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "北京银行2027年OceanBase数据库维保项目"
+   ]
+  },
   {
    "id": "1583186202285600769",
    "platform": "zh",
@@ -2359,17 +2442,6 @@
     "交换机",
     "路由器",
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "北京银行天津分行2026年虚拟化服务器采购项目"
    ]
   },
   {
@@ -2385,7 +2457,7 @@
    "section_name": "智算服务器采购",
    "project_code": "0747-2660SCCZNU81",
    "tenderer": "北京国家金融科技风险监控中心有限公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-19 07:46",
    "pub_date": "2026-11-19",
    "bid_end": "2026-11-24 07:00",
@@ -2399,21 +2471,6 @@
     "服务器",
     "路由器",
     "计算机"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "智算服务器采购澄清公告.pdf"
-    }
-   ],
-   "sections": [
-    "智算服务器采购"
    ]
   },
   {
@@ -2429,7 +2486,7 @@
    "section_name": "中国邮政航空有限责任公司导航数据库校验服务项目（二次）",
    "project_code": "0747-2660SCCZAB432",
    "tenderer": "中国邮政航空有限责任公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-19 01:00",
    "pub_date": "2026-11-19",
    "bid_end": "2026-12-09 01:00",
@@ -2442,21 +2499,6 @@
    "kw": [
     "服务器",
     "数据库"
-   ],
-   "detail_ready": true,
-   "organize_form": "委托代理",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "2026-11-28 09:00",
-   "doc_get_start": "2026-11-19 01:00",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "中国邮政航空有限责任公司导航数据库校验服务项目（二次）招标公告.pdf"
-    }
-   ],
-   "sections": [
-    "中国邮政航空有限责任公司导航数据库校验服务项目（二次）"
    ]
   },
   {
@@ -2487,17 +2529,6 @@
     "交换机",
     "台式机",
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "银企对接综合服务平台国产化改造项目"
    ]
   },
   {
@@ -2527,17 +2558,6 @@
     "交换机",
     "操作系统",
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "再贴现系统国产化改造项目"
    ]
   },
   {
@@ -2553,7 +2573,7 @@
    "section_name": "北京银行杭州分行数据库软件采购项目",
    "project_code": "0747-2660SCCZJ199",
    "tenderer": "北京银行股份有限公司杭州分行",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-18 08:00",
    "pub_date": "2026-11-18",
    "bid_end": "2026-12-03 01:30",
@@ -2565,21 +2585,6 @@
    "it_hint": true,
    "kw": [
     "数据库"
-   ],
-   "detail_ready": true,
-   "organize_form": "委托代理",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "2026-11-28 09:00",
-   "doc_get_start": "2026-11-18 08:00",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "北京银行杭州分行数据库软件采购项目竞争性磋商公告.pdf"
-    }
-   ],
-   "sections": [
-    "北京银行杭州分行数据库软件采购项目"
    ]
   },
   {
@@ -2607,17 +2612,6 @@
    "it_hint": true,
    "kw": [
     "笔记本"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "中国建设银行股份有限公司笔记本电脑采购项目"
    ]
   },
   {
@@ -2633,7 +2627,7 @@
    "section_name": "中国进出口银行总行办公区语音程控交换机系统及通讯设备2027-2029年度维护服务采购项目",
    "project_code": "0747-2660SCCZH427",
    "tenderer": "中国进出口银行",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-18 01:55",
    "pub_date": "2026-11-18",
    "bid_end": "2026-12-10 01:30",
@@ -2652,21 +2646,6 @@
     "操作系统",
     "机柜",
     "打印机"
-   ],
-   "detail_ready": true,
-   "organize_form": "委托代理",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "2026-11-30 01:30",
-   "doc_get_start": "2026-11-18 01:55",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "中国进出口银行总行办公区语音程控交换机系统及通讯设备2027-2029年度维护服务采购项目招标公告.pdf"
-    }
-   ],
-   "sections": [
-    "中国进出口银行总行办公区语音程控交换机系统及通讯设备2027-2029年度维护服务采购项目"
    ]
   },
   {
@@ -2696,17 +2675,6 @@
     "服务器",
     "路由器",
     "计算机"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "2026年AI服务器算力资源采购项目(包1)"
    ]
   },
   {
@@ -2722,7 +2690,7 @@
    "section_name": "2026年四川省分行计算机终端采购项目（第二次）",
    "project_code": "0747-2660SCCSC846",
    "tenderer": "中国进出口银行四川省分行",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-18 01:00",
    "pub_date": "2026-11-18",
    "bid_end": "2026-11-30 02:00",
@@ -2739,21 +2707,6 @@
     "一体机",
     "机柜",
     "打印机"
-   ],
-   "detail_ready": true,
-   "organize_form": "委托代理",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "2026-11-27 09:00",
-   "doc_get_start": "2026-11-19 01:00",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "2026年四川省分行计算机终端采购项目（第二次）竞争性磋商公告.pdf"
-    }
-   ],
-   "sections": [
-    "2026年四川省分行计算机终端采购项目（第二次）"
    ]
   },
   {
