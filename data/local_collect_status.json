@@ -1,1 +1,15 @@
-{"date": "2026-12-21", "slot": "09:30", "items": {"rail_mall": "skipped_no_ukey", "rail_public": "ok", "poly": "ok", "win_news": "partial", "zycg_mkt": "ok", "zycgmain": "ok"}, "note": "rail_mall：用户 Chrome 只读核实 mall.95306.cn 登录态失效（jdcloud 残留 user=jytc5126，loginData.updated≈2026-06-29；裸 token 同源调 queryProjectPageList?pageNo=1 返 code=0-0004，页面头部显示登录/注册），未翻页未下附件，rail_mall_items 44 条与附件索引 83 项/70 文件原样未动，待 14:00 重试。rail_public：cg.95306.cn 124 条→剔除 1 条误判（上海铁路印刷厂纸本「笔记本」委外加工，已给 rail_fetcher EXCLUDE 加 委外加工/印刷有限公司/本册/纸品）后 123 条，新增 8 条、过期移出 7 条。poly：595→602（新增 7 条均为候选人公示，非 IT）。win_news：央采电子卖场成交公告近 3 天 8 条全核 0 命中；保利结果/候选人公告 24 条 0 命中；国铁公开列表仅 项目公告/变更/补遗/采购方式公示 四类无结果类公告；央采主站 16 条中标公告只核到 2 条（0 命中），其余 14 条被 SliderCaptcha 滑块验证拦截，待核验不发布。zycg_mkt：新增进行中 1 条 838704（中国大熊猫保护研究中心服务器询价，截止 12-22 17:00），其 is_end 原为 1 与官网进行中集合不符已修正为 0。zycgmain：hunter 30 分钟 10 次探测 WAF 窗口均未开，改用用户 Chrome 只读通道取 selectInfoMore.do 前 2 页 24 条，IT 过滤后新增 3 条。下载体检 VERDICT=FAIL（zycg 1 条历史命名超 250 字节，无修复动作）。", "finished_at": "12:07:51", "deployed": true}
+{
+  "date": "2026-12-21",
+  "slot": "14:00",
+  "items": {
+    "rail_mall": "skipped_no_ukey",
+    "rail_public": "ok",
+    "poly": "ok",
+    "win_news": "partial",
+    "zycg_mkt": "ok",
+    "zycgmain": "ok"
+  },
+  "note": "14:00 补抓仅重做未完成项 rail_mall（其余 5 项 09:30 已 ok/none_new，本轮不重跑，状态沿用）。rail_mall：用户 Chrome 只读复核 mall.95306.cn，localStorage.jdcloud 存在，jdcloud.loginData.token 为 32 位十六进制（顶层无 token 字段，旧键 layui_jdcloud 不存在），但 loginData.updated=1782700811000（北京时间 2026-06-29 10:40:11，距今约 175 天），页面顶栏同时显示「登录 | 退出登录」；同源 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1 仅带裸 token 的 Authorization 头，HTTP 200 返回 code=0-0004「您未登录或已退出登录」，data 为 null。判定登录失效，未翻页、未调 queryContent、未下载附件，rail_mall_items.json（44 条）与 rail_mall_attachments.json 及其文件目录原样未动；未做任何报名/报价/表单提交/退出登录。需用户插入 UKey 在 Chrome 重新完成国铁商城登录后重试。本轮无任何新增数据，未导出、未部署、未推送业务代码。下载体检（post_collect_check.py）VERDICT=FAIL：央采PDF引用 118、保利附件引用 0，修复 0/失败 0，命名隐患 1 项——央采询价 837432（存储/自然资源部大地测量数据处理中心…计算机网络设备(询价）采购项目）文件名 250 字节截断后再加去重后缀「_2」达 252 字节，属历史存量命名问题，脚本无自动修复动作。",
+  "finished_at": "14:04:10",
+  "deployed": false
+}
