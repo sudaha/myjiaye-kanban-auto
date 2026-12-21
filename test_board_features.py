@@ -157,5 +157,15 @@ _bs=re.search(r'const SOURCES = \[(.*?)\];',cjs).group(1)
 T('front and backend source enums identical',
   [x.strip().strip('"') for x in _fs.split(',')]==[x.strip().strip('"') for x in _bs.split(',')],_fs+' | '+_bs)
 
+# 公司云盘下载改走签名直链（2026-12-21：25MB 级文件转 base64 会把标签页卡死）
+T('drive download prefers presigned link','crmApi("drive_url"' in app and 'crmNativeDownload' in app)
+T('large files never fall back to base64','CRM_B64_LIMIT' in app and 'Number(f.size) || 0' in app)
+T('backend issues presigned url without reading bytes','async function ossPresignGet' in cjs and 'action === "drive_url"' in cjs)
+T('presign signs raw disposition value','resource += "?response-content-disposition="' in cjs and 'qs += "&response-content-disposition="' in cjs)
+T('presign uses rfc5987 chinese filename',"filename*=UTF-8''" in cjs)
+T('download base64 path kept as fallback','action === "drive_download"' in cjs and 'crmSaveB64' in app)
+T('blob saver deduplicated','crmSaveB64(d.b64, f.name, crmMime(f.name))' in app)
+T('drive download failure is surfaced to user','alert("下载失败："' in app)
+
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

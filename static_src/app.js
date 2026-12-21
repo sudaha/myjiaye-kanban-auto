@@ -4656,6 +4656,29 @@
     });
   }
 
+  // 超过这个体积绝不走 base64：25MB 文件转码后是 35MB 响应，
+  // atob + 逐字节循环会占死主线程，用户看到的就是"点了下载没反应"
+  var CRM_B64_LIMIT = 2 * 1024 * 1024;
+  function crmNativeDownload(url) {
+    var a = document.createElement("a");
+    a.href = url;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); }, 4000);
+  }
+  function crmSaveB64(b64, name, mime) {
+    var bin = atob(b64);
+    var arr = new Uint8Array(bin.length);
+    for (var j = 0; j < bin.length; j++) arr[j] = bin.charCodeAt(j);
+    var url = URL.createObjectURL(new Blob([arr], { type: mime || "application/octet-stream" }));
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 3000);
+  }
+
   function crmDriveView(box, files, me) {
     var isAdmin = me === "admin";
     var head = '<div class="crm-view-head">' +
@@ -4705,20 +4728,35 @@
           var f = files.filter(function (x) { return x.id === b.dataset.dl; })[0];
           if (!f) return;
           b.disabled = true;
-          status("下载中：" + f.name);
-          crmApi("drive_download", { id: f.id }).then(function (d) {
-            var bin = atob(d.b64);
-            var arr = new Uint8Array(bin.length);
-            for (var j = 0; j < bin.length; j++) arr[j] = bin.charCodeAt(j);
-            var url = URL.createObjectURL(new Blob([arr], { type: d.mime || "application/octet-stream" }));
-            var a = document.createElement("a");
-            a.href = url; a.download = d.name || f.name;
-            document.body.appendChild(a); a.click();
-            setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 3000);
-            status("已下载 ✓");
-          }).catch(function (e) {
-            status("下载失败：" + e.message);
+          status("正在取下载链接：" + f.name);
+          var slow = setTimeout(function () {
+            status("取链接超过 15 秒未返回（可能被网络或浏览器插件挂住），准备改走兜底通道…");
+          }, 15000);
+          crmApi("drive_url", { id: f.id }).then(function (d) {
+            clearTimeout(slow);
+            if (!d.url) throw new Error("接口未返回下载链接");
+            crmNativeDownload(d.url);
+            status("已开始下载 ✓ 请到浏览器下载面板查看（" + crmSizeTxt(f.size) + "）");
             b.disabled = false;
+          }).catch(function (e) {
+            clearTimeout(slow);
+            if ((Number(f.size) || 0) > CRM_B64_LIMIT) {
+              // 大文件绝不回退到 base64：那会把标签页主线程卡死
+              status("取下载链接失败：" + e.message);
+              alert("下载失败：" + e.message +
+                "\n\n这个文件 " + crmSizeTxt(f.size) + "，不再走页面内转码下载" +
+                "（25MB 级文件转 base64 会卡死页面）。请稍后重试。");
+              b.disabled = false;
+              return;
+            }
+            status("直链失败，改走页面内下载…");
+            crmApi("drive_download", { id: f.id }).then(function (d) {
+              crmSaveB64(d.b64, d.name || f.name, d.mime || "application/octet-stream");
+              status("已下载 ✓");
+            }).catch(function (e2) {
+              status("下载失败：" + e2.message);
+              alert("下载失败：" + e2.message);
+            }).then(function () { b.disabled = false; });
           });
         });
       });
@@ -5202,14 +5240,7 @@
         if (!f) return;
         b.disabled = true;
         crmApi("file_get", { file_id: f.id }).then(function (d) {
-          var bin = atob(d.b64);
-          var arr = new Uint8Array(bin.length);
-          for (var j = 0; j < bin.length; j++) arr[j] = bin.charCodeAt(j);
-          var url = URL.createObjectURL(new Blob([arr], { type: crmMime(f.name) }));
-          var a = document.createElement("a");
-          a.href = url; a.download = f.name;
-          document.body.appendChild(a); a.click();
-          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 3000);
+          crmSaveB64(d.b64, f.name, crmMime(f.name));
         }).catch(function (e) {
           alert("下载失败：" + e.message);
           b.disabled = false;

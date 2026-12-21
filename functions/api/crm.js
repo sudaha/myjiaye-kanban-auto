@@ -254,6 +254,26 @@ async function ossReq(cfg, method, key, body, contentType, subresources) {
   return res;
 }
 
+// 签名直链（V1 presign）。OSS 默认域名会强制返回 Content-Disposition: attachment，
+// 所以浏览器原生下载就能落盘：不必把文件读成 base64 再塞进 JSON。
+// 25MB 的文件走 base64 会变成约 35MB 响应，既撞 Workers 体积/CPU 限制，
+// 前端 atob + 逐字节循环也会把主线程卡死，用户侧表现就是"点下载没反应"。
+async function ossPresignGet(cfg, key, ttlSec, fileName) {
+  const exp = Math.floor(Date.now() / 1000) + ttlSec;
+  let resource = "/" + cfg.bucket + "/" + key;
+  let qs = "OSSAccessKeyId=" + encodeURIComponent(cfg.ak) + "&Expires=" + exp;
+  if (fileName) {
+    // 签名用未编码原值，URL 里再编码；中文文件名走 RFC 5987
+    const disp = "attachment; filename*=UTF-8''" + encodeURIComponent(fileName);
+    resource += "?response-content-disposition=" + disp;
+    qs += "&response-content-disposition=" + encodeURIComponent(disp);
+  }
+  const sig = await hmacRawB64(cfg.sk, "GET\n\n\n" + exp + "\n" + resource);
+  return "https://" + cfg.bucket + "." + cfg.endpoint + "/" +
+    key.split("/").map(encodeURIComponent).join("/") +
+    "?" + qs + "&Signature=" + encodeURIComponent(sig);
+}
+
 function b64ToBytes(b64) {
   const bin = atob(b64);
   const arr = new Uint8Array(bin.length);
@@ -765,6 +785,20 @@ export async function onRequestPost(context) {
     return json({ ok: true, id });
   }
 
+  // 首选：发一条 3 分钟有效的签名直链，让浏览器自己下载
+  if (action === "drive_url") {
+    const cfg = (await env.ABANDONED.get("crm:ossconfig", "json")) || {};
+    if (!cfg.ak) return json({ ok: false, error: "云盘未配置" }, 503);
+    const id = String(body.id || "").slice(0, 64);
+    const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
+    const f = map[id];
+    if (!f) return json({ ok: false, error: "文件不存在" }, 404);
+    const url = await ossPresignGet(cfg, f.key, 180, f.name);
+    await addLog(env, identity, "下载云盘", f.name, id);
+    return json({ ok: true, url, name: f.name, size: f.size, mime: f.mime });
+  }
+
+  // 兜底：小文件仍可走 base64（大文件前端会主动避开这条路径）
   if (action === "drive_download") {
     const cfg = (await env.ABANDONED.get("crm:ossconfig", "json")) || {};
     if (!cfg.ak) return json({ ok: false, error: "云盘未配置" }, 503);
