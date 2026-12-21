@@ -1,7 +1,159 @@
 {
- "updated_at": "2026-12-18 09:36:29",
- "total": 595,
+ "updated_at": "2026-12-21 11:23:42",
+ "total": 602,
  "items": [
+  {
+   "id": "1584269198330888193",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "2027年-2028年演出服务中选候选供应商公示",
+   "code": "XBCG20261216000005",
+   "section_code": "XBCG20261216000005-0001",
+   "tenderer": "赣州市保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-20",
+   "publish_time": "2026-12-20 18:00:00",
+   "bid_end_time": "2026-12-24 09:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1574889796537036800",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "保利财务有限公司网络、数据库及中间件安全运维服务项目公开招标公告",
+   "code": "GKZB20261124000002",
+   "section_code": "GKZB20261124000002-0001",
+   "tenderer": "保利财务有限公司",
+   "agency": "",
+   "publish_date": "2026-11-24",
+   "publish_time": "2026-11-24 20:52:00",
+   "bid_end_time": "2026-12-16 09:30:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": true,
+   "is_open": 0
+  },
+  {
+   "id": "1583534618158235649",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于开展汽车租赁供应商采购工作的请示(二次)候选人公示",
+   "code": "XBCG20261210000029",
+   "section_code": "XBCG20261210000029-0001",
+   "tenderer": "上海虹口保利大剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-18",
+   "publish_time": "2026-12-18 17:20:16",
+   "bid_end_time": "2026-12-21 20:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1583534365123874816",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于开展酒店服务商采购工作的请示(二次)候选人公示",
+   "code": "XBCG20261217000013",
+   "section_code": "XBCG20261217000013-0001",
+   "tenderer": "上海虹口保利大剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-18",
+   "publish_time": "2026-12-18 17:20:02",
+   "bid_end_time": "2026-12-21 20:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1583526933047873537",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "公司一期二期中央空调维保采购项目候选人公示",
+   "code": "XBCG20261120000004",
+   "section_code": "XBCG20261120000004-0001",
+   "tenderer": "海口海旅保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-18",
+   "publish_time": "2026-12-18 16:50:30",
+   "bid_end_time": "2026-12-22 09:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1583520595840794624",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于2027年度酒店供应商采购的请示（经济型）候选人公示",
+   "code": "XBCG20261211000026",
+   "section_code": "XBCG20261211000026-0001",
+   "tenderer": "海口海旅保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-18",
+   "publish_time": "2026-12-18 16:25:19",
+   "bid_end_time": "2026-12-22 08:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1583498874144358400",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于2027年度酒店供应商采购的请示(豪华型)候选人公示",
+   "code": "XBCG20261210000039",
+   "section_code": "XBCG20261210000039-0001",
+   "tenderer": "海口海旅保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-18",
+   "publish_time": "2026-12-18 14:59:00",
+   "bid_end_time": "2026-12-22 09:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1583468925399928832",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "2027年员工餐供应服务采购中选候选供应商公示",
+   "code": "XBCG20261214000008",
+   "section_code": "XBCG20261214000008-0001",
+   "tenderer": "赣州市保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-18",
+   "publish_time": "2026-12-18 13:00:00",
+   "bid_end_time": "2026-12-21 18:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
   {
    "id": "1583182538755219456",
    "notice_type": 3,
@@ -57,7 +209,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582807101123121152",
@@ -114,7 +266,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582698851425001472",
@@ -133,7 +285,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582487550711877633",
@@ -152,7 +304,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582442160088207360",
@@ -171,7 +323,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582411969478729728",
@@ -190,7 +342,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582404411271618561",
@@ -209,7 +361,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582385645654429696",
@@ -228,7 +380,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582090069238030336",
@@ -247,7 +399,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582080002900938752",
@@ -266,7 +418,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1582064727366508544",
@@ -1558,25 +1710,6 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 0
-  },
-  {
-   "id": "1574889796537036800",
-   "notice_type": 1,
-   "notice_type_name": "采购公告",
-   "title": "保利财务有限公司网络、数据库及中间件安全运维服务项目公开招标公告",
-   "code": "GKZB20261124000002",
-   "section_code": "GKZB20261124000002-0001",
-   "tenderer": "保利财务有限公司",
-   "agency": "",
-   "publish_date": "2026-11-24",
-   "publish_time": "2026-11-24 20:52:00",
-   "bid_end_time": "2026-12-16 09:30:00",
-   "project_type": "",
-   "pattern": "",
-   "organize_form": "",
-   "category": null,
-   "it_hint": true,
    "is_open": 0
   },
   {
