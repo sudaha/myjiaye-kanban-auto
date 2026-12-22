@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-21",
-  "slot": "14:00",
+  "date": "2026-12-22",
+  "slot": "09:30",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
@@ -9,7 +9,7 @@
     "zycg_mkt": "ok",
     "zycgmain": "ok"
   },
-  "note": "14:00 补抓仅重做未完成项 rail_mall（其余 5 项 09:30 已 ok/none_new，本轮不重跑，状态沿用）。rail_mall：用户 Chrome 只读复核 mall.95306.cn，localStorage.jdcloud 存在，jdcloud.loginData.token 为 32 位十六进制（顶层无 token 字段，旧键 layui_jdcloud 不存在），但 loginData.updated=1782700811000（北京时间 2026-06-29 10:40:11，距今约 175 天），页面顶栏同时显示「登录 | 退出登录」；同源 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1 仅带裸 token 的 Authorization 头，HTTP 200 返回 code=0-0004「您未登录或已退出登录」，data 为 null。判定登录失效，未翻页、未调 queryContent、未下载附件，rail_mall_items.json（44 条）与 rail_mall_attachments.json 及其文件目录原样未动；未做任何报名/报价/表单提交/退出登录。需用户插入 UKey 在 Chrome 重新完成国铁商城登录后重试。本轮无任何新增数据，未导出、未部署、未推送业务代码。下载体检（post_collect_check.py）VERDICT=FAIL：央采PDF引用 118、保利附件引用 0，修复 0/失败 0，命名隐患 1 项——央采询价 837432（存储/自然资源部大地测量数据处理中心…计算机网络设备(询价）采购项目）文件名 250 字节截断后再加去重后缀「_2」达 252 字节，属历史存量命名问题，脚本无自动修复动作。",
-  "finished_at": "14:04:10",
-  "deployed": false
+  "note": "rail_mall：Chrome 内 localStorage.jdcloud 存在、loginData.token 为 32 位 hex，但同源 GET queryProjectPageList?pageNo=1 返回 code=0-0004「未登录或已退出登录」，判定登录失效，未翻页、未调 queryContent、未下载附件，rail_mall_items.json(44) 与 rail_mall_attachments.json(83 键) 原样未动，需插 UKey 重新登录后 14:00 重试。rail_public：120 天窗口 124 条入库（新增 5、滚动移出 4），详情全成功，触发 6 次 0-0203 均按 25 秒退避。poly：609 个项目（新增 7，均非 IT 品类），仍投标期 23 条无 IT 命中。win_news：央采主站 noticeType=2 扫 36 条、央采电子卖场结果公告窗口内无条目、保利结果公告 14 条（6 条详情），三源匹配器对照全称均命中，我方两个工商全称命中 0；国铁结果公告列表第 4 次翻页触发滑块验证码，未取正文故记 partial（不报未命中）。zycg_mkt：新增进行中 4 条，入库 3 条（840056/840057/840058），840059 因 PDF/API 品目数不一致按规则跳过不入库（PDF 已落盘）。zycgmain：WAF 猎手 30 分钟内 10 次探测窗口全未开（0 新增、断点仍为 0 页），改用用户 Chrome 只读通道 selectInfoMore.do（pageSize=12、单次≤3 页、间隔 1.5 秒、详情用 pageurl）补采 3 页 36 条，known 之外 22 条，按 hunter 同款 IT 口径入库 2 条（国家统计局河北调查队网络安全设备、教育部教育考试院 AI 算力基座）。",
+  "finished_at": "10:19:30",
+  "deployed": true
 }
