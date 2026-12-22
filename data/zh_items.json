@@ -1,10 +1,49 @@
 {
- "updated_at": "2026-12-21 18:43",
+ "updated_at": "2026-12-22 07:38",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
- "total": 247,
+ "total": 248,
  "items": [
+  {
+   "id": "1584942130262093824",
+   "platform": "zh",
+   "title": "北京银行杭州分行2026年XC服务器采购项目中标结果公告",
+   "notice_type": 4,
+   "notice_type_name": "中标结果公告",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "北京银行杭州分行2026年XC服务器采购项目",
+   "section_name": "北京银行杭州分行2026年XC服务器采购项目",
+   "project_code": "0747-2660SCCZJ219",
+   "tenderer": "北京银行股份有限公司杭州分行",
+   "agency": "",
+   "publish_date": "2026-12-22 06:00",
+   "pub_date": "2026-12-22",
+   "bid_end": "",
+   "doc_get_end": "2026-11-30 09:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1584942130262093824&noticeType=4&publishStatus=1",
+   "is_end": 1,
+   "category": "服务器",
+   "it_hint": true,
+   "kw": [
+    "服务器",
+    "路由器"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "北京银行杭州分行2026年XC服务器采购项目"
+   ]
+  },
   {
    "id": "1584627497995972608",
    "platform": "zh",
@@ -750,7 +789,7 @@
    "doc_get_end": "2026-12-17 08:30",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1580644214756966401&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "存储",
    "it_hint": true,
    "kw": [
