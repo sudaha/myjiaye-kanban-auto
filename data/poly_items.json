@@ -1,7 +1,159 @@
 {
- "updated_at": "2026-12-21 11:23:42",
- "total": 602,
+ "updated_at": "2026-12-22 09:33:19",
+ "total": 609,
  "items": [
+  {
+   "id": "1576928244030648321",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "关于招募2027年度五星级酒店供应商的请示询比采购公告",
+   "code": "XBCG20261126000018",
+   "section_code": "XBCG20261126000018-0001",
+   "tenderer": "沈阳保利大剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-11-30",
+   "publish_time": "2026-11-30 14:00:00",
+   "bid_end_time": "2026-12-21 14:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 0
+  },
+  {
+   "id": "1584631586196488193",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于2027年度宣传物料制作及外部广告服务框架协议采购的请示中选候选供应商公示",
+   "code": "XBCG20261217000020",
+   "section_code": "XBCG20261217000020-0001",
+   "tenderer": "株洲保利大剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-21",
+   "publish_time": "2026-12-21 18:00:00",
+   "bid_end_time": "2026-12-24 18:15:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1584608937382318080",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于采购福州大学城文化艺术中心绿化养护的申请候选人公示",
+   "code": "XBCG20261214000024",
+   "section_code": "XBCG20261214000024-0001",
+   "tenderer": "福州保利旗山湖剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-21",
+   "publish_time": "2026-12-21 16:30:00",
+   "bid_end_time": "2026-12-25 16:40:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1584606420737392640",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于舞台机械设备外委维保的请示候选人公示",
+   "code": "XBCG20261214000019",
+   "section_code": "XBCG20261214000019-0001",
+   "tenderer": "忻州保利大剧院有限公司",
+   "agency": "",
+   "publish_date": "2026-12-21",
+   "publish_time": "2026-12-21 16:20:00",
+   "bid_end_time": "2026-12-24 16:30:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1584601747994693633",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "衢州保利大剧院2027年酒店供应商询比的请示询比采购公告",
+   "code": "XBCG20261217000025",
+   "section_code": "XBCG20261217000025-0001",
+   "tenderer": "衢州大花园保利剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-21",
+   "publish_time": "2026-12-21 17:00:00",
+   "bid_end_time": "2026-12-28 10:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1584596241131835393",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于大巴车服务的请示候选人公示",
+   "code": "XBCG20261124000026",
+   "section_code": "XBCG20261124000026-0001",
+   "tenderer": "南京保利大剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-21",
+   "publish_time": "2026-12-21 15:39:33",
+   "bid_end_time": "2026-12-24 15:40:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1584595297535459329",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于2027年度抖音直播广告费的请示候选人公示",
+   "code": "XBCG20261124000029",
+   "section_code": "XBCG20261124000029-0001",
+   "tenderer": "南京保利大剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-21",
+   "publish_time": "2026-12-21 15:35:48",
+   "bid_end_time": "2026-12-24 15:35:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1584540989212921856",
+   "notice_type": 3,
+   "notice_type_name": "候选人公示",
+   "title": "关于采购职工餐的请示中选候选供应商公示",
+   "code": "XBCG20261207000017",
+   "section_code": "XBCG20261207000017-0001",
+   "tenderer": "北京保利紫禁城剧院管理有限公司",
+   "agency": "",
+   "publish_date": "2026-12-21",
+   "publish_time": "2026-12-21 12:00:00",
+   "bid_end_time": "2026-12-25 10:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
   {
    "id": "1584269198330888193",
    "notice_type": 3,
@@ -57,7 +209,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1583534365123874816",
@@ -76,7 +228,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1583526933047873537",
@@ -95,7 +247,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1583520595840794624",
@@ -114,7 +266,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1583498874144358400",
@@ -133,7 +285,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1583468925399928832",
@@ -152,7 +304,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1583182538755219456",
@@ -171,7 +323,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1583182035007623168",
@@ -190,7 +342,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1583144379682070528",
@@ -551,7 +703,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1580645320816644097",
@@ -1406,7 +1558,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1577261775320150017",
@@ -1483,25 +1635,6 @@
    "category": null,
    "it_hint": false,
    "is_open": 0
-  },
-  {
-   "id": "1576928244030648321",
-   "notice_type": 1,
-   "notice_type_name": "采购公告",
-   "title": "关于招募2027年度五星级酒店供应商的请示询比采购公告",
-   "code": "XBCG20261126000018",
-   "section_code": "XBCG20261126000018-0001",
-   "tenderer": "沈阳保利大剧院管理有限公司",
-   "agency": "",
-   "publish_date": "2026-11-30",
-   "publish_time": "2026-11-30 14:00:00",
-   "bid_end_time": "2026-12-21 14:00:00",
-   "project_type": "",
-   "pattern": "",
-   "organize_form": "",
-   "category": null,
-   "it_hint": false,
-   "is_open": 1
   },
   {
    "id": "1575817105985122304",
