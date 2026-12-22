@@ -1,15 +1,15 @@
 {
   "date": "2026-12-22",
-  "slot": "09:30",
+  "slot": "14:00",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
     "poly": "ok",
-    "win_news": "partial",
+    "win_news": "none_new",
     "zycg_mkt": "ok",
     "zycgmain": "ok"
   },
-  "note": "rail_mall：Chrome 内 localStorage.jdcloud 存在、loginData.token 为 32 位 hex，但同源 GET queryProjectPageList?pageNo=1 返回 code=0-0004「未登录或已退出登录」，判定登录失效，未翻页、未调 queryContent、未下载附件，rail_mall_items.json(44) 与 rail_mall_attachments.json(83 键) 原样未动，需插 UKey 重新登录后 14:00 重试。rail_public：120 天窗口 124 条入库（新增 5、滚动移出 4），详情全成功，触发 6 次 0-0203 均按 25 秒退避。poly：609 个项目（新增 7，均非 IT 品类），仍投标期 23 条无 IT 命中。win_news：央采主站 noticeType=2 扫 36 条、央采电子卖场结果公告窗口内无条目、保利结果公告 14 条（6 条详情），三源匹配器对照全称均命中，我方两个工商全称命中 0；国铁结果公告列表第 4 次翻页触发滑块验证码，未取正文故记 partial（不报未命中）。zycg_mkt：新增进行中 4 条，入库 3 条（840056/840057/840058），840059 因 PDF/API 品目数不一致按规则跳过不入库（PDF 已落盘）。zycgmain：WAF 猎手 30 分钟内 10 次探测窗口全未开（0 新增、断点仍为 0 页），改用用户 Chrome 只读通道 selectInfoMore.do（pageSize=12、单次≤3 页、间隔 1.5 秒、详情用 pageurl）补采 3 页 36 条，known 之外 22 条，按 hunter 同款 IT 口径入库 2 条（国家统计局河北调查队网络安全设备、教育部教育考试院 AI 算力基座）。",
-  "finished_at": "10:19:30",
-  "deployed": true
+  "note": "14:00 下午重试只重做 09:30 未完成项，其余沿用晨抓结果未重跑（rail_public/poly/zycg_mkt/zycgmain=ok 均为 09:30 结果）。rail_mall：用户 Chrome 内 localStorage.jdcloud 存在、loginData.token 为 32 位 hex（loginData.updated=1782700811000，约 2026-06-29），但顶栏渲染「登录」、同源 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1（Authorization 裸 token）返回 code=0-0004「您未登录或已退出登录」，判定登录失效；未翻页、未调 queryContent、未下载附件，rail_mall_items.json(44) 与 rail_mall_attachments.json(83 键) 原样未动（仍是 2026-12-03 存量），需插 UKey 重新登录后重试。win_news：接续晨抓 partial 缺口，四源重查当日（2026-12-22）——央采电子卖场成交公告 3 条、保利结果公告 8 条、央采主站中标公告 12 条详情、国铁公开结果类公告 1 条详情（首抓失败，25 秒退避重试成功 740 字），逐条全文精确匹配两公司工商全称，命中 0，wins.json 无新增仍为 12 条。",
+  "finished_at": "14:09:53",
+  "deployed": false
 }
