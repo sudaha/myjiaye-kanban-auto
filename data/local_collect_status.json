@@ -1,6 +1,6 @@
 {
   "date": "2026-12-23",
-  "slot": "09:30",
+  "slot": "14:00",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
@@ -9,7 +9,7 @@
     "zycg_mkt": "none_new",
     "zycgmain": "ok"
   },
-  "note": "rail_mall：Chrome 配置中 mall.95306.cn 的 localStorage.jdcloud 存在、loginData.token 为 32 位 hex（updated≈2026-06-29），但裸 token 调 queryProjectPageList?pageNo=1 返回 code=0-0004「您未登录或已退出登录」，判定登录失效，未翻页、未调 queryContent、未下载附件，data/rail_mall_items.json(44) 与 rail_mall_attachments.json(83 键) 原样未动（仍是 2026-12-03 存量），需插 UKey 重新登录后 14:00 重试。rail_public：122 条（新增 3、移出 5），3 条新增中 2 条为上海局远程培训网络设备（二次）招标，另 1 条「中铁（北京）信息技术服务主机、存储设备第三方单次服务」为服务类项目（沿用既有分类结果，未改过滤代码）。poly：613 条（新增 4，均为非 IT 品类）。zycg_mkt：fetcher 列表候选 52、待抓 1 条（840059，PDF 与 API 品目数不一致仍跳过）、新增入库 0，new_ids 今日为空。zycgmain：hunter 30 分钟内 10 次探测 WAF 窗口均被拒（库内仍 424），转 Chrome 浏览器通道 zycgmain_fetcher --days 3 --max-pages 3 补采成功，新增 2 条（四川省气象数据中心服务器及存储设备采购(二次)、总台 AI 语料存储系统迁移服务器和分布式存储），库内 426 条。win_news：四源只读核查——央采电子卖场成交公告候选 47 全部核验，3 条正文出现我方名称但均在「未通过初审名单」、成交供应商为他人（四川省数字城市大数据、济南达星信息科技、山东易数科技），记 near_miss；保利结果公告候选 14 核验命中 0；央采主站中标公告 IT 候选 12 条详情核验命中 0；国铁公开结果类公告 36 组关键词（12 关键词×04/05/07）列表候选 0。wins.json 无新增，仍 12 条。改后 5 个数据文件已提交 7c84429 并推送至 sudaha/myjiaye-kanban-auto main，随后导出+部署。",
-  "finished_at": "10:28:37",
-  "deployed": true
+  "note": "14:00 下午重试：09:30 晨抓 6 项中仅 rail_mall=skipped_no_ukey 未完成，本槽只重做该项；rail_public/poly/zycg_mkt/zycgmain/win_news 沿用 09:30 结果，未重跑、未改数据。rail_mall：用户 Chrome 页内只读核实——localStorage.jdcloud 存在、loginData.token 为 32 位 hex，但 loginData.updated 仍为 2026-06-29 10:40（未刷新），顶栏渲染「登录|注册」访客态；页内 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1（Authorization 裸 token，无 Bearer）返回 HTTP 200 / code=0-0004「您未登录或已退出登录，请重新登录后再进行操作」，data.result 不存在。判定登录失效，按规则立即停止：翻页 0 页、未调 queryContent、未调 downloadAttachment、未写任何 data 文件；rail_mall_items.json 仍 44 条、rail_mall_attachments.json 仍 83 键/70 个附件记录、data/rail_mall_files 仍 70 个文件（均为 2026-12-03 存量）。需插 UKey 并在 Chrome 重新登录 mall.95306.cn 后由明日 09:30 晨抓重试；2026-12-03 之后的商城批采增量尚未覆盖。post_collect_check（14:05）：央采 PDF 引用 158、保利附件引用 0，修复 0 项、失败 0 项，命名隐患 1 项（zycg「自然资源部大地测量数据处理中心…计算机网络设备(询价)」与另一条同名，去重后缀后 252 字节 > 250 自设上限，仍低于 ZIP 255 字节硬限）。",
+  "finished_at": "14:05:55",
+  "deployed": false
 }
