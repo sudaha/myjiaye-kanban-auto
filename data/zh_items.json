@@ -1,10 +1,100 @@
 {
- "updated_at": "2026-12-22 07:38",
+ "updated_at": "2026-12-23 14:13",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
- "total": 248,
+ "total": 250,
  "items": [
+  {
+   "id": "1585312507986481153",
+   "platform": "zh",
+   "title": "中国工商银行海南省分行银医信息化系统建设项目招标公告（第1次变更公告）",
+   "notice_type": 2,
+   "notice_type_name": "变更公告",
+   "column": "企业采购",
+   "project_type": "服务",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "中国工商银行海南省分行银医信息化系统建设项目",
+   "section_name": "中国工商银行海南省分行银医信息化系统建设项目B包",
+   "project_code": "0747-2660SCCHA102",
+   "tenderer": "中国工商银行股份有限公司海南省分行",
+   "agency": "中化商务有限公司",
+   "publish_date": "2026-12-23 07:05",
+   "pub_date": "2026-12-23",
+   "bid_end": "2027-01-08 01:30",
+   "doc_get_end": "2026-12-21 09:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1585312507986481153&noticeType=2&publishStatus=1",
+   "is_end": 0,
+   "category": "IT服务",
+   "it_hint": true,
+   "kw": [
+    "工作站",
+    "信创",
+    "操作系统",
+    "信息化"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [
+    {
+     "name": "中国工商银行海南省分行银医信息化系统建设项目招标公告.pdf"
+    }
+   ],
+   "sections": [
+    "中国工商银行海南省分行银医信息化系统建设项目B包"
+   ]
+  },
+  {
+   "id": "1585303102797557760",
+   "platform": "zh",
+   "title": "中国进出口银行总行办公区语音程控交换机系统及通讯年度维护设备2027-2029服务采购项目中标结果公告",
+   "notice_type": 4,
+   "notice_type_name": "中标结果公告",
+   "column": "企业采购",
+   "project_type": "服务",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "中国进出口银行总行办公区语音程控交换机系统及通讯设备2027-2029年度维护服务采购项目",
+   "section_name": "中国进出口银行总行办公区语音程控交换机系统及通讯设备2027-2029年度维护服务采购项目",
+   "project_code": "0747-2660SCCZH427",
+   "tenderer": "中国进出口银行",
+   "agency": "",
+   "publish_date": "2026-12-23 06:20",
+   "pub_date": "2026-12-23",
+   "bid_end": "",
+   "doc_get_end": "2026-11-25 09:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1585303102797557760&noticeType=4&publishStatus=1",
+   "is_end": 1,
+   "category": "网络",
+   "it_hint": true,
+   "kw": [
+    "服务器",
+    "交换机",
+    "计算机",
+    "台式机",
+    "一体机",
+    "操作系统",
+    "机柜",
+    "打印机"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "中国进出口银行总行办公区语音程控交换机系统及通讯设备2027-2029年度维护服务采购项目"
+   ]
+  },
   {
    "id": "1584942130262093824",
    "platform": "zh",
@@ -531,7 +621,7 @@
    "agency": "中化商务有限公司",
    "publish_date": "2026-12-13 16:00",
    "pub_date": "2026-12-13",
-   "bid_end": "2027-01-05 01:30",
+   "bid_end": "2027-01-08 01:30",
    "doc_get_end": "2026-12-21 09:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1582113045635497984&noticeType=1&publishStatus=1",
@@ -2338,7 +2428,7 @@
    "section_name": "中加基金分布式数据库服务器采购项目",
    "project_code": "0747-2660SCCZND80",
    "tenderer": "中加基金管理有限公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-22 16:00",
    "pub_date": "2026-11-22",
    "bid_end": "2026-12-04 01:30",
@@ -2353,21 +2443,6 @@
     "路由器",
     "台式机",
     "数据库"
-   ],
-   "detail_ready": true,
-   "organize_form": "委托代理",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "2026-12-04 01:30",
-   "doc_get_start": "2026-11-22 16:00",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "中加基金分布式数据库服务器采购项目竞争性磋商公告.pdf"
-    }
-   ],
-   "sections": [
-    "中加基金分布式数据库服务器采购项目"
    ]
   },
   {
@@ -2383,7 +2458,7 @@
    "section_name": "中加基金分布式数据库软件采购项目",
    "project_code": "0747-2660SCCZND79",
    "tenderer": "中加基金管理有限公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-22 16:00",
    "pub_date": "2026-11-22",
    "bid_end": "2026-12-04 01:30",
@@ -2396,21 +2471,6 @@
    "kw": [
     "台式机",
     "数据库"
-   ],
-   "detail_ready": true,
-   "organize_form": "委托代理",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "2026-12-04 01:30",
-   "doc_get_start": "2026-11-22 16:00",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "中加基金分布式数据库软件采购项目竞争性磋商公告.pdf"
-    }
-   ],
-   "sections": [
-    "中加基金分布式数据库软件采购项目"
    ]
   },
   {
@@ -2426,7 +2486,7 @@
    "section_name": "服务器配套存储设备采购项目",
    "project_code": "0747-2660SCCSC861",
    "tenderer": "四川中久数创科技有限公司",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-22 09:00",
    "pub_date": "2026-11-22",
    "bid_end": "2026-11-26 02:00",
@@ -2442,21 +2502,6 @@
     "信创",
     "存储",
     "数据库"
-   ],
-   "detail_ready": true,
-   "organize_form": "委托代理",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "2026-11-25 09:00",
-   "doc_get_start": "2026-11-23 01:00",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "四川中久数创科技有限公司服务器配套存储设备采购项目询比公告.pdf"
-    }
-   ],
-   "sections": [
-    "服务器配套存储设备采购项目"
    ]
   },
   {
