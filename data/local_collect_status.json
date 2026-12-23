@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-22",
-  "slot": "14:00",
+  "date": "2026-12-23",
+  "slot": "09:30",
   "items": {
     "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
     "poly": "ok",
     "win_news": "none_new",
-    "zycg_mkt": "ok",
+    "zycg_mkt": "none_new",
     "zycgmain": "ok"
   },
-  "note": "14:00 下午重试只重做 09:30 未完成项，其余沿用晨抓结果未重跑（rail_public/poly/zycg_mkt/zycgmain=ok 均为 09:30 结果）。rail_mall：用户 Chrome 内 localStorage.jdcloud 存在、loginData.token 为 32 位 hex（loginData.updated=1782700811000，约 2026-06-29），但顶栏渲染「登录」、同源 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1（Authorization 裸 token）返回 code=0-0004「您未登录或已退出登录」，判定登录失效；未翻页、未调 queryContent、未下载附件，rail_mall_items.json(44) 与 rail_mall_attachments.json(83 键) 原样未动（仍是 2026-12-03 存量），需插 UKey 重新登录后重试。win_news：接续晨抓 partial 缺口，四源重查当日（2026-12-22）——央采电子卖场成交公告 3 条、保利结果公告 8 条、央采主站中标公告 12 条详情、国铁公开结果类公告 1 条详情（首抓失败，25 秒退避重试成功 740 字），逐条全文精确匹配两公司工商全称，命中 0，wins.json 无新增仍为 12 条。",
-  "finished_at": "14:09:53",
-  "deployed": false
+  "note": "rail_mall：Chrome 配置中 mall.95306.cn 的 localStorage.jdcloud 存在、loginData.token 为 32 位 hex（updated≈2026-06-29），但裸 token 调 queryProjectPageList?pageNo=1 返回 code=0-0004「您未登录或已退出登录」，判定登录失效，未翻页、未调 queryContent、未下载附件，data/rail_mall_items.json(44) 与 rail_mall_attachments.json(83 键) 原样未动（仍是 2026-12-03 存量），需插 UKey 重新登录后 14:00 重试。rail_public：122 条（新增 3、移出 5），3 条新增中 2 条为上海局远程培训网络设备（二次）招标，另 1 条「中铁（北京）信息技术服务主机、存储设备第三方单次服务」为服务类项目（沿用既有分类结果，未改过滤代码）。poly：613 条（新增 4，均为非 IT 品类）。zycg_mkt：fetcher 列表候选 52、待抓 1 条（840059，PDF 与 API 品目数不一致仍跳过）、新增入库 0，new_ids 今日为空。zycgmain：hunter 30 分钟内 10 次探测 WAF 窗口均被拒（库内仍 424），转 Chrome 浏览器通道 zycgmain_fetcher --days 3 --max-pages 3 补采成功，新增 2 条（四川省气象数据中心服务器及存储设备采购(二次)、总台 AI 语料存储系统迁移服务器和分布式存储），库内 426 条。win_news：四源只读核查——央采电子卖场成交公告候选 47 全部核验，3 条正文出现我方名称但均在「未通过初审名单」、成交供应商为他人（四川省数字城市大数据、济南达星信息科技、山东易数科技），记 near_miss；保利结果公告候选 14 核验命中 0；央采主站中标公告 IT 候选 12 条详情核验命中 0；国铁公开结果类公告 36 组关键词（12 关键词×04/05/07）列表候选 0。wins.json 无新增，仍 12 条。改后 5 个数据文件已提交 7c84429 并推送至 sudaha/myjiaye-kanban-auto main，随后导出+部署。",
+  "finished_at": "10:28:37",
+  "deployed": true
 }
