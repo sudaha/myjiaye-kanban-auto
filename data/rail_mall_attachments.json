@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-11-26T10:21:56+08:00",
+ "updated_at": "2026-12-23T16:39:18+08:00",
  "items": {
   "432a9fe24eda442a87319420a144bf5c": {
    "title": "中国铁路武汉局集团有限公司物资设备采购供应所信创办公计算机批量采购项目公告",
@@ -1104,6 +1104,74 @@
    "projId": "87b3528f2297adb51058",
    "bulletinUuid": "3504bcf8831a4d899804b79610b4e2b7",
    "attachments": []
+  },
+  "cc30d1aaa02c4a7380799b4a55d22cc3": {
+   "bulletinUuid": "cc30d1aaa02c4a7380799b4a55d22cc3",
+   "projId": "b2371608e74ba8651015",
+   "title": "成都铁路局成都供电段信创电脑批量采购项目成都供电段信创电脑批量采购项目公告",
+   "attachments": [
+    {
+     "fileId": "1887208",
+     "associationId": "420693",
+     "attachmentType": "10",
+     "name": "附件1-标准化学习室信创电脑送货地址明细.pdf",
+     "local": "data/rail_mall_files/b2371608e74b/01_附件1-标准化学习室信创电脑送货地址明细.pdf",
+     "size": 231848
+    }
+   ]
+  },
+  "cb4a66cfa6cd47f4b5770d3984e7e960": {
+   "bulletinUuid": "cb4a66cfa6cd47f4b5770d3984e7e960",
+   "projId": "b264e299c13f79021014",
+   "title": "中国铁路武汉局集团有限公司物资设备采购供应所办公电脑批量采购项目公告",
+   "attachments": [
+    {
+     "fileId": "1886646",
+     "associationId": "420553",
+     "attachmentType": "10",
+     "name": "电商采购资格审核申请文件格式（所有资料扫描至一张PDF上）.docx",
+     "local": "data/rail_mall_files/b264e299c13f/01_电商采购资格审核申请文件格式（所有资料扫描至一张PDF上）.docx",
+     "size": 27883
+    }
+   ]
+  },
+  "e88b8f6d4f6646bfba0a09ab495e2181": {
+   "bulletinUuid": "e88b8f6d4f6646bfba0a09ab495e2181",
+   "projId": "8df925a3115769441052",
+   "title": "中国铁路成都局集团公司西昌车务段2026年职教科信创电脑（二次挂网）批量采购项目公告",
+   "attachments": [
+    {
+     "fileId": "1885315",
+     "associationId": "420283",
+     "attachmentType": "10",
+     "name": "到货地址明细表.pdf",
+     "local": "data/rail_mall_files/8df925a31157/01_到货地址明细表.pdf",
+     "size": 86637
+    }
+   ]
+  },
+  "75792ef1d25e413e8830f359b5b8148e": {
+   "bulletinUuid": "75792ef1d25e413e8830f359b5b8148e",
+   "projId": "83a876aee589a4361002",
+   "title": "中国铁路成都局集团有限公司贵阳电务段8T企业级硬盘批量采购项目公告",
+   "attachments": [
+    {
+     "fileId": "1884560",
+     "associationId": "420132",
+     "attachmentType": "10",
+     "name": "收货地址.pdf",
+     "local": "data/rail_mall_files/83a876aee589/01_收货地址.pdf",
+     "size": 39673
+    },
+    {
+     "fileId": "1884561",
+     "associationId": "420132",
+     "attachmentType": "10",
+     "name": "附件2.8T企业级机械硬盘技术规格书.pdf",
+     "local": "data/rail_mall_files/83a876aee589/02_附件2.8T企业级机械硬盘技术规格书.pdf",
+     "size": 193916
+    }
+   ]
   }
  }
 }
