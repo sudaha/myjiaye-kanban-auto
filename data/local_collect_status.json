@@ -2,14 +2,14 @@
   "date": "2026-12-23",
   "slot": "14:00",
   "items": {
-    "rail_mall": "skipped_no_ukey",
+    "rail_mall": "ok",
     "rail_public": "ok",
     "poly": "ok",
     "win_news": "none_new",
     "zycg_mkt": "none_new",
     "zycgmain": "ok"
   },
-  "note": "14:00 下午重试：09:30 晨抓 6 项中仅 rail_mall=skipped_no_ukey 未完成，本槽只重做该项；rail_public/poly/zycg_mkt/zycgmain/win_news 沿用 09:30 结果，未重跑、未改数据。rail_mall：用户 Chrome 页内只读核实——localStorage.jdcloud 存在、loginData.token 为 32 位 hex，但 loginData.updated 仍为 2026-06-29 10:40（未刷新），顶栏渲染「登录|注册」访客态；页内 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1（Authorization 裸 token，无 Bearer）返回 HTTP 200 / code=0-0004「您未登录或已退出登录，请重新登录后再进行操作」，data.result 不存在。判定登录失效，按规则立即停止：翻页 0 页、未调 queryContent、未调 downloadAttachment、未写任何 data 文件；rail_mall_items.json 仍 44 条、rail_mall_attachments.json 仍 83 键/70 个附件记录、data/rail_mall_files 仍 70 个文件（均为 2026-12-03 存量）。需插 UKey 并在 Chrome 重新登录 mall.95306.cn 后由明日 09:30 晨抓重试；2026-12-03 之后的商城批采增量尚未覆盖。post_collect_check（14:05）：央采 PDF 引用 158、保利附件引用 0，修复 0 项、失败 0 项，命名隐患 1 项（zycg「自然资源部大地测量数据处理中心…计算机网络设备(询价)」与另一条同名，去重后缀后 252 字节 > 250 自设上限，仍低于 ZIP 255 字节硬限）。",
+  "note": "14:00 下午重试：09:30 晨抓 6 项中仅 rail_mall=skipped_no_ukey 未完成，本槽只重做该项；rail_public/poly/zycg_mkt/zycgmain/win_news 沿用 09:30 结果，未重跑、未改数据。rail_mall：用户 Chrome 页内只读核实——localStorage.jdcloud 存在、loginData.token 为 32 位 hex，但 loginData.updated 仍为 2026-06-29 10:40（未刷新），顶栏渲染「登录|注册」访客态；页内 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1（Authorization 裸 token，无 Bearer）返回 HTTP 200 / code=0-0004「您未登录或已退出登录，请重新登录后再进行操作」，data.result 不存在。判定登录失效，按规则立即停止：翻页 0 页、未调 queryContent、未调 downloadAttachment、未写任何 data 文件；rail_mall_items.json 仍 44 条、rail_mall_attachments.json 仍 83 键/70 个附件记录、data/rail_mall_files 仍 70 个文件（均为 2026-12-03 存量）。需插 UKey 并在 Chrome 重新登录 mall.95306.cn 后由明日 09:30 晨抓重试；2026-12-03 之后的商城批采增量尚未覆盖。post_collect_check（14:05）：央采 PDF 引用 158、保利附件引用 0，修复 0 项、失败 0 项，命名隐患 1 项（zycg「自然资源部大地测量数据处理中心…计算机网络设备(询价)」与另一条同名，去重后缀后 252 字节 > 250 自设上限，仍低于 ZIP 255 字节硬限）。【补记 16:50:35 人工补齐】UKey 恢复并重新登录 mall.95306.cn 后完成：queryProjectPageList 翻 183 页/2196 条，列表 applyEndTime 判定当前在办 187 条，两轮共 276 次 queryContent 全部成功、未触发 0-0203/0-0004；标题定类后保留 9 条未截止（台式机7/笔记本1/存储1，含 12-23 20:00 截止的西昌车务段信创电脑），4 个项目 5 个附件经 downloadAttachment 落盘并挂站内；rail_mall_items.json 由 44 条并为 53 条、附件索引 87 键。export_static 重导出后 wrangler 部署成功，线上 rail 31 条 = 批采 9 + 公开 22，附件二进制 200 且字节数与本机一致。",
   "finished_at": "14:05:55",
-  "deployed": false
+  "deployed": true
 }
