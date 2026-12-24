@@ -1,10 +1,96 @@
 {
- "updated_at": "2026-12-23 14:13",
+ "updated_at": "2026-12-24 09:26",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
- "total": 250,
+ "total": 252,
  "items": [
+  {
+   "id": "1585692553800617985",
+   "platform": "zh",
+   "title": "中国进出口银行2025年开发测试环境接入交换机采购项目（第三次）成交结果公告",
+   "notice_type": 4,
+   "notice_type_name": "中标结果公告",
+   "column": "企业采购",
+   "project_type": "服务",
+   "purchase_mode": "谈判采购（竞谈、竞磋）",
+   "project_name": "2025年开发测试环境接入交换机采购项目（第三次）",
+   "section_name": "2025年开发测试环境接入交换机采购项目（第三次）",
+   "project_code": "0747-2660SCCZH429",
+   "tenderer": "中国进出口银行",
+   "agency": "",
+   "publish_date": "2026-12-24 08:10",
+   "pub_date": "2026-12-24",
+   "bid_end": "",
+   "doc_get_end": "2026-12-08 09:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1585692553800617985&noticeType=4&publishStatus=1",
+   "is_end": 1,
+   "category": "网络",
+   "it_hint": true,
+   "kw": [
+    "交换机",
+    "计算机",
+    "台式机",
+    "一体机",
+    "机柜",
+    "打印机"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "2025年开发测试环境接入交换机采购项目（第三次）"
+   ]
+  },
+  {
+   "id": "1585626729723490304",
+   "platform": "zh",
+   "title": "新华保险新华云建设硬件扩容采购项目标包3：服务器三扩容流标公告",
+   "notice_type": 5,
+   "notice_type_name": "异常公告",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "新华云硬件扩容采购项目",
+   "section_name": "标包3：服务器三扩容",
+   "project_code": "0747-2660SCCZH072",
+   "tenderer": "新华人寿保险股份有限公司",
+   "agency": "中化商务有限公司",
+   "publish_date": "2026-12-24 03:54",
+   "pub_date": "2026-12-24",
+   "bid_end": "2026-12-23 01:30",
+   "doc_get_end": "2026-12-07 09:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1585626729723490304&noticeType=5&publishStatus=1",
+   "is_end": 1,
+   "category": "服务器",
+   "it_hint": true,
+   "kw": [
+    "服务器",
+    "路由器"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [
+    {
+     "name": "新华保险新华云建设硬件扩容采购项目标包3：服务器三扩容流标公告.pdf"
+    }
+   ],
+   "sections": [
+    "标包3：服务器三扩容"
+   ]
+  },
   {
    "id": "1585312507986481153",
    "platform": "zh",
@@ -1505,7 +1591,7 @@
    "doc_get_end": "2026-12-08 09:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1578167603712733184&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "服务器",
    "it_hint": true,
    "kw": [
@@ -1592,7 +1678,7 @@
    "doc_get_end": "2026-12-23 15:59",
    "registration_end": "2026-12-23 15:59",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1578061961602367489&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "服务器",
    "it_hint": true,
    "kw": [
@@ -1637,7 +1723,7 @@
    "doc_get_end": "2026-12-23 15:59",
    "registration_end": "2026-12-23 15:59",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1578061894322819073&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "服务器",
    "it_hint": true,
    "kw": [
@@ -1722,7 +1808,7 @@
    "doc_get_end": "2026-12-08 09:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1578162132285108224&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "基础软件",
    "it_hint": true,
    "kw": [
@@ -2320,17 +2406,6 @@
     "服务器",
     "防火墙",
     "数据库"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "北京银行2026年数币业务防火墙设备采购项目"
    ]
   },
   {
@@ -2346,7 +2421,7 @@
    "section_name": "北京银行杭州分行2026年XC服务器采购项目",
    "project_code": "0747-2660SCCZJ219",
    "tenderer": "北京银行股份有限公司杭州分行",
-   "agency": "中化商务有限公司",
+   "agency": "",
    "publish_date": "2026-11-23 10:00",
    "pub_date": "2026-11-23",
    "bid_end": "2026-12-15 06:00",
@@ -2359,21 +2434,6 @@
    "kw": [
     "服务器",
     "路由器"
-   ],
-   "detail_ready": true,
-   "organize_form": "委托代理",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "2026-12-05 09:00",
-   "doc_get_start": "2026-11-23 10:00",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [
-    {
-     "name": "北京银行杭州分行2026年XC服务器采购项目招标公告.pdf"
-    }
-   ],
-   "sections": [
-    "北京银行杭州分行2026年XC服务器采购项目"
    ]
   },
   {
@@ -2402,17 +2462,6 @@
    "kw": [
     "交换机",
     "笔记本"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "笔记本电脑到期更换项目"
    ]
   },
   {
