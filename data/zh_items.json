@@ -1,10 +1,49 @@
 {
- "updated_at": "2026-12-24 09:26",
+ "updated_at": "2026-12-24 16:13",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
- "total": 252,
+ "total": 253,
  "items": [
+  {
+   "id": "1585737949684199425",
+   "platform": "zh",
+   "title": "北京银行2026年TiDB数据库原厂维保服务采购项目中标候选人公示",
+   "notice_type": 3,
+   "notice_type_name": "中标候选人公示",
+   "column": "企业采购",
+   "project_type": "服务",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "北京银行2026年TiDB数据库原厂维保服务采购项目",
+   "section_name": "北京银行2026年TiDB数据库原厂维保服务采购项目",
+   "project_code": "0747-2660SCCZNE08",
+   "tenderer": "北京银行股份有限公司",
+   "agency": "",
+   "publish_date": "2026-12-24 11:00",
+   "pub_date": "2026-12-24",
+   "bid_end": "2026-12-28 15:59",
+   "doc_get_end": "2026-12-08 09:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1585737949684199425&noticeType=3&publishStatus=1",
+   "is_end": 0,
+   "category": "基础软件",
+   "it_hint": true,
+   "kw": [
+    "服务器",
+    "数据库"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "北京银行2026年TiDB数据库原厂维保服务采购项目"
+   ]
+  },
   {
    "id": "1585692553800617985",
    "platform": "zh",
