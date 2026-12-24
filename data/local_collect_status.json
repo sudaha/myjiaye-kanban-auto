@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-23",
-  "slot": "14:00",
+  "date": "2026-12-24",
+  "slot": "09:30",
   "items": {
-    "rail_mall": "ok",
+    "rail_mall": "skipped_no_ukey",
     "rail_public": "ok",
     "poly": "ok",
     "win_news": "none_new",
     "zycg_mkt": "none_new",
     "zycgmain": "ok"
   },
-  "note": "14:00 下午重试：09:30 晨抓 6 项中仅 rail_mall=skipped_no_ukey 未完成，本槽只重做该项；rail_public/poly/zycg_mkt/zycgmain/win_news 沿用 09:30 结果，未重跑、未改数据。rail_mall：用户 Chrome 页内只读核实——localStorage.jdcloud 存在、loginData.token 为 32 位 hex，但 loginData.updated 仍为 2026-06-29 10:40（未刷新），顶栏渲染「登录|注册」访客态；页内 GET /proxy/purchase-service/mall/bulletin/queryProjectPageList?pageNo=1（Authorization 裸 token，无 Bearer）返回 HTTP 200 / code=0-0004「您未登录或已退出登录，请重新登录后再进行操作」，data.result 不存在。判定登录失效，按规则立即停止：翻页 0 页、未调 queryContent、未调 downloadAttachment、未写任何 data 文件；rail_mall_items.json 仍 44 条、rail_mall_attachments.json 仍 83 键/70 个附件记录、data/rail_mall_files 仍 70 个文件（均为 2026-12-03 存量）。需插 UKey 并在 Chrome 重新登录 mall.95306.cn 后由明日 09:30 晨抓重试；2026-12-03 之后的商城批采增量尚未覆盖。post_collect_check（14:05）：央采 PDF 引用 158、保利附件引用 0，修复 0 项、失败 0 项，命名隐患 1 项（zycg「自然资源部大地测量数据处理中心…计算机网络设备(询价)」与另一条同名，去重后缀后 252 字节 > 250 自设上限，仍低于 ZIP 255 字节硬限）。【补记 16:50:35 人工补齐】UKey 恢复并重新登录 mall.95306.cn 后完成：queryProjectPageList 翻 183 页/2196 条，列表 applyEndTime 判定当前在办 187 条，两轮共 276 次 queryContent 全部成功、未触发 0-0203/0-0004；标题定类后保留 9 条未截止（台式机7/笔记本1/存储1，含 12-23 20:00 截止的西昌车务段信创电脑），4 个项目 5 个附件经 downloadAttachment 落盘并挂站内；rail_mall_items.json 由 44 条并为 53 条、附件索引 87 键。export_static 重导出后 wrangler 部署成功，线上 rail 31 条 = 批采 9 + 公开 22，附件二进制 200 且字节数与本机一致。",
-  "finished_at": "14:05:55",
+  "note": "09:30 晨抓：rail_mall=skipped_no_ukey —— 用户 Chrome 只在新建标签页里做只读核实，localStorage.jdcloud 存在且 token 为 32 位 hex，但 queryProjectPageList?pageNo=1（Authorization 裸 token）返回 code=0-0004「您未登录或已退出登录，请重新登录后再进行操作」，顶栏显示「我的商城|登录|消息通知」，判定登录失效；按红线立即停止：翻页 0 页、未调 queryContent、未调 downloadAttachment、未写 rail_mall_items.json / rail_mall_attachments.json / rail_mall_files，沿用 12-23 存量（商城 53 条、附件索引 87 键/70 文件）；rail_public=ok：cg 14 天窗口关键词扫描 41 条全部抓详情（20s 间隔、0-0203 未触发），与本地 122 条历史合并（原 --days 14 会截断历史，已按 uuid 合并保留全部 122 条）；0 新增，41 条在窗口内刷新，其中 20 条截止时间/采购人等字段有更新（多条延期、7 条由已截止转在投），合并后在投 29 条；poly=ok：846 条公告归并 620 个项目，较昨日 +7（门窗施工/化妆间维修/员工餐/舞台劳务/电子雷管/垃圾清运/小红书推广，均非 IT 在投）；win_news=none_new：央采电子卖场成交公告近 2 日 67 条全核，4 条出现「北京佳业同创科技有限公司」但均为「初审未通过（未提供电子询价响应函）」的响应人、成交供应商为四川省数字城市大数据有限公司等，非我方中标，不写入 wins.json；央采主站中标公告（noticeType=2）近 3 日 IT 候选 24 条全核，精确命中 0；保利结果公告 15 条全核命中 0；国铁公开结果公告当日 1 条（张家界车务段视频存储服务器等三次采购成交公告，成交人=广州中铁信息工程有限公司）已复核非我方；wins.json 仍 12 条；zycg_mkt=none_new：fetcher 列表候选 52、新增待抓 1 条（840059），因 PDF 技术要求回填不一致（API 品目 1 / PDF 品目 3）按规则跳过不入库，新增入库 0；board.db 707 条不变，new_ids.json 滚动到 2026-12-24（ids 空）；zycgmain=ok：zycgmain_hunter 跑满 30 分钟上限（09:34-10:07），10 次探测全部被 WAF 拒、窗口未开、库内 426 条不变；改走用户 Chrome 只读通道（selectInfoMore.do，pageSize=12，3 页 36 条，编号间隔 1.5s，3 页均 code=200），IT 过滤后新增 8 条（含文化和旅游部机房设备更新、热带农科院服务器集群、气象信息中心算力扩充、贵州气象算力及存储扩充、CNNIC 主机房建设中标、某所服务器采购废标等），合并后 434 条，最新 2026-12-24 08:46:29；部署：commit 4b2d5dd（数据，作者 kanban-sync-bot）经 rebase 到远端 0cba19a 后推送成功（代理 7890 不可用，改用 curloptResolve=github.com:443:140.82.112.4 + 令牌直推），ls-remote==HEAD；export_static 通过自检（央采 592 条/158 PDF、保利 27 条/1 PDF、国铁 35 条）；wrangler pages deploy 成功（355a4cf4）；线上 ?v=202612241015、rail status last_fetch=2026-12-24 09:53:38、上线 rail 35 条=公开 29+商城 6，卡片角标 35，console 无 error；post_collect_check VERDICT=FAIL：央采 PDF 引用 158、保利附件 0，修复 0、失败 0；唯一 FAIL 项为历史遗留命名隐患「zycg 平台 1 条超 250 字节」（自然资源部…计算机网络设备(询价)，去重后缀后约 252 字节 > 250 自设上限，仍低于 ZIP 255 字节硬限），非本次引入，未改动前端逻辑；commit b83b591 已推送。",
+  "finished_at": "10:20:27",
   "deployed": true
 }
