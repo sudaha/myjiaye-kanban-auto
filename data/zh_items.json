@@ -1,10 +1,52 @@
 {
- "updated_at": "2026-12-25 14:11",
+ "updated_at": "2026-12-25 16:21",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
- "total": 255,
+ "total": 256,
  "items": [
+  {
+   "id": "1586149767167258624",
+   "platform": "zh",
+   "title": "北京银行2026年蓝光存储扩容采购项目招标失败公告",
+   "notice_type": 5,
+   "notice_type_name": "异常公告",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "北京银行2026年蓝光存储扩容采购项目",
+   "section_name": "北京银行2026年蓝光存储扩容采购项目",
+   "project_code": "0747-2660SCCZNE21",
+   "tenderer": "北京银行股份有限公司",
+   "agency": "中化商务有限公司",
+   "publish_date": "2026-12-25 14:32",
+   "pub_date": "2026-12-25",
+   "bid_end": "2026-12-25 01:30",
+   "doc_get_end": "2026-12-09 09:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1586149767167258624&noticeType=5&publishStatus=1",
+   "is_end": 1,
+   "category": "存储",
+   "it_hint": true,
+   "kw": [
+    "存储"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [
+    {
+     "name": "北京银行2026年蓝光存储扩容采购项目招标失败公告.pdf"
+    }
+   ],
+   "sections": [
+    "北京银行2026年蓝光存储扩容采购项目"
+   ]
+  },
   {
    "id": "1586111818971131904",
    "platform": "zh",
