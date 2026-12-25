@@ -1,10 +1,99 @@
 {
- "updated_at": "2026-12-24 16:13",
+ "updated_at": "2026-12-25 14:11",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
- "total": 253,
+ "total": 255,
  "items": [
+  {
+   "id": "1586111818971131904",
+   "platform": "zh",
+   "title": "广西农村合作金融机构存取款一体机入围采购项目招标公告",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "广西农村合作金融机构存取款一体机入围采购项目",
+   "section_name": "广西农村合作金融机构存取款一体机入围采购项目",
+   "project_code": "0747-2660SCCGX229",
+   "tenderer": "广西农村商业联合银行股份有限公司",
+   "agency": "中化商务有限公司",
+   "publish_date": "2026-12-25 12:00",
+   "pub_date": "2026-12-25",
+   "bid_end": "2027-01-19 01:30",
+   "doc_get_end": "2027-01-19 01:30",
+   "registration_end": "2027-01-19 01:30",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1586111818971131904&noticeType=1&publishStatus=1",
+   "is_end": 0,
+   "category": "终端整机",
+   "it_hint": true,
+   "kw": [
+    "交换机",
+    "计算机",
+    "台式机",
+    "一体机",
+    "工作站",
+    "存储",
+    "操作系统",
+    "机柜",
+    "打印机"
+   ],
+   "detail_ready": true,
+   "organize_form": "委托代理",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "2027-01-19 01:30",
+   "doc_get_start": "2026-12-25 12:00",
+   "registration_start": "2026-12-25 12:00",
+   "budget": null,
+   "attachments": [
+    {
+     "name": "广西农村合作金融机构存取款一体机入围采购项目招标公告.pdf"
+    }
+   ],
+   "sections": [
+    "广西农村合作金融机构存取款一体机入围采购项目"
+   ]
+  },
+  {
+   "id": "1586035909325598720",
+   "platform": "zh",
+   "title": "新华资产存储基础设施采购项目（重新采购）成交结果公告",
+   "notice_type": 4,
+   "notice_type_name": "中标结果公告",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "询比采购",
+   "project_name": "存储基础设施采购项目(重新采购)",
+   "section_name": "存储基础设施采购项目(重新采购)",
+   "project_code": "0747-2660SCCZH486",
+   "tenderer": "新华资产管理股份有限公司",
+   "agency": "",
+   "publish_date": "2026-12-25 06:30",
+   "pub_date": "2026-12-25",
+   "bid_end": "",
+   "doc_get_end": "2026-12-17 08:30",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1586035909325598720&noticeType=4&publishStatus=1",
+   "is_end": 1,
+   "category": "存储",
+   "it_hint": true,
+   "kw": [
+    "交换机",
+    "存储"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "存储基础设施采购项目(重新采购)"
+   ]
+  },
   {
    "id": "1585737949684199425",
    "platform": "zh",
@@ -279,7 +368,7 @@
    "doc_get_end": "2026-12-11 09:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1584627497995972608&noticeType=5&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "网络",
    "it_hint": true,
    "kw": [
@@ -1128,7 +1217,7 @@
    "doc_get_end": "2026-12-09 09:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1580278288779329536&noticeType=5&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "基础软件",
    "it_hint": true,
    "kw": [
@@ -1497,7 +1586,7 @@
    "doc_get_end": "2026-12-11 09:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1578441066025943041&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "网络",
    "it_hint": true,
    "kw": [
@@ -1546,7 +1635,7 @@
    "doc_get_end": "2026-12-09 09:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1578542534868668416&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "存储",
    "it_hint": true,
    "kw": [
@@ -1588,7 +1677,7 @@
    "doc_get_end": "2026-12-09 09:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1578452121129156609&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "基础软件",
    "it_hint": true,
    "kw": [
