@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-25 16:21",
+ "updated_at": "2026-12-26 07:23",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
@@ -2536,17 +2536,6 @@
     "交换机",
     "信创",
     "信息化"
-   ],
-   "detail_ready": true,
-   "organize_form": "",
-   "purchase_pattern": "分散采购",
-   "clarify_end": "",
-   "doc_get_start": "",
-   "registration_start": "",
-   "budget": null,
-   "attachments": [],
-   "sections": [
-    "金融街证券恒生PB2.0信创改造硬件采购项目"
    ]
   },
   {
