@@ -1,15 +1,15 @@
 {
- "date": "2026-12-24",
- "slot": "14:00",
- "items": {
-  "rail_mall": "skipped_no_ukey",
-  "rail_public": "ok",
-  "poly": "ok",
-  "win_news": "none_new",
-  "zycg_mkt": "none_new",
-  "zycgmain": "ok"
- },
- "note": "14:00 本机下午重试：读 09:30 状态，仅 rail_mall=skipped_no_ukey 未完成，其余 5 项（rail_public/poly/win_news/zycg_mkt/zycgmain）为 ok/none_new 按要求不重跑。商城登录态只读复核（用户 Chrome，新开 mall.95306.cn 页，页面内同源 fetch）：localStorage.jdcloud 存在、loginData.token 为 32 位 hex，但 queryProjectPageList?pageNo=1（Authorization 裸 token）返回 code=0-0004「您未登录或已退出登录，请重新登录后再进行操作」，与 09:30 判定一致；按红线立即停止：翻页 0 页、未调 queryContent、未调 downloadAttachment、未写 rail_mall_items/rail_mall_attachments/rail_mall_files，沿用 12-23 存量（商城 53 条、其中在投 6 条；附件索引 87 键/70 文件）。本轮无任何新数据，未 commit 业务数据、未 export_static、未部署（线上仍为 09:30 那版 355a4cf4 / ?v=202612241015）。另：data/wins.json 存在 10:47 的时间戳刷新未提交改动（非本槽产生，未纳入本次提交）。下载打包体检 post_collect_check.py：央采 PDF 引用 158、保利附件 0，修复 0、失败 0；唯一 FAIL 项仍为历史遗留命名隐患「zycg 平台 1 条超 250 字节」（自然资源部…计算机网络设备(询价) 类目名去重后约 252 字节 > 250 自设上限，仍低于 ZIP 255 字节硬限），非本轮引入、本轮未改动前端命名逻辑，故 VERDICT=FAIL。",
- "finished_at": "14:03:54",
- "deployed": false
+  "date": "2026-12-28",
+  "slot": "09:30",
+  "items": {
+    "rail_mall": "skipped_no_ukey",
+    "rail_public": "ok",
+    "poly": "ok",
+    "win_news": "ok",
+    "zycg_mkt": "ok",
+    "zycgmain": "ok"
+  },
+  "note": "09:30 晨抓（2026-12-28）：rail_mall=skipped_no_ukey —— 在用户 Chrome 新建标签页做只读核实：localStorage.jdcloud 存在、token 位于 loginData.token（32 位 hex），queryProjectPageList?pageNo=1（Authorization 裸 token）返回 code=0-0004「您未登录或已退出登录，请重新登录后再进行操作」，顶栏为未登录态；按红线立即停止：翻页 0 页、未调 queryContent、未调 downloadAttachment、未写 rail_mall_items.json / rail_mall_attachments.json / rail_mall_files，沿用 12-23 存量（商城 53 条、在投 2 条、附件索引 87 键/70 文件）；14:00 会重试；rail_public=ok —— rail_fetcher --days 14 --delay 20，14 个关键词全部返回、0 次 0-0203 限流，36 条候选全部抓详情；新增 5 条（哈尔滨局京天威信创服务器、京天威算力服务器、济南局交换机光模块二次询价、广西沿海钦州电务段临时限速仿真、京天威识别服务器），字段刷新 10 条；与本地 122 条历史合并（按 id 合并保留全部历史）后库内 122 条，导出时在投 19 条（公开 19 + 商城 2 = 21 条上线）；poly=ok —— 公告 869 条归并 636 个项目，较上次 +16（标识标牌、幕墙施工、广告服务、票务/车辆/体检服务、手套箱、公有云等，均非 IT 硬件），在投 21；win_news=ok（新增 1 条）—— 央采电子卖场成交公告 12-23~12-28 共 1593 条、41 条候选全核：命中 2 条含我方名称，其中 841033 成交供应商精确=北京佳业同创科技有限公司（21600 元，华为 S530-48T4XE×3、S550-48T8YZ×1）已写入 wins.json；840772 北航项目我方为「初审未通过」响应人、成交方为四川省数字城市大数据有限公司，不写入；保利结果类公告 31 条候选全核 0 命中；国铁公开结果类公告 16 条候选全核（含 0-0203 退避重试）0 命中；wins.json 13 条；zycg_mkt=ok（新增 2 条）—— 首次抓取时 queryFlag=0 进行中列表短暂返回 0 条（复核确认接口正常），09:29 复抓拿到 2 条新增（841384 中国人民银行宁波市分行计算机网络设备、841385 中国疾控中心传染病所服务器），PDF 全部落盘；复核结束/撤项 11 条；board.db 709 条，new_ids.json 滚动到 2026-12-28（ids 841384/841385）；zycgmain=ok（新增 10 条）—— zycgmain_hunter 以 30 分钟为上限跑满（09:22-09:53），10 次探测全部被 WAF 拒、窗口未开、库内 434 不变、无断点；改走用户 Chrome 只读通道（selectInfoMore.do，pageSize=12，3 页 36 行，页间 1.5s，3 页均 code=200、total=1956），IT 过滤后新增 10 条（教育部教育考试院灾备私有云、西南民族大学网络覆盖、国家统计局湖南调查总队机房网络、中央财经大学网络设备中标、自然资源部海洋二所磁盘阵列、外汇局 AI 服务器、深圳海关算力设备、造血干细胞中心数据中心、西苑医院信息化、国家气象信息中心算力存储），合并后 444 条，最新 2026-12-25 17:49；部署：先 fetch 到远端 f011a73（CI 12-26/12-27 三提交 + 另一并发任务已推的 wins 提交），本地 reset 到 origin/main 后提交 909a8eb（作者 kanban-sync-bot）并以令牌直连推送成功（代理 7890 不可用、直连多次连接重置后成功），ls-remote==HEAD=909a8eb；export_static 自检通过（央采一致性 PASS）；wrangler pages deploy 成功（14c03668）；线上 ?v=202612281000、data/zycg/status.json total=538/active=335/last_fetch=2026-12-28 09:18:51、rail status total=21 active=21 last_fetch=2026-12-28 09:34:26；浏览器只读验收 https://kanban.myjiaye.top/#rail：导航角标 21、共 21 条（公开 19 + 商城 2）、喜报 13 条、console/page error 为空；post_collect_check VERDICT=PASS（央采 PDF 引用 94、保利附件 0，修复 0、失败 0、命名/代码隐患 0）",
+  "finished_at": "10:05:08",
+  "deployed": true
 }

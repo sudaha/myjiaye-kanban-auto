@@ -1,13 +1,11 @@
 {
- "date": "2026-12-24 17:26:15",
+ "date": "2026-12-28 10:04:01",
  "checked": {
-  "zycg_pdf": 98,
+  "zycg_pdf": 94,
   "poly_att": 0
  },
  "repaired": [],
  "failed": [],
- "naming_issues": [
-  "zycg 平台 1 条超250字节"
- ],
+ "naming_issues": [],
  "redeployed": false
 }
