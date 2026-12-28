@@ -3649,14 +3649,16 @@
     if (!box) return;
     if (!crmToken()) { renderCrmLogin(box); return; }
     crmAppOn(true); // 全屏应用模式（登录卡、列表、编辑器等所有 CRM 视图都生效）
-    crmApi("list").then(function (d) {
+    // 档案与商机互不依赖，原先串行要两次往返（实测各约 0.5-1 秒），改并行省一次等待
+    Promise.all([
+      crmApi("list"),
+      crmApi("opp_list").catch(function () { return { opps: [] }; })
+    ]).then(function (res) {
       if (plat !== "crm") return;
-      crmState.records = d.records || [];
+      crmState.records = res[0].records || [];
       // 商机取不到就留空，不能因为它把整个 CRM 拖成"加载失败"
-      crmApi("opp_list").then(function (o) { crmState.opps = o.opps || []; },
-        function () { crmState.opps = []; }).then(function () {
-        if (plat === "crm") crmDispatch(box);
-      });
+      crmState.opps = res[1].opps || [];
+      if (plat === "crm") crmDispatch(box);
     }).catch(function (e) {
       if (String(e.message) === "auth expired") { crmSetToken(null); renderCrmLogin(box, "验证已失效，请重新输入二级密码"); return; }
       crmAppOn(true);
@@ -3721,8 +3723,8 @@
       '<div class="crm-side-foot">' +
       '<div class="crm-side-user"><span class="crm-side-avatar">' + esc(String(who).charAt(0)) + "</span>" +
       '<span class="crm-side-uname">' + esc(who) + "</span></div>" +
-      '<div class="crm-side-btns"><button type="button" id="crm-out">退出</button>' +
-      '<button type="button" id="crm-home">看板</button></div>' +
+      '<div class="crm-side-btns"><button type="button" id="crm-out">退出登录</button>' +
+      '<button type="button" id="crm-home">回到看板</button></div>' +
       "</div></aside>" +
       '<div class="crm-mainwrap"><main class="crm-main" id="crm-main">' + contentHtml + "</main></div></div>";
   }
@@ -3734,6 +3736,14 @@
       var model = crmNavModel(isAdmin).filter(function (g) { return g.k === grp; })[0];
       el.addEventListener("click", function (e) {
         if (e.target && e.target.classList && e.target.classList.contains("crm-pop-item")) return;
+        // 桌面端 hover 已展开二级菜单，点图标直接进该组首项，不必先点开再点一次
+        var canHover = window.matchMedia && window.matchMedia("(hover: hover)").matches;
+        if (canHover) {
+          el.classList.remove("open");
+          crmState.view = model.sub[0][0];
+          crmDispatch(box);
+          return;
+        }
         // 触屏没有 hover：点一下先展开，已展开则进该组首项
         if (!el.classList.contains("open")) {
           box.querySelectorAll(".crm-rail-item").forEach(function (x) { if (x !== el) x.classList.remove("open"); });
@@ -3816,11 +3826,20 @@
     function doLogin() {
       clearErr();
       var email = $("crm-li-email").value.trim();
+      var btn = $("crm-li-go");
+      if (btn && btn.dataset.busy) return; // 防连点重复提交
+      // 校验约 0.6 秒 + 连接建立约 0.5 秒，期间按钮若无变化会被当成卡死；
+      // 立刻置灰并显示「登录中…」，登录成功后接着显示数据加载态
+      if (btn) { btn.disabled = true; btn.dataset.busy = "1"; btn.textContent = "登录中…"; }
       crmApi("auth", { email: email, password: $("crm-li-pw").value }).then(function (d) {
         saveSession(d);
         crmState.view = "home";
+        if (btn) { btn.textContent = "加载数据…"; }
         renderCrm();
-      }).catch(function (e) { showErr(errText(e.message)); });
+      }).catch(function (e) {
+        showErr(errText(e.message));
+        if (btn) { btn.disabled = false; delete btn.dataset.busy; btn.textContent = "登录"; }
+      });
     }
     $("crm-li-go").addEventListener("click", doLogin);
     $("crm-li-pw").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
