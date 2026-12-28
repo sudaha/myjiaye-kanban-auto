@@ -3590,7 +3590,8 @@
         if (crmState.records[i].id === crmState.editing) { rec = crmState.records[i]; break; }
       }
       crmRenderEditor(box, rec);
-    } else if (v === "kb_all") crmRenderKB(box, "all");
+    } else if (v === "kb_dingtalk") crmRenderKnowledge(box);
+    else if (v === "kb_all") crmRenderKnowledge(box);
     else if (v === "kb_private") crmRenderKB(box, "private");
     else if (v === "kb_edit") crmRenderKBEditor(box, crmState.editingKB);
     else if (v === "drive") crmRenderDrive(box);
@@ -3636,7 +3637,7 @@
       { k: "home", ico: "home", lb: "工作台", sub: [["home", "工作台"]] },
       { k: "cust", ico: "cust", lb: "客户", sub: [["list", "客户列表"], ["suggest", "建档建议"], ["dup", "客户查重"]] },
       { k: "opp", ico: "target", lb: "商机", sub: [["opps", "商机列表"], ["opp_board", "商机看板"], ["opp_stats", "商机分析"]] },
-      { k: "docs", ico: "docs", lb: "资料", sub: [["kb_all", "公司知识库"], ["kb_private", "我的私有资料"], ["drive", "公司云盘"]] }
+      { k: "docs", ico: "docs", lb: "资料", sub: [["kb_dingtalk", "知识库"], ["kb_private", "我的私有资料"]] }
     ];
     if (isAdmin) {
       g.push({ k: "team", ico: "team", lb: "团队数据", sub: [["goals", "目标完成情况"], ["feed", "跟进动态"], ["members", "下属单页"]] });
@@ -4645,6 +4646,49 @@
     }
   }
 
+  // 知识库改由钉钉文档承载：实测已登录钉钉的浏览器里跨源 iframe 能正常渲染，
+  // 未登录时会显示扫码页，所以顶部常驻说明与「在新标签打开」兜底。
+  var CRM_KB_URL = "https://alidocs.dingtalk.com/i/spaces/6gYG96pQZdvJgzo9/overview";
+  var CRM_KB_NAME = "佳业同创&智鑫盛通内部知识库";
+  var CRM_KB_CSS = '<style>' +
+    '.crm-kb-tip{margin:0 0 12px;padding:10px 12px;background:#f2f6f3;border:1px solid #dde6df;border-radius:6px;font-size:13px;color:#4a5a50;line-height:1.6;}' +
+    '.crm-kb-embed{border:1px solid #d8dee0;border-radius:8px;overflow:hidden;background:#fff;}' +
+    '.crm-kb-embed iframe{display:block;width:100%;height:calc(100vh - 268px);min-height:520px;border:0;}' +
+    '.crm-kb-narrow{padding:24px 18px;border:1px dashed #ccd4cd;border-radius:8px;background:#fff;text-align:center;}' +
+    '.crm-kb-narrow p{margin:0 0 14px;font-size:13px;color:#5a6a60;line-height:1.7;}' +
+    '.crm-kb-legacy{margin-top:12px;font-size:12px;color:#7b877f;}' +
+    '.crm-kb-legacy a{color:#4a6b57;}' +
+    '.crm-kb-open{display:inline-block;padding:7px 14px;border-radius:6px;background:#1f7a4d;color:#fff;text-decoration:none;font-size:13px;}' +
+    '.crm-kb-open:hover{background:#18603c;}' +
+    '</style>';
+
+  function crmRenderKnowledge(box) {
+    crmState.view = "kb_dingtalk";
+    var narrow = window.matchMedia && window.matchMedia("(max-width: 760px)").matches;
+    var openBtn = '<a class="crm-kb-open" href="' + CRM_KB_URL + '" target="_blank" rel="noopener">在新标签打开 ↗</a>';
+    var head = '<div class="crm-view-head">' +
+      '<div><div class="crm-view-title">知识库</div>' +
+      '<div class="crm-view-sub">' + esc(CRM_KB_NAME) + ' · 企业内公开 · 全员可见的企业资料库</div></div>' +
+      '<div class="crm-chips">' + openBtn + '</div>' +
+      '</div>';
+    var tip = '<div class="crm-kb-tip">下方直接嵌入钉钉知识库。若这里显示的是扫码登录页，说明当前浏览器还没登录钉钉文档——登录后刷新本页即可，也可以点右上角在新标签打开。</div>';
+    var body = narrow
+      ? '<div class="crm-kb-narrow"><p>窄屏下钉钉页面会被挤压截断，这里改为直接打开钉钉知识库。</p>' + openBtn + '</div>'
+      : '<div class="crm-kb-embed"><iframe src="' + CRM_KB_URL + '" title="钉钉知识库" referrerpolicy="no-referrer-when-downgrade"></iframe></div>';
+    var legacy = '<div class="crm-kb-legacy">原「公司云盘」的 6 个文件仍在过渡期保留：<a href="#" id="crm-kb-legacy-go">查看原云盘文件</a>（内容迁完后移除此入口）</div>';
+    box.innerHTML = crmFrame("kb_dingtalk", head + tip + body + legacy + CRM_KB_CSS);
+    crmBindFrame(box);
+    var lg = $("crm-kb-legacy-go");
+    if (lg) {
+      lg.addEventListener("click", function (e) {
+        e.preventDefault();
+        crmState.view = "drive";
+        crmDispatch(box);
+        crmRenderDrive(box);
+      });
+    }
+  }
+
   function crmRenderDrive(box) {
     crmState.view = "drive";
     crmApi("drive_list").then(function (d) {
@@ -4803,7 +4847,9 @@
   }
 
   function crmRenderKB(box, scope) {
-    crmState.view = scope === "private" ? "kb_private" : "kb_all";
+    // 公司知识库已迁至钉钉，站内只保留私有资料；任何 all 分支统一落到钉钉知识库视图
+    if (scope !== "private") { crmRenderKnowledge(box); return; }
+    crmState.view = "kb_private";
     crmApi("kb_list").then(function (d) {
       if (plat !== "crm") return;
       var me = d.identity;
@@ -4887,7 +4933,7 @@
       '<div class="crm-row">' +
       '<label>分类 <select id="crm-kb-f-cat"' + (canEdit ? "" : " disabled") + '>' + opt(CRM_KB_CATS, k.category) + "</select></label>" +
       '<label>可见范围 <select id="crm-kb-f-scope"' + (canEdit ? "" : " disabled") + '>' +
-      '<option value="all"' + (k.scope === "all" ? " selected" : "") + '>全员可见（公司知识库）</option>' +
+      '<option value="all" disabled' + (k.scope === "all" ? " selected" : "") + '>全员可见（已迁至钉钉知识库）</option>' +
       '<option value="private"' + (k.scope === "private" ? " selected" : "") + ">仅自己可见（我的私有资料）</option>" +
       "</select></label>" +
       "</div>" +
