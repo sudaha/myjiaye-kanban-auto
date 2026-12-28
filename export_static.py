@@ -458,7 +458,8 @@ ZM_JSON = os.path.join(BASE, "data", "zhongmei_items.json")
 def _zh_ms(s):
     """把 '2026-12-25 17:00' 转成毫秒，前端算剩余时间不依赖各浏览器对日期串的解析差异。"""
     s = (s or "").strip()
-    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d"):
+    # 中煤公告正文解析出的截止时间带秒，必须支持，否则全部落到「已截止」
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
         try:
             dt = datetime.datetime.strptime(s, fmt)
         except ValueError:
