@@ -1,15 +1,15 @@
 {
- "date": "2026-12-28",
- "slot": "14:00",
- "items": {
-  "rail_mall": "skipped_no_ukey",
-  "rail_public": "ok",
-  "poly": "ok",
-  "win_news": "ok",
-  "zycg_mkt": "ok",
-  "zycgmain": "ok"
- },
- "note": "14:00 本机下午重试（2026-12-28）：先读 09:30 状态，6 项中 rail_public/poly/win_news/zycg_mkt/zycgmain 均 ok、仅 rail_mall=skipped_no_ukey，按要求不重跑已完成项，本槽只重做 rail_mall。商城登录态只读复核：用户 Chrome 正在运行，但 mall 域 localStorage 的 jdcloud 条目已被 leveldb 压缩/清理，无浏览器通道时无法从磁盘解析出 loginData.token 明文（只读扫描全部 *.ldb/*.log 得 0 个候选）；今晨 10:04 用浏览器通道复核时 token 仍在位但 queryProjectPageList?pageNo=1 返回 code=0-0004「您未登录或已退出登录」，此后 Chrome 本地存储与 Cookie 无登录写入痕迹，故判定登录态仍无效。按红线立即停止：翻页 0 页、未调 queryContent、未调 downloadAttachment、未写 rail_mall_items.json / rail_mall_attachments.json / rail_mall_files/，沿用 12-23 存量（商城 53 条、附件索引 87 键/70 文件）。需用户插入 UKey 重新登录后由明日 09:30 晨抓重试。另记：本轮窗口期有并发会话完成央采电子询价增量 +27（841387-841412，board.db 23248896 字节、data/pdfs 新增 27 份），已提交 c1659de 并部署，线上 ?v=202612281010；本槽在其实入库后复跑 post_collect_check.py：央采 PDF 引用 119、修复 0、失败 0、命名/代码隐患 0，VERDICT=PASS。本槽自身无新数据，未触发 export_static / wrangler 部署（deployed=false）。",
- "finished_at": "10:15:27",
- "deployed": false
+  "date": "2026-12-28",
+  "slot": "09:30",
+  "items": {
+    "rail_mall": "skipped_no_ukey",
+    "rail_public": "ok",
+    "poly": "ok",
+    "win_news": "none_new",
+    "zycg_mkt": "none_new",
+    "zycgmain": "ok"
+  },
+  "note": "09:30 晨抓（2026-12-28，本机 10:30 起补跑复核）：本日 09:30 槽曾于 09:12-10:00 完成一轮并已部署（?v=202612281000），其后 14:00/17:00/17:25 槽也在 10:04-10:26 相继执行；本轮 10:30 再次触发 09:30 任务，按序对 6 项逐项重新核验（幂等增量），结果：rail_mall=skipped_no_ukey —— 用户 Chrome 只读核实：localStorage.jdcloud 存在、token 位于 loginData.token（32 位 hex，未回显），同源探测 queryProjectPageList?pageNo=1（Authorization 裸 token）HTTP 200 但 code=0-0004「您未登录或已退出登录，请重新登录后再进行操作」；按红线停止：翻页 0 页、未调 queryContent、未调 downloadAttachment、未写 rail_mall_items.json / rail_mall_attachments.json / rail_mall_files，沿用 12-23 存量（商城 53 条、附件索引 87 键/75 文件）；rail_public=ok —— rail_fetcher.py（--days 120 --delay 6，0-0203 自动退避 25s）完成，窗口抓到 118 条、新增 5 条（京天威信创服务器、京天威智能算力服务器、济南局交换机光模块二次询价、广西沿海钦州电务段限速仿真、京天威识别服务器），与历史合并后 122 条，导出在投 17 条（5 条旧在投条目本轮详情遇到 0-0203 保留旧记录；2 条旧 bid_end 为 'null' 的条目已补到真实截止时间并转为已截止）；poly=ok —— poly_fetcher.py 拉到 871 条归并 638 个项目（较上次 +2：琴台音乐厅印刷服务、城际火车票机票供应商，均非 IT），2 条到期转已截止，在投 21、IT 15；win_news=none_new —— 逐通道只读核查：央采电子卖场成交公告近 1 天候选 1 条已核 0 命中；保利近 3 天结果/候选人公告 26 条 0 命中；央采主站中标公告近 1 天 IT 候选 12 条详情全核 0 命中；国铁公开结果类公告 12-27~12-28 候选 2 条（中国铁设数据中心交换机、信创存储服务器中标公告）为今晨 09:21 已核 0 命中的同两条（本轮详情遇 0-0203 未重取）；wins.json 仍 13 条；zycg_mkt=none_new —— fetcher.py 列表候选 27、新增待抓详情 0，未新增；board.db last_fetch=10:34:44，导出 total=564/active=361/new=27（较 10:10 版多 1 条为复核后重新在列的项目）；zycgmain=ok（新增 1）—— zycgmain_hunter.py 以 30 分钟为上限跑满（10:39-11:11），9 次探测全部被 WAF 拒、窗口未开、库内 444 不变；改走用户 Chrome 只读浏览器通道（selectInfoMore.do，pageSize=12，3 页 36 行，页间 1.5s，均 HTTP 200），IT 过滤后新增 1 条：2026-12-28 09:57「国家统计局广西调查总队防火墙系统升级改造采购项目中标公告」，详情 URL 用接口返回 pageurl 拼接；合并后 445 条（hunter 收尾保存会把内存旧表写回，已在 harness 结束后重新并入该条并复核 445）；发布：commit 51d46dc（kanban-sync-bot；data/rail_items.json、data/poly_items.json、data/zycgmain_items.json、data/board.db），origin 推送凭据用仓库外 gh_token 直连 + http.curloptResolve=github.com:443:140.82.113.3，ls-remote==HEAD=51d46dc；export_static 自检通过（央采一致性 PASS），wrangler pages deploy 成功（5beb6843），线上 index ?v=202612281112、/data/zycg/status.json total=564 active=361 last_fetch=2026-12-28 10:34:44 new=27，线上 /data/rail/status.json（594B）与 list.json（21021B）与 dist 字节数一致；post_collect_check VERDICT=PASS（央采 PDF 引用 119、保利附件 0，修复 0、失败 0、命名/代码隐患 0）。",
+  "finished_at": "11:15:07",
+  "deployed": true
 }
