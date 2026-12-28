@@ -1,0 +1,368 @@
+{
+ "source": "zhongmei",
+ "fetched_at": "2026-12-28 16:29:22",
+ "updated_at": "2026-12-28 16:29:22",
+ "window_days": 7,
+ "obj_types": "1",
+ "count": 6,
+ "items": [
+  {
+   "id": "1334937454245449728",
+   "title": "靖远发电信息化设备采购项目询价通知",
+   "business_code": "XJ20261206045",
+   "org_name": "中煤靖远发电有限公司",
+   "publish_date": "2026-12-28",
+   "publish_time": "2026-12-28 14:45:56",
+   "end_time": "2027-01-05 15:00:00",
+   "budget_amount": null,
+   "category": "服务器",
+   "buy_type": "公开询比",
+   "item_type": "货物",
+   "obj_type": 1,
+   "products": [
+    {
+     "material_code": "391429000045",
+     "material_name": "接入交换机|H3C|S5590XP-48T4XC-HI-G|48×GE  4×SFP Plus2×Slot  4×SFP+ 万兆模块|台",
+     "name": "接入交换机",
+     "brand": "H3C",
+     "model": "S5590XP-48T4XC-HI-G",
+     "spec": "48×GE  4×SFP Plus2×Slot  4×SFP+ 万兆模块 台",
+     "unit": "台",
+     "count": 4.0,
+     "delivery_date": "2027-01-10"
+    },
+    {
+     "material_code": "391429000072",
+     "material_name": "国产化服务器|深信服|aServer-G-H5305|规格：2U，CPU：2颗hygon 5380 2.5GHz（16C）|套",
+     "name": "国产化服务器",
+     "brand": "深信服",
+     "model": "aServer-G-H5305",
+     "spec": "规格：2U，CPU：2颗hygon 5380 2.5GHz（16C） 套",
+     "unit": "套",
+     "count": 3.0,
+     "delivery_date": "2027-01-10"
+    }
+   ],
+   "brands": "H3C,深信服",
+   "attachments": [],
+   "url": "https://ego.chinacoal.com/#/announcementInquiryDetail?id=1334937454245449728",
+   "has_detail": true,
+   "content_text": "中煤能源集团有限公司   询价通知 中煤靖远发电有限公司现诚邀贵公司参与报价。 一、询价书编码：XJ20261206045 二、询价书名称：靖远发电信息化设备采购项目 三、报价方式：  （1）参与公开询价业务的报价单位，请登录或注册中煤供应链系统（http://ego.chinacoal.com）后，进行在线报名、报价；  （2）受邀参与非公开询价业务的报价单位，请登录中煤供应链系统（http://ego.chinacoal.com）后，进行在线通知接收、报价。 1.参与询价的制造商必须在询价完成前中煤集团数字证书办理电子签章，才能完成合同电子签章合同执行业务流程。（流程：帮助中心-供应商入门-电子签章操作指引进行办理）！！！ 2.报价人须为所投产品的生产制造商（提供制造商声明）； 3.本项目不接受代理商或中间商报价，代理商或中间商报价视为无效报价。 4.本项目不上传制造商声明、报价单、廉洁承诺书视为无效报价。 四、具体时间安排如下： 报价开始时间：2026-12-28 15:00:00（北京时间） 报价截止时间：2027-01-05 15:00:00（北京时间） 报价揭示时间：2027-01-05 15:00:00（北京时间） 请各单位务必按报价要求进行报价。 联系人：郭小东 联系电话：18089436658                                 采购单位：中煤靖远发电有限公司                                     2026-12-28 15:00:00"
+  },
+  {
+   "id": "1334114887914078208",
+   "title": "中煤岱山鱼山电厂项目2027-2029年信息类设备维修配件公开询比采购询价通知",
+   "business_code": "XJ20261205785",
+   "org_name": "中煤（舟山）发电有限公司",
+   "publish_date": "2026-12-26",
+   "publish_time": "2026-12-26 08:17:21",
+   "end_time": "2027-01-04 14:00:00",
+   "budget_amount": null,
+   "category": "视频会议",
+   "buy_type": "公开询比",
+   "item_type": "货物",
+   "obj_type": 1,
+   "products": [
+    {
+     "material_code": "591406000000",
+     "material_name": "计算机网络设备配件通用物料",
+     "name": "计算机网络设备配件通用物料",
+     "brand": "",
+     "model": "",
+     "spec": "",
+     "unit": "台",
+     "count": 100.0,
+     "delivery_date": "2027-01-22"
+    },
+    {
+     "material_code": "591412000000",
+     "material_name": "打印机配件通用物料",
+     "name": "打印机配件通用物料",
+     "brand": "",
+     "model": "",
+     "spec": "",
+     "unit": "台",
+     "count": 120.0,
+     "delivery_date": "2027-01-22"
+    },
+    {
+     "material_code": "391402000000",
+     "material_name": "计算机（便携式）通用物料",
+     "name": "计算机（便携式）通用物料",
+     "brand": "",
+     "model": "",
+     "spec": "",
+     "unit": "台",
+     "count": 150.0,
+     "delivery_date": "2027-01-22"
+    },
+    {
+     "material_code": "391406000000",
+     "material_name": "计算机网络设备通用物料",
+     "name": "计算机网络设备通用物料",
+     "brand": "",
+     "model": "",
+     "spec": "",
+     "unit": "台",
+     "count": 100.0,
+     "delivery_date": "2027-01-22"
+    },
+    {
+     "material_code": "391412000000",
+     "material_name": "打印机通用物料",
+     "name": "打印机通用物料",
+     "brand": "",
+     "model": "",
+     "spec": "",
+     "unit": "台",
+     "count": 120.0,
+     "delivery_date": "2027-01-22"
+    },
+    {
+     "material_code": "391417800646",
+     "material_name": "视频会议系统配套设备|音箱线2×300×0.1、电源线RVV3×2.5及RVV2×1.0、音频线RVVP2×0.3、网线六类非屏蔽、天线SYV50-5、光纤HDMI 15米4K60Hz(2条)及按需定长4K60Hz(1条)、机柜600*800。",
+     "name": "视频会议系统配套设备",
+     "brand": "",
+     "model": "",
+     "spec": "音箱线2×300×0.1、电源线RVV3×2.5及RVV2×1.0、音频线RVVP2×0.3、网线六类非屏蔽、天线SYV50-5、光纤HDMI 15米4K60Hz(2条)及按需定长4K60Hz(1条)、机柜600*800。",
+     "unit": "组",
+     "count": 50.0,
+     "delivery_date": "2027-01-22"
+    },
+    {
+     "material_code": "591401000000",
+     "material_name": "计算机（台式）配件通用物料",
+     "name": "计算机（台式）配件通用物料",
+     "brand": "",
+     "model": "",
+     "spec": "",
+     "unit": "台",
+     "count": 100.0,
+     "delivery_date": "2027-01-22"
+    }
+   ],
+   "brands": "",
+   "attachments": [
+    {
+     "name": "中煤岱山鱼山电厂项目2027-2029年信息类设备维修配件公开询比文件.docx",
+     "url": "https://ego.chinacoal.com/dyc/common/communal/noauth/fileGeneration/download?path=dbd67e69c29ba8c696eb4cefa49631f16ed6217ccb2c1504a5f038a1d45e694c83ca6300045e3978886e90c9312f75236e809773fbb9d0ba255dcae9d91e66df095866ae104e6432d28788ed49f859cbb205ee6bc3e46477002a6d5f0e126619b3e76e3296002b4b68b5d7d8a707ee0a7c2d736427320395abf296f460a67c265348ed53c4dfdd74facf79e536a82a4fc3cf7a036baa03714329ce8fef97bda39c1e7bb228a0fdba0e521b2a5e98dfe69dce4425fa3c4fd6458b13b0e83d2b0b0dd2f6576e891ff2a1bd55cd4589b413a5aeec853ce2521ea7d07cc8bd531d9e67b495140d6af80016f767bcf319ca3c1bdc796d246bfdeb1e051d7a222e6366e60683bbcd3bf3106240b36fdaff3ee81bd7eae5d05c17ec1a51f83aed374c283b8eb467f055a91f9baaa8da8141d629&appId=10000008"
+    },
+    {
+     "name": "2027-2029年（2年期）信息类设备维修配件采购技术规范书.docx",
+     "url": "https://ego.chinacoal.com/dyc/common/communal/noauth/fileGeneration/download?path=445785473920ed168a437ed22b626ae9cd7aebcd3d8573f0b1ddd962ae897254c092c1346d70beefb4734c2e812121154ee5ab3f5409763b22bac6351c1a7fa09532a9bdea97098161baa1d199508bd3445d5a043aa6b31ef918c60f4348d62bdafb33cf13f6facf57b060675ef0dde13e1efc1347605882d783b840d5c21f128c17d612bf7b864c00b0bc0e3e42bdee7188517a0c43265181994d1ec2f9b45766a7a4c76ec105d7b426bcdfcb671de2efb0d1662a20b08b8904407ffacbf85022ab2ec628d390be77f09a010218d211e443a02db4e58b4d71a9aeae09da078d8f48b0c94970f0926034e43bd9ab11f23abadf027038fa405fafbf9098c2ef40&appId=10000008"
+    }
+   ],
+   "url": "https://ego.chinacoal.com/#/announcementInquiryDetail?id=1334114887914078208",
+   "has_detail": true,
+   "content_text": "中煤能源集团有限公司   询价通知 中煤（舟山）发电有限公司现诚邀贵公司参与报价。 一、询价书编码：XJ20261205785 二、询价书名称：中煤岱山鱼山电厂项目2027-2029年信息类设备维修配件公开询比采购 三、报价方式：  （1）参与公开询价业务的报价单位，请登录或注册中煤供应链系统（http://ego.chinacoal.com）后，进行在线报名、报价；  （2）受邀参与非公开询价业务的报价单位，请登录中煤供应链系统（http://ego.chinacoal.com）后，进行在线通知接收、报价。 四、具体时间安排如下： 报价开始时间：2026-12-26 09:00:00（北京时间） 报价截止时间：2027-01-04 14:00:00（北京时间） 报价揭示时间：2027-01-04 14:00:00（北京时间） 请各单位务必按报价要求进行报价。 联系人：李明波 联系电话：18923453989                                 采购单位：中煤（舟山）发电有限公司                                     2026-12-26 09:00:00"
+  },
+  {
+   "id": "1333781216946405376",
+   "title": "（电力专用纵向加密认证网关）中间商询价通知",
+   "business_code": "XJ20261205521",
+   "org_name": "中煤大同能源有限责任公司",
+   "publish_date": "2026-12-25",
+   "publish_time": "2026-12-25 10:11:28",
+   "end_time": "2026-12-30 11:00:00",
+   "budget_amount": null,
+   "category": "网络安全",
+   "buy_type": "公开询比",
+   "item_type": "货物",
+   "obj_type": 1,
+   "products": [
+    {
+     "material_code": "212303002029",
+     "material_name": "电力专用纵向加密认证网关|PSTunnel-2000G(仅供参考）|千兆型，支持电力专用明通、密通、旁路及二次安全防护等方式，具备双电源配置",
+     "name": "电力专用纵向加密认证网关",
+     "brand": "PSTunnel-2000G(仅供参考）",
+     "model": "千兆型，支持电力专用明通、密通、旁路及二次安全防护等方式，具备双电源配置",
+     "spec": "",
+     "unit": "套",
+     "count": 2.0,
+     "delivery_date": "2027-01-31"
+    }
+   ],
+   "brands": "PSTunnel-2000G(仅供参考）",
+   "attachments": [
+    {
+     "name": "技术规范-纵向加密认证网关.pdf",
+     "url": "https://ego.chinacoal.com/dyc/common/communal/noauth/fileGeneration/download?path=1dcb5fcb20bb9a9c3740c756531323c51997118a5dcb79e13034189ffe5369e5a0ab63f5feb4b2e29a624c417cb088f203955b3b43a143be04b40aa6cb38cc9d254cd24016357d14551053d29f3b9480992ad2b62944c58f766f9ae022c3c00f28e89c88660c4d1cc4cb726e29e434cae50d021c6e7b6810e38e6940774acd10bdc59c04dbd1bb194285e01cf8f7066fb6c061cde6aabd2bf5a1b809a0fe519aa90e8c329c6834d7a70f7c0fdb31a8a6&appId=10000008"
+    },
+    {
+     "name": "标准货物类询价文件.doc",
+     "url": "https://ego.chinacoal.com/dyc/common/communal/noauth/fileGeneration/download?path=24f068232c152d05efcf2c3ffc0216b47969e5dcaf32e4c47798bcba5e47aaa8ac8da2ed662c289d0a20c2c34d3f26b6a27bc9e778759ed1de3aefe947262c5d7e47c7545ef4d7f2d69ef0b86b689f496a3a536bd099d91814b9ebac30507536483fc5010ec3b594134f9563dd8fd0a40cc567099fd9470046c80b00222e487763789e77cd5de3c405d9022579a74dda&appId=10000008"
+    }
+   ],
+   "url": "https://ego.chinacoal.com/#/announcementInquiryDetail?id=1333781216946405376",
+   "has_detail": true,
+   "content_text": "中煤能源集团有限公司   询价通知 中煤大同能源有限责任公司现诚邀贵公司参与报价。 一、询价书编码：XJ20261205521 二、询价书名称：（电力专用纵向加密认证网关）中间商 三、报价方式：  （1）参与公开询价业务的报价单位，请登录或注册中煤供应链系统（http://ego.chinacoal.com）后，进行在线报名、报价；  （2）受邀参与非公开询价业务的报价单位，请登录中煤供应链系统（http://ego.chinacoal.com）后，进行在线通知接收、报价。 四、具体时间安排如下： 报价开始时间：2026-12-25 11:00:00（北京时间） 报价截止时间：2026-12-30 11:00:00（北京时间） 报价揭示时间：2026-12-30 11:00:00（北京时间） 请各单位务必按报价要求进行报价。 联系人：陈卓 联系电话：0352-4060260                                 采购单位：中煤大同能源有限责任公司                                     2026-12-25 11:00:00"
+  },
+  {
+   "id": "1333403952524247040",
+   "title": "网络边界防火墙262068MX86询价通知",
+   "business_code": "XJ20261205259",
+   "org_name": "中煤电气有限公司",
+   "publish_date": "2026-12-24",
+   "publish_time": "2026-12-24 09:12:21",
+   "end_time": "2026-12-27 08:00:00",
+   "budget_amount": null,
+   "category": "网络安全",
+   "buy_type": "公开询比",
+   "item_type": "货物",
+   "obj_type": 1,
+   "products": [
+    {
+     "material_code": "640403300091",
+     "material_name": "网络边界防火墙|PSDC-NGFW-C06",
+     "name": "网络边界防火墙",
+     "brand": "PSDC-NGFW-C06",
+     "model": "",
+     "spec": "",
+     "unit": "套",
+     "count": 1.0,
+     "delivery_date": "2027-01-16"
+    }
+   ],
+   "brands": "PSDC-NGFW-C06",
+   "attachments": [],
+   "url": "https://ego.chinacoal.com/#/announcementInquiryDetail?id=1333403952524247040",
+   "has_detail": true,
+   "content_text": "中煤能源集团有限公司   询价通知 中煤电气有限公司现诚邀贵公司参与报价。 一、询价书编码：XJ20261205259 二、询价书名称：网络边界防火墙262068MX86 三、报价方式：  （1）参与公开询价业务的报价单位，请登录或注册中煤供应链系统（http://ego.chinacoal.com）后，进行在线报名、报价；  （2）受邀参与非公开询价业务的报价单位，请登录中煤供应链系统（http://ego.chinacoal.com）后，进行在线通知接收、报价。 四、具体时间安排如下： 报价开始时间：2026-12-23 18:43:23（北京时间） 报价截止时间：2026-12-27 08:00:00（北京时间） 报价揭示时间：2026-12-27 08:00:00（北京时间） 请各单位务必按报价要求进行报价。 联系人：郭彦妹 联系电话：010-89480713                                 采购单位：中煤电气有限公司                                     2026-12-23 18:43:23"
+  },
+  {
+   "id": "1333185796262281216",
+   "title": "湖北电力研究院靖远发电2026年隔离网闸设备采购询价通知",
+   "business_code": "XJ20261205258",
+   "org_name": "中煤信息技术（北京）有限公司",
+   "publish_date": "2026-12-23",
+   "publish_time": "2026-12-23 18:45:28",
+   "end_time": "2026-12-29 10:00:00",
+   "budget_amount": null,
+   "category": "网络安全",
+   "buy_type": "公开询比",
+   "item_type": "货物",
+   "obj_type": 1,
+   "products": [
+    {
+     "material_code": "391429300023",
+     "material_name": "正向隔离网闸|南京科远|synckeeper3000|单向物理隔离,符合电力系统安全防护要求,具有公安部信息安全检测中心安全检测报告和国家电网认证。",
+     "name": "正向隔离网闸",
+     "brand": "南京科远",
+     "model": "synckeeper3000",
+     "spec": "单向物理隔离,符合电力系统安全防护要求,具有公安部信息安全检测中心安全检测报告和国家电网认证。",
+     "unit": "台",
+     "count": 1.0,
+     "delivery_date": "2027-01-08"
+    },
+    {
+     "material_code": "391430300012",
+     "material_name": "反向千兆隔离装置|南瑞|syskeeper-3000|1000M， cpu 龙芯 2k2000(含上门安装及调试)|台",
+     "name": "反向千兆隔离装置",
+     "brand": "南瑞",
+     "model": "syskeeper-3000",
+     "spec": "1000M， cpu 龙芯 2k2000(含上门安装及调试) 台",
+     "unit": "台",
+     "count": 1.0,
+     "delivery_date": "2027-01-08"
+    },
+    {
+     "material_code": "392511901840",
+     "material_name": "纵向加密装置|netkeeper-3000",
+     "name": "纵向加密装置",
+     "brand": "netkeeper-3000",
+     "model": "",
+     "spec": "",
+     "unit": "台",
+     "count": 4.0,
+     "delivery_date": "2027-01-08"
+    },
+    {
+     "material_code": "391406904787",
+     "material_name": "正向隔离网闸|内网侧：100/1000M Base-T,3个\\外网侧：100/1000M Base-T,3个\\RS232，一个，Console\\双路冗余电源，支持AC/DC/110V/220V\\数据包吞吐量>340Mbps\\数据转发延时<lms|南瑞|SysKeeper-2000",
+     "name": "正向隔离网闸",
+     "brand": "",
+     "model": "",
+     "spec": "内网侧：100/1000M Base-T,3个\\外网侧：100/1000M Base-T,3个\\RS232，一个，Console\\双路冗余电源，支持AC/DC/110V/220V\\数据包吞吐量>340Mbps\\数据转发延时<lms 南瑞 SysKeeper-2000",
+     "unit": "台",
+     "count": 2.0,
+     "delivery_date": "2026-12-19"
+    }
+   ],
+   "brands": "netkeeper-3000,南京科远,南瑞",
+   "attachments": [],
+   "url": "https://ego.chinacoal.com/#/announcementInquiryDetail?id=1333185796262281216",
+   "has_detail": true,
+   "content_text": "中煤能源集团有限公司   询价通知 中煤信息技术（北京）有限公司现诚邀贵公司参与报价。 一、询价书编码：XJ20261205258 二、询价书名称：湖北电力研究院靖远发电2026年隔离网闸设备采购 三、报价方式：  （1）参与公开询价业务的报价单位，请登录或注册中煤供应链系统（http://ego.chinacoal.com）后，进行在线报名、报价；  （2）受邀参与非公开询价业务的报价单位，请登录中煤供应链系统（http://ego.chinacoal.com）后，进行在线通知接收、报价。 四、具体时间安排如下： 报价开始时间：2026-12-23 19:00:00（北京时间） 报价截止时间：2026-12-29 10:00:00（北京时间） 报价揭示时间：2026-12-29 10:00:01（北京时间） 请各单位务必按报价要求进行报价。 联系人：王培根 联系电话：15811136067                                 采购单位：中煤信息技术（北京）有限公司                                     2026-12-23 19:00:00"
+  },
+  {
+   "id": "1333148098730344448",
+   "title": "张煤机恒洋电器隔离服务器采购20261222询价通知",
+   "business_code": "XJ20261205185",
+   "org_name": "中煤张家口煤矿机械有限责任公司",
+   "publish_date": "2026-12-23",
+   "publish_time": "2026-12-23 16:15:41",
+   "end_time": "2026-12-28 13:00:00",
+   "budget_amount": null,
+   "category": "服务器",
+   "buy_type": "公开询比",
+   "item_type": "货物",
+   "obj_type": 1,
+   "products": [
+    {
+     "material_code": "400301819419",
+     "material_name": "串口服务器|USR-TCP232-304|液压支架主机|通用|BMJ|485转以太网",
+     "name": "串口服务器",
+     "brand": "USR-TCP232-304",
+     "model": "液压支架主机",
+     "spec": "通用 BMJ 485转以太网",
+     "unit": "件",
+     "count": 1.0,
+     "delivery_date": null
+    },
+    {
+     "material_code": "400301819420",
+     "material_name": "CAN分析仪|USBCAN-Ⅰ|液压支架主机|通用|BMJ|带OBD线束",
+     "name": "CAN分析仪",
+     "brand": "USBCAN-Ⅰ",
+     "model": "液压支架主机",
+     "spec": "通用 BMJ 带OBD线束",
+     "unit": "件",
+     "count": 2.0,
+     "delivery_date": null
+    },
+    {
+     "material_code": "400603300089",
+     "material_name": "开关电源|MDR-20DC12V|防爆开关|QJZ1-800/1140-4|张家口恒洋电器",
+     "name": "开关电源",
+     "brand": "MDR-20DC12V",
+     "model": "防爆开关",
+     "spec": "QJZ1-800/1140-4 张家口恒洋电器",
+     "unit": "件",
+     "count": 30.0,
+     "delivery_date": null
+    },
+    {
+     "material_code": "591417300026",
+     "material_name": "网口隔离器|RJ45 DIN35导轨 71*20*48mm 1500VAC/2000VDC|IT-NET",
+     "name": "网口隔离器",
+     "brand": "",
+     "model": "",
+     "spec": "RJ45 DIN35导轨 71*20*48mm 1500VAC/2000VDC IT-NET",
+     "unit": "个",
+     "count": 30.0,
+     "delivery_date": null
+    }
+   ],
+   "brands": "MDR-20DC12V,USBCAN-Ⅰ,USR-TCP232-304",
+   "attachments": [
+    {
+     "name": "张煤机恒洋电器隔离服务器采购20261222询价文件.docx",
+     "url": "https://ego.chinacoal.com/dyc/common/communal/noauth/fileGeneration/download?path=d9748847ef6688da61dd747ed981ac2743819b1b4486ec0796e0a2dac05186ae254b28d015ffd7180f68fffa0ccd4fc1993243038949c93e60e7df9f8e4a7a798faa925505380fdb6f7af3f16a005a2925896719c259d6c9ff9320b26d127a5bd8e80d34d2d3b26bbff33b85c4a69459f0e3ff09b4f0a0eef5ac519c2acce4d65b9d4f866ced3f673d164d4cc97d8c8ec85e748aef55c0a2a6d36971ffc3f191f4f05bf87d620eea4c58678cda31fe3cfe47a4748a840fdb468a1443b151404414940310d217481efe8080c18f6b798386711b9d871abbf66dcbba8a28010e489a46c93cb9639f4952dd83016214f1f5&appId=10000008"
+    }
+   ],
+   "url": "https://ego.chinacoal.com/#/announcementInquiryDetail?id=1333148098730344448",
+   "has_detail": true,
+   "content_text": "中煤张家口煤矿机械有限责任公司   询价通知 现诚邀贵公司参与报价。 采购单位名称：中煤张家口煤矿机械有限责任公司 询价文件编码： XJ20261205185     采购方式：公开询比                   报价方式：中煤供应链平台网上报价 评审办法 ： 最低评审价格法 一、项目名称 （张煤机恒洋电器隔离服务器采购20261222） 二、供货范围及要求 1、采购范围： 张煤机恒洋电器隔离服务器采购20261222（详见第四章技术要求） 2、交货期：签订合同后30天内到货 3、付款方式：验收合格发票挂账后一年内付款100％，质保期：到货后验收合格运行一年或到货后18个月满为止。 4、交货地点：中煤张家口煤矿机械有限责任公司 5、报价要求：含税含运费到厂价 报价人须明确税率（易购平台税率请自行修订） 6、“询比结果通知” 发出之日起30日内签订合同（特殊情况以实际签订时间为准） 7、报价要求：报价时需要注明所报物资品牌 8、送货要求：送货单要注明品牌（与报价时所报物资品牌一致） 三、报价人资格要求 资格要求1：报价人须是中华人民共和国境内合法注册的法人或其他组织 （提供营业执照扫描件） ； 资格要求2：报价人须为所投产品的生产制造商 （提供制造商声明）； 资格要求3：本项目是否允许联合体报价：否。 备注： （1）报价人应在报名和报价阶段均提供盖章的《供应商廉洁承诺书》，可澄清补充。 （2）本次询比项目采用资格后审，潜在报价人提交意向资料后通过报名，不代表已经通过资格审查。资格审查以报价人成功递交的报价文件为准。报名阶段上传的资料不作为审查依据。 （3）单位负责人为同一人或者存在控股、管理关系的不同单位，不得参加同一标段报价或者未划分标段的同一询比项目报价。 四、报名和询价文件获取 在中煤供应链平台（https://ego.chinacoal.com）线上报名。不接受其他报名方式。 报名方法：已在“中煤供应链平台”完成供应商注册的报价人，直接登录中煤供应链平台（https://ego.chinacoal.com）输入用户名和密码，成功登录后查看采购公告并点击报名。未在“中煤供应链平台”注册的报价人，需先登录中煤供应链平台（https://ego.chinacoal.com）注册并审核通过后，再行报名。 五、采购人通讯资料 采购咨询联系人：李鹏   联系电话：0313-2056347         招标业务联系人：张岩   联系电话：0313-2056547 监督电话：0313-2056486 监督邮箱：yangyang7@chinacoal.com 六、具体时间安排如下： 报价开始时间：2026-12-23 15:45:31（北京时间） 报价截止时间：2026-12-28 13:00:00（北京时间） 报价揭示时间：2026-12-28 13:00:00（北京时间）                                        采购单位：中煤张家口煤矿机械有限责任公司                                     2026-12-23 15:45:31"
+  }
+ ]
+}

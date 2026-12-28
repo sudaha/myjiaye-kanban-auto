@@ -450,6 +450,9 @@ def export_poly(out):
 # 免登详情不含技术参数，招标文件要注册缴费下载，所以本分区只列公告与截止提醒，
 # 不参与一键选型——前端不给 zh 选型入口，详情里也要写明原因。
 ZH_JSON = os.path.join(BASE, "data", "zh_items.json")
+# 中国中煤供应链平台「非招采购」。接口同在 /noauth/ 下免登（见 zhongmei_fetcher.py）。
+# 与央采类目口径一致，但站点无预算字段、endTime 恒为 null，截止时间从公告正文解析。
+ZM_JSON = os.path.join(BASE, "data", "zhongmei_items.json")
 
 
 def _zh_ms(s):
@@ -548,6 +551,82 @@ def export_zh(out):
         # 选型不可用的原因要在数据里留痕，前端与测试都读得到
         "selection_ready": False,
         "selection_note": "免登接口不返回技术参数，招标文件需注册缴费下载，本分区不做选型判定",
+    })
+    return len(items), 0
+
+
+# ---------------- 中国中煤供应链平台（非招采购） ----------------
+def export_zm(out):
+    if not os.path.isfile(ZM_JSON):
+        return 0, 0
+    with open(ZM_JSON, "rb") as f:
+        data = json.loads(f.read().decode("utf-8"))
+    items = []
+    for d in (data.get("items") or []):
+        end = d.get("end_time") or ""
+        ems = _zh_ms(end)
+        now_ms = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
+        is_end = 0 if (ems and ems > now_ms) else 1
+        it = {
+            "id": str(d["id"]), "platform": "zm",
+            "title": d.get("title") or "",
+            "enquiry_name": d.get("title") or "",
+            "org_name": d.get("org_name") or "",
+            "purchase_company": d.get("org_name") or "",
+            # 站点无任何金额字段，实测确认；不编造预算
+            "budget_amount": None, "budget_num": None,
+            "end_time": end,
+            "end_ms": _zh_ms(end),
+            "publish_date": d.get("publish_date") or "",
+            "pub_date": d.get("publish_date") or "",
+            "category": d.get("category") or "",
+            "brands": d.get("brands") or "",
+            "is_end": is_end,
+            "enquiry_no": d.get("business_code") or "",
+            "has_pdf": False, "pdf_path": None,
+            "it_hint": True,
+            "notice_type_name": d.get("buy_type") or "",
+            "column": "非招采购 · 采购公告",
+            "is_new": False,
+        }
+        items.append(it)
+        write_json(os.path.join(out, "data", "zm", "detail", "%s.json" % d["id"]), dict(
+            it,
+            item_type=d.get("item_type") or "",
+            buy_type=d.get("buy_type") or "",
+            publish_time=d.get("publish_time") or "",
+            products=d.get("products") or [],
+            attachments=d.get("attachments") or [],
+            content_text=d.get("content_text") or "",
+            detail_ready=bool(d.get("has_detail")),
+            source_url=d.get("url") or "",
+        ))
+    today_bj = (datetime.datetime.now(datetime.timezone.utc)
+                + datetime.timedelta(hours=8)).strftime("%Y-%m-%d")
+    new_zm = {it["id"] for it in items if it["publish_date"] == today_bj}
+    for it in items:
+        it["is_new"] = it["id"] in new_zm
+    cats = sorted({x["category"] for x in items if x["category"]})
+    date_counts = {}
+    for it in items:
+        dd = it["publish_date"]
+        if dd:
+            date_counts[dd] = date_counts.get(dd, 0) + 1
+    write_json(os.path.join(out, "data", "zm", "list.json"),
+               {"total": len(items), "items": items})
+    write_json(os.path.join(out, "data", "zm", "categories.json"), {"categories": cats})
+    write_json(os.path.join(out, "data", "zm", "status.json"), {
+        "platform": "zm", "total": len(items),
+        "active": len([x for x in items if x["is_end"] == 0]),
+        "latest_date": max([x["publish_date"] for x in items if x["publish_date"]] or [""]),
+        "available_dates": date_counts,
+        "new_count": len(new_zm),
+        "new_days": sorted({i["publish_date"] for i in items if i["id"] in new_zm}, reverse=True),
+        "last_fetch": data.get("updated_at") or "",
+        "window_days": data.get("window_days"),
+        "refresh_seconds": 3600,
+        "selection_ready": False,
+        "selection_note": "中煤非招采购免登接口不返回技术参数与预算，本分区只列公告与报价截止提醒，不做选型判定",
     })
     return len(items), 0
 
@@ -871,6 +950,7 @@ def main():
     n_zycg, p_zycg = export_zycg(out)
     n_poly, p_poly = export_poly(out)
     n_rail, p_rail = export_rail(out)
+    n_zm, p_zm = export_zm(out)
     n_zh, p_zh = export_zh(out)
     n_sy, p_sy = export_sy(out)
 
@@ -967,6 +1047,7 @@ def main():
     print("中化招投标: %d 条公告（免登接口采集，只列公告与截止提醒，不参与选型）" % n_zh)
     print("欣奕华   : %d 条询价（本机登录态采集；不显示我方投标结果）" % n_sy)
     print("国铁批采 : %d 个项目（公开公告；商城批采需登录）" % n_rail)
+    print("中煤非招 : %d 条公告（免登接口采集；无预算字段，截止取自公告正文）" % n_zm)
     print("文件总数 : %d，总体积 %.2f MB" % (len(manifest), total_size / 1048576.0))
 
 

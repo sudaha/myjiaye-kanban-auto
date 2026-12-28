@@ -5,6 +5,7 @@
     zycg: { name: "央采询价招投标", sub: "中央政府采购网 · 电子询价「需求公告」", hint: "可勾选多份公告，一键打包下载询价通知书 PDF" },
     poly: { name: "保利集团招标", sub: "中国保利集团招标采购供应链平台 · 全量项目", hint: "保利以工程/服务类为主，勾选「只看 IT 相关」筛硬件项目" },
     rail: { name: "国铁商城批采招投标", sub: "国铁商城批量采购专区 + 国铁采购平台相关招投标", hint: "可切换查看两个来源的项目公告" },
+    zm: { name: "中煤非招采购", sub: "中国中煤供应链平台 · 非招采购（采购公告）· 类目口径与央采一致", hint: "只列公告与报价截止提醒：站点无预算字段，截止时间取自公告正文，未公示的显示「截止未公示」；本分区不做选型判定" },
     zh: { name: "中化招投标", sub: "中国中化电子招投标平台（中化商务）· 已筛信创整机与网络设备", hint: "只列公告与投标截止提醒：免登接口不返回技术参数，招标文件需注册缴费下载，本分区不做选型判定" },
     sy: { name: "欣奕华采购", sub: "合肥欣奕华 SRM 寻源大厅 · 邀请本公司参与的询价（已筛 IT 硬件）", hint: "技术要求正文在接口内，可直接查看逐条参数；站点无预算字段；我方报价与投标结果不在本站展示" },
     bid: { name: "招标公告·新源", sub: "央采主站（招标/征求/更正）+ 中国政府采购网（中央/地方）· 已筛 IT 硬件", hint: "点开卡片跳转原公告页查看采购人与预算；关键词/日期筛选可用" },
@@ -177,7 +178,7 @@
       $("st-latest").textContent = (s.latest_date || "-").slice(5);
       var snap = s.last_fetch || s.updated_at || "-";
       var nt = "";
-      if ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy") && s.new_count > 0) {
+      if ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy" || plat === "zm") && s.new_count > 0) {
         nt = " · 新增 " + s.new_count + " 条（" + (s.new_days || []).join("、") + "）";
       }
       $("upd-time").textContent = snap !== "-" ? "数据快照 " + snap + nt : "";
@@ -187,7 +188,7 @@
     }).catch(function () { });
   }
   function loadCategoryBadges() {
-      ["zycg", "poly", "rail", "zh", "sy"].forEach(function (p) {
+      ["zycg", "poly", "rail", "zm", "zh", "sy"].forEach(function (p) {
       getJSON("data/" + p + "/status.json").then(function (s) {
         $("n-" + p).textContent = s.total;
       }).catch(function () { });
@@ -330,7 +331,7 @@
         if ($("zycg-source-xj")) $("zycg-source-xj").textContent = xjN;
         if ($("zycg-source-wt")) $("zycg-source-wt").textContent = wtN;
       }
-      if (plat === "zycg" || plat === "poly" || plat === "rail" || plat === "zh" || plat === "sy") initAvailableDates();
+      if (plat === "zycg" || plat === "poly" || plat === "rail" || plat === "zh" || plat === "sy" || plat === "zm") initAvailableDates();
       // 渲染前等云端放弃名单就绪，保证卡片「已放弃」标记与其他成员一致
       return ensureAbandoned();
     });
@@ -495,7 +496,7 @@
     }
     // 中化/欣奕华的卡片以「还能不能赶得上」为第一信息：给剩余时间，临期 3 天内高亮
     var zhDeadline = "";
-    if (plat === "zh" || plat === "sy") {
+    if (plat === "zh" || plat === "sy" || plat === "zm") {
       var ms = it.end_ms;
       if (typeof ms !== "number") { zhDeadline = '<span class="tag">截止未公示</span>'; }
       else {
@@ -520,7 +521,7 @@
       (pickable ? '<input type="checkbox" class="pick" data-id="' + it.id + '"' + (checked ? " checked" : "") + ">" : "") +
       '<div class="row1">' +
          '<div class="title">' + esc(it.title || it.enquiry_name) +
-           ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy") && it.is_new ? '<span class="newtag">新</span>' : "") + "</div>" +
+           ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy" || plat === "zm") && it.is_new ? '<span class="newtag">新</span>' : "") + "</div>" +
          (isBid ? "" : '<div class="budget">' + budgetText(it) + "</div>") +
        "</div>" +
        specLine +
@@ -535,7 +536,7 @@
              (it.category ? '<span class="tag cat">' + esc(it.category) + "</span>" : "") +
              ((plat === "rail" && it.attachments && it.attachments.length)
                ? '<span class="tag att-tag" title="站内已缓存附件，点开可在线浏览/下载">附件×' + it.attachments.length + "</span>" : "") +
-              ((plat === "poly" || plat === "rail" || plat === "zh") && it.notice_type_name ? '<span class="tag">' + esc(it.notice_type_name) + "</span>" : "") +
+              ((plat === "poly" || plat === "rail" || plat === "zh" || plat === "zm") && it.notice_type_name ? '<span class="tag">' + esc(it.notice_type_name) + "</span>" : "") +
               (plat === "zh" && it.column ? '<span class="tag">' + esc(it.column) + "</span>" : "") +
               (plat === "sy" && it.qty ? '<span class="tag">共 ' + esc(String(it.qty)) + " 项/台</span>" : "") +
               zhDeadline +
@@ -580,12 +581,14 @@
     var detailBase = plat === "poly" ? "data/poly/detail/"
       : (plat === "rail" ? "data/rail/detail/"
       : (plat === "zh" ? "data/zh/detail/"
-      : (plat === "sy" ? "data/sy/detail/" : "data/zycg/detail/")));
+      : (plat === "zm" ? "data/zm/detail/"
+      : (plat === "sy" ? "data/sy/detail/" : "data/zycg/detail/"))));
     getJSON(detailBase + id + ".json").then(function (d) {
       $("d-body").innerHTML = plat === "poly" ? detailPoly(d)
         : (plat === "rail" ? detailRail(d)
         : (plat === "zh" ? detailZh(d)
-        : (plat === "sy" ? detailSy(d) : detailZycg(d))));
+        : (plat === "zm" ? detailZm(d)
+        : (plat === "sy" ? detailSy(d) : detailZycg(d)))));
     }).catch(function (e) {
       $("d-body").innerHTML = '<div class="empty">详情加载失败：' + esc(e.message) + "</div>";
     });
@@ -817,6 +820,47 @@
       '<div class="d-actions"><a class="btn primary" href="' + esc(d.source_url) +
       '" target="_blank" rel="noopener noreferrer">打开欣奕华原页</a>' +
       '<span class="muted">原页需登录，链接可直接分享</span></div>';
+  }
+
+  function detailZm(d) {
+    var on = d.is_end === 0;
+    var ddl = "";
+    if (typeof d.end_ms === "number") {
+      var rest = d.end_ms - Date.now();
+      ddl = rest <= 0 ? "报价已截止"
+        : ("还剩 " + Math.floor(rest / 86400000) + " 天 " + Math.floor(rest % 86400000 / 3600000) + " 小时");
+    }
+    var rows = (d.products || []).map(function (p) {
+      return "<tr><td>" + esc(p.name || "—") + "</td><td>" + esc(p.count == null ? "—" : String(p.count)) +
+        "</td><td>" + esc(p.unit || "—") + "</td><td>" + esc(p.brand || "未披露") +
+        "</td><td>" + esc(p.model || "未披露") + "</td></tr>";
+    }).join("");
+    var atts = (d.attachments || []).map(function (a) {
+      return "<li>" + esc(a.name || "公告附件") + ' <span class="muted">（站内未缓存，点开原页下载）</span></li>';
+    }).join("");
+    return '<div class="d-title">' + esc(d.title) + "</div>" +
+      '<div class="d-meta">' +
+        metaIt("采购单位", esc(d.org_name || "—")) +
+        metaIt("业务编号", esc(d.enquiry_no || "—")) +
+        metaIt("采购方式", esc(d.buy_type || "—")) +
+        metaIt("标的类型", esc(d.item_type || "—")) +
+        metaIt("品类", esc(d.category || "未分类")) +
+        metaIt("发布日期", esc(d.publish_date || "—")) +
+        metaIt("报价截止", esc((d.end_time || "未公示").slice(0, 16)) +
+          (ddl ? ' <span class="tag' + (on && d.end_ms - Date.now() <= 3 * 86400000 ? " dl-soon" : "") + '">' + ddl + "</span>" : "")) +
+        metaIt("预算/限价", "站点未提供该字段") +
+        metaIt("状态", '<span class="badge ' + (on ? "on" : "off") + '">' + (on ? "报价进行中" : "已截止") + "</span>") +
+      "</div>" +
+      (rows ? '<div class="d-sec">采购物资清单</div><div style="overflow-x:auto"><table class="items"><thead><tr>' +
+        "<th>物资名称</th><th>数量</th><th>单位</th><th>品牌</th><th>型号</th></tr></thead><tbody>" + rows + "</tbody></table></div>" : "") +
+      '<div class="d-sec">口径说明</div><div class="scope-box muted">中煤非招采购免登接口不返回技术参数与预算；' +
+        '截止时间从公告正文解析，未公示的记为「截止未公示」，不计入在办。' +
+        '物资品牌/型号取自 materialName，未给出的记为未披露。' +
+        '<a href="' + esc(d.source_url) + '" target="_blank" rel="noopener noreferrer">打开中煤原公告</a></div>' +
+      (atts ? '<div class="d-sec">公告附件</div><ul class="att-list">' + atts + "</ul>" : "") +
+      '<div class="d-actions"><a class="btn primary" href="' + esc(d.source_url) +
+      '" target="_blank" rel="noopener noreferrer">打开中煤原公告</a>' +
+      '<span class="muted">报名/报价请到中煤平台办理</span></div>';
   }
 
   function detailZh(d) {

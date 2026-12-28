@@ -1,0 +1,395 @@
+# -*- coding: utf-8 -*-
+"""中国中煤供应链平台「非招采购」公告采集。
+
+契约来源：_diag/zhongmei_recon_1228.md（2026-12-28 只读侦察，逐字段实测）。
+接口都在 /noauth/ 下，实测匿名可取列表与详情，不需要 token / Cookie / UKey。
+
+与央采口径对齐的三处妥协（均为实测事实，不是推断）：
+  1. 中煤没有类目字段，只有 itemTypeStr(货物/服务/工程) 与 buyTypeStr(采购方式)，
+     所以类目在本地按央采同一套关键词归类，输入 = 标题 + 详情 items[].materialName。
+  2. endTime 在 500 条样本里全为 null，真实截止只写在正文「报价截止时间：…」，
+     因此截止时间靠正文正则解析；解析不到就留空，绝不编造。
+  3. 列表与详情都没有任何金额字段，预算一律留空，不显示假数字。
+
+标题过滤参数 articleName / keyword 匿名实测返回 0 条，服务端关键词过滤不可用，
+只能按 timeStart/timeEnd 时间窗拉列表后本地判类。
+"""
+import argparse
+import datetime as dt
+import html
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+
+BASE = "https://ego.chinacoal.com"
+LIST_URL = BASE + "/dyc/busicommon/noauth/qryArticleList"
+DETAIL_URL = BASE + "/dyc/busicommon/noauth/qryArticleInfo"
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "data")
+OUT = os.path.join(DATA, "zhongmei_items.json")
+CACHE = os.path.join(DATA, "zhongmei_details.json")
+
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36")
+HEADERS = {
+    "Content-Type": "application/json;charset=UTF-8",
+    "Accept": "application/json, text/plain, */*",
+    "User-Agent": UA,
+    "Origin": BASE,
+    "Referer": BASE + "/",
+}
+# 该站曾弹出「访问过于频繁」，节流保守：每次请求间隔 >= 3 秒，限流退避 25 秒
+GAP = 5.0          # 实测 3 秒间隔仍触发「访问过于频繁」，详情接口更敏感，提到 5 秒
+BACKOFF = 25.0
+IT_CATS = ("服务器", "存储", "视频会议", "打印机", "网络安全", "网络", "计算机")
+
+
+def log(msg):
+    print("[zhongmei] %s" % msg, flush=True)
+
+
+def post(url, payload, tries=3):
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    last = None
+    for i in range(tries):
+        req = urllib.request.Request(url, data=body, headers=HEADERS, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=45) as r:
+                raw = r.read().decode("utf-8", "replace")
+            obj = json.loads(raw)
+            code = str(obj.get("code"))
+            msg = str(obj.get("message") or "")
+            if code == "0":
+                return obj.get("data")
+            last = "code=%s message=%s" % (code, msg)
+            if "频繁" in msg or "限流" in msg or code == "429":
+                log("  限流，退避 %.0fs：%s" % (BACKOFF, last))
+                time.sleep(BACKOFF)
+                continue
+            # 业务失败（如 id 不存在返回 code=1 系统异常）不重试，直接返回 None
+            log("  业务失败：%s" % last)
+            return None
+        except urllib.error.HTTPError as e:
+            last = "HTTP %s" % e.code
+            if e.code in (429, 503):
+                log("  %s，退避 %.0fs" % (last, BACKOFF))
+                time.sleep(BACKOFF)
+                continue
+            log("  %s，不重试" % last)
+            return None
+        except Exception as e:
+            last = "%s: %s" % (type(e).__name__, e)
+            time.sleep(5)
+    log("  重试耗尽：%s" % last)
+    return None
+
+
+def strip_tags(s):
+    s = re.sub(r"<[^>]+>", " ", s or "")
+    return html.unescape(re.sub(r"\s+", " ", s)).strip()
+
+
+def parse_deadline(content_html):
+    """正文里的报价/报名截止时间。endTime 字段实测全 null，只能走正文。"""
+    t = strip_tags(content_html)
+    pats = [
+        r"报价截止时间[：:]\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)",
+        r"报价截止[：:]\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)",
+        r"报名截止时间[：:]\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)",
+        r"递交.*?截止时间[：:]\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)",
+        r"截止(?:时间|日期)[：:]\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)",
+        r"(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)\s*（北京时间）",
+        r"(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)\s*\(北京时间\)",
+        r"(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)\s*前(?:截止|递交|提交|报名|报价)",
+    ]
+    for p in pats:
+        m = re.search(p, t)
+        if m:
+            v = m.group(1).replace("T", " ").strip()
+            return v + ":00" if len(v) == 16 else v
+    return None
+
+
+def _material_core(s):
+    """只取物资名首段作判类输入。
+    中煤 materialName 形如「名称|品牌|型号|规格|单位」，后面几段常是尺寸/容量/纸张规格，
+    拿整串去匹配会把「1000mL」「A4」这类规格当成品牌，也会让化验用品混进计算机类。"""
+    return (s or "").split("|")[0].strip()
+
+
+# 中煤是杂货清单：一条公告几十上百项，命中一两项 IT 词不代表整条是 IT 采购。
+# 这些词出现在物资名里一律不作为 IT 判据（实测误判来源）。
+NOT_IT = ("化验", "试剂", "玻璃器皿", "烧杯", "量筒", "容量瓶", "滴定", "移液", "滤纸", "滤膜",
+          "广告材料", "铜版纸", "相纸", "打印纸", "复印纸", "标签纸", "色带", "硒鼓", "墨盒",
+          "碳粉", "耗材", "办公用纸", "纸张", "文具", "劳保", "服装", "被服", "五金",
+          "电缆", "电线", "轴承", "液压", "阀门", "管件", "法兰", "螺栓", "螺母",
+          "模块", "断路器", "接触器", "继电器", "熔断器", "变频器", "PLC", "电铲",
+          "测试仪", "窥视仪", "互感器", "摄像机", "监控类材料", "日用百货", "工会物品",
+          "洗扫", "继保", "开关配件", "身心健康", "运维", "光伏发电")
+
+
+def categorize(title, items):
+    """与央采同一套八类关键词，但输入收紧：标题 + 各项物资名首段（不含规格段）。"""
+    text = (title or "") + " " + " ".join(_material_core(it.get("materialName")) for it in (items or []))
+    if any(k in text for k in NOT_IT):
+        return "其他"
+    if "服务器" in text:
+        return "服务器"
+    if any(k in text for k in ("统一存储", "磁盘阵列", "网络存储", "对象存储", "NAS", "SAN存储")):
+        return "存储"
+    if any(k in text for k in ("视频会议", "音频系统")):
+        return "视频会议"
+    # 央采平台只有打印设备，中煤混着耗材：「标签打印纸」会命中「打印」，必须排除
+    if any(k in text for k in ("打印", "复印", "多功能一体机")):
+        if not any(k in text for k in ("打印纸", "复印纸", "标签纸", "色带", "硒鼓", "墨盒", "碳粉", "耗材")):
+            return "打印机"
+    if any(k in text for k in ("防火墙", "WAF", "零信任", "堡垒机", "加密认证网关", "加密网关",
+                               "安全网关", "入侵检测", "入侵防御", "态势感知", "纵向加密")):
+        return "网络安全"
+    if any(k in text for k in ("交换机", "路由器", "无线AP", "负载均衡", "光模块", "网络存储设备")):
+        return "网络"
+    # 裸词「一体机」「计算机」「网关」「存储」在中煤会命中洗扫机/测试仪/继保开关/光伏，
+    # 一律不作判据，只认明确设备词。
+    if any(k in text for k in ("台式计算机", "台式电脑", "台式机", "笔记本电脑", "便携式计算机",
+                               "多功能一体机", "图形工作站", "云桌面",
+                               "瘦客户机", "信创终端", "信创整机", "工业计算机", "工控机")):
+        return "计算机"
+    return "其他"
+
+
+def _looks_partno(s):
+    """工业备件号（西门子 6ES7…/3NE… 等）不是品牌，实测会整屏污染品牌栏。"""
+    if not s:
+        return False
+    letters = sum(c.isalpha() for c in s)
+    digits = sum(c.isdigit() for c in s)
+    return digits >= 4 and digits > letters * 2
+
+
+def _brand_like(s):
+    """中煤 materialName 段数不固定，第2段可能是品牌也可能是规格。
+    实测反例：「标签打印纸|300mm*25m|型号PO100」第2段是尺寸不是品牌。"""
+    if not s or len(s) > 20:
+        return False
+    if re.search(r"(mm|cm|×|\*|规格|尺寸|型号|英寸|寸)", s, re.I):
+        return False
+    if re.fullmatch(r"[\d\.\s\*×xX]+", s):
+        return False
+    if _looks_partno(s):
+        return False
+    return True
+
+
+def split_material(s):
+    """名称|品牌|型号|规格|单位，段数不固定；判不出品牌就留空，绝不拿规格冒充。"""
+    parts = [p.strip() for p in (s or "").split("|")]
+    name = parts[0] if parts else ""
+    brand = parts[1] if len(parts) >= 2 and _brand_like(parts[1]) else ""
+    model = ""
+    for p in parts[1:]:
+        if p.startswith("型号"):
+            model = p[2:].strip(" ：:")
+            return name, brand, model, ""
+    if brand and len(parts) >= 3:
+        model = parts[2]
+    spec = " ".join(p for p in parts[1:] if p != brand and p != model)
+    return name, brand, model, spec
+
+
+def norm_item(row, detail):
+    d = detail or {}
+    items = d.get("items") or []
+    prods = []
+    for it in items:
+        name, brand, model, spec = split_material(it.get("materialName"))
+        prods.append({
+            "material_code": it.get("materialCode") or "",
+            "material_name": it.get("materialName") or "",
+            "name": name,
+            "brand": brand,
+            "model": model,
+            "spec": spec,
+            "unit": it.get("unit") or "",
+            "count": it.get("purchaseCount"),
+            "delivery_date": (it.get("deliveryDate") or "")[:10] or None,
+        })
+    title = row.get("articleName") or d.get("articleName") or ""
+    cat = categorize(title, items)
+    # 杂货单里混一两项 IT 物资就整条收进来会污染分区，要求 IT 物资占比达标或标题直接点名设备
+    if cat in IT_CATS and items:
+        hit = sum(1 for it in items
+                  if categorize("", [it]) in IT_CATS)
+        if hit == 0:
+            cat = "其他"
+        elif len(items) > 10 and hit / len(items) < 0.3:
+            cat = "其他"
+    content = d.get("articleContent") or ""
+    return {
+        "id": str(row.get("id") or d.get("id") or ""),
+        "title": title,
+        "business_code": row.get("businessCode") or "",
+        "org_name": row.get("subBeOrgName") or "",
+        "publish_date": (row.get("createTime") or "")[:10],
+        "publish_time": row.get("createTime") or "",
+        "end_time": parse_deadline(content) or (row.get("endTime") or None),
+        "budget_amount": None,          # 实测无金额字段，留空不编造
+        "category": cat,
+        "buy_type": row.get("buyTypeStr") or "",
+        "item_type": row.get("itemTypeStr") or "",
+        "obj_type": row.get("objType"),
+        "products": prods,
+        "brands": ",".join(sorted({p["brand"] for p in prods if p["brand"]})),
+        "attachments": [{"name": f.get("fileName") or "", "url": f.get("fileUrl") or ""}
+                        for f in (d.get("files") or [])],
+        "url": BASE + "/#/announcementInquiryDetail?id=" + str(row.get("id") or ""),
+        "has_detail": bool(detail),
+        "content_text": strip_tags(content)[:2000],
+    }
+
+
+def load_cache():
+    if os.path.exists(CACHE):
+        try:
+            return json.load(open(CACHE, encoding="utf-8"))
+        except Exception:
+            pass
+    return {}
+
+
+def save_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--days", type=int, default=14, help="回溯天数（按发布 createTime 窗口）")
+    ap.add_argument("--obj-types", default="1", help="子栏目：1采购公告 2变更 3中选 4公示，逗号分隔")
+    objhelp = "只取前 N 条详情做样本验证"
+    ap.add_argument("--limit-details", type=int, default=0, help=objhelp)
+    ap.add_argument("--max-pages", type=int, default=40)
+    ap.add_argument("--page-size", type=int, default=100)
+    ap.add_argument("--no-detail", action="store_true", help="只拉列表，不取详情（类目只能靠标题）")
+    ap.add_argument("--all-types", action="store_true", help="连工程/服务也取详情（默认只取货物）")
+    args = ap.parse_args()
+
+    end = dt.datetime.now()
+    start = end - dt.timedelta(days=args.days)
+    ts = start.strftime("%Y-%m-%d 00:00:00")
+    te = end.strftime("%Y-%m-%d 23:59:59")
+    log("窗口 %s ~ %s，子栏目 %s" % (ts, te, args.obj_types))
+
+    rows = []
+    seen = set()
+    for ot in [x.strip() for x in args.obj_types.split(",") if x.strip()]:
+        page = 1
+        while page <= args.max_pages:
+            body = {
+                "pageNo": page, "pageSize": args.page_size,
+                "keyword": "", "articleName": "", "businessCode": "",
+                "timeStart": ts, "timeEnd": te,
+                "bidPackageCode": "", "objTypes": "",
+                "objType": ot, "source": 1,
+            }
+            data = post(LIST_URL, body)
+            if not data or not data.get("rows"):
+                break
+            for r in data["rows"]:
+                rid = str(r.get("id"))
+                if rid not in seen:
+                    seen.add(rid)
+                    rows.append(r)
+            log("  objType=%s 第%d页 %d条（累计%d，总%s）" % (
+                ot, page, len(data["rows"]), len(rows), data.get("recordsTotal")))
+            if page >= int(data.get("total") or 1):
+                break
+            page += 1
+            time.sleep(GAP)
+
+    if not rows:
+        log("窗口内零条，检查时间窗或限流")
+        save_json(OUT, {"source": "zhongmei", "fetched_at": end.strftime("%Y-%m-%d %H:%M:%S"),
+                        "window_days": args.days, "count": 0, "items": []})
+        save_json(CACHE, load_cache())
+        return
+
+    cache = load_cache()
+    kept = []
+    dropped = 0
+    skipped_nongoods = 0
+    for i, r in enumerate(rows):
+        rid = str(r.get("id"))
+        # 标的类型 0=工程 1=货物 2=服务。设备类采购只可能是货物，
+        # 跳过工程/服务能省掉大量详情请求（该站详情接口限流敏感）。
+        if not args.no_detail and not args.all_types and r.get("itemType") != 1:
+            skipped_nongoods += 1
+            continue
+        detail = cache.get(rid)
+        if not args.no_detail and detail is None:
+            detail = post(DETAIL_URL, {"id": rid})
+            if detail is not None:
+                cache[rid] = detail
+            time.sleep(GAP)
+        if not detail and not args.no_detail:
+            log("  [skip] %s 详情取不到，本条跳过" % rid)
+        kept.append(norm_item(row=r, detail=detail))
+        if args.limit_details and i + 1 >= args.limit_details:
+            log("  已达样本上限 %d，停止取详情" % args.limit_details)
+            break
+
+    for it in kept:
+        if it["category"] in IT_CATS:
+            continue
+        dropped += 1
+    it_items = [x for x in kept if x["category"] in IT_CATS]
+
+    prev = {}
+    if os.path.exists(OUT):
+        try:
+            prev = {x["id"]: x for x in json.load(open(OUT, encoding="utf-8")).get("items", [])}
+        except Exception:
+            prev = {}
+    merged = dict(prev)
+    # 完整跑（未设样本上限、未禁用详情）时，窗口内以本次判定为准：
+    # 本次判为非 IT 的旧条目要剔除，否则归类修正后错误数据会一直留在库里。
+    if not args.limit_details and not args.no_detail:
+        w0 = start.strftime("%Y-%m-%d")
+        w1 = end.strftime("%Y-%m-%d")
+        keep = {x["id"] for x in it_items}
+        for pid in list(merged.keys()):
+            pd = merged[pid].get("publish_date") or ""
+            if w0 <= pd <= w1 and pid not in keep:
+                del merged[pid]
+    for x in it_items:
+        merged[x["id"]] = x
+    items = sorted(merged.values(), key=lambda x: x.get("publish_time") or "", reverse=True)
+
+    save_json(OUT, {
+        "source": "zhongmei",
+        "fetched_at": end.strftime("%Y-%m-%d %H:%M:%S"),
+        "updated_at": end.strftime("%Y-%m-%d %H:%M:%S"),
+        "window_days": args.days,
+        "obj_types": args.obj_types,
+        "count": len(items),
+        "items": items,
+    })
+    save_json(CACHE, cache)
+
+    log("列表 %d 条（跳过工程/服务 %d 条）→ 取详情后判类，命中 IT 七类 %d 条入库，丢弃非 IT %d 条" % (
+        len(rows), skipped_nongoods, len(it_items), dropped))
+    log("库内累计 %d 条，详情缓存 %d 条" % (len(items), len(cache)))
+    for x in it_items[:8]:
+        log("  %s | %s | %s | 截止=%s | 品牌=%s" % (
+            x["publish_date"], x["category"], x["title"][:34], x["end_time"] or "未披露",
+            x["brands"] or "未披露"))
+
+
+if __name__ == "__main__":
+    main()
