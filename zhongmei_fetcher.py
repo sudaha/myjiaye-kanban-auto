@@ -189,6 +189,18 @@ def _looks_partno(s):
     return digits >= 4 and digits > letters * 2
 
 
+# 已知品牌白名单（含用户重点品牌）。中煤 materialName 第二段常是型号而非品牌，
+# 实测反例：MDR-20DC12V / USR-TCP232-304 / PSDC-C86NODE1-C05 / PSTunnel-2000G。
+# 认不出就留空记「未披露」，绝不拿型号冒充品牌。
+KNOWN_BRANDS = (
+    "华为", "联想", "清华同方", "软通华方", "紫光", "新华三", "华三", "H3C", "深信服",
+    "浪潮", "曙光", "中兴", "ZTE", "锐捷", "思科", "Cisco", "戴尔", "Dell", "惠普", "HPE",
+    "HP", "长城", "同方", "飞腾", "兆芯", "海光", "龙芯", "麒麟", "统信", "UOS",
+    "奇安信", "天融信", "启明星辰", "绿盟", "安恒", "山石", "网神", "信安世纪",
+    "研华", "研祥", "大众计算机", "超越", "超越申威", "申威", "宝德", "中科可控",
+)
+
+
 def _brand_like(s):
     """中煤 materialName 段数不固定，第2段可能是品牌也可能是规格。
     实测反例：「标签打印纸|300mm*25m|型号PO100」第2段是尺寸不是品牌。"""
@@ -200,7 +212,15 @@ def _brand_like(s):
         return False
     if _looks_partno(s):
         return False
-    return True
+    # 含中文的短串视为品牌（如「深信服」「新华三」），但必须不带数字与括号备注：
+    # 实测反例「PSTunnel-2000G(仅供参考）」含中文却是型号，不能当品牌。
+    if (re.search(r"[一-龥]", s) and not re.search(r"\d", s)
+            and not re.search(r"[()（）\[\]【】]", s)
+            and not re.search(r"(有限公司|股份|集团|仅供参考|参考|或同等)", s)):
+        return True
+    # 纯拉丁串只认白名单，其余（多为型号）一律不作
+    low = s.lower()
+    return any(low == b.lower() or low.startswith(b.lower() + " ") for b in KNOWN_BRANDS)
 
 
 def split_material(s):
