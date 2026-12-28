@@ -5,7 +5,7 @@
     zycg: { name: "央采询价招投标", sub: "中央政府采购网 · 电子询价「需求公告」", hint: "可勾选多份公告，一键打包下载询价通知书 PDF" },
     poly: { name: "保利集团招标", sub: "中国保利集团招标采购供应链平台 · 全量项目", hint: "保利以工程/服务类为主，勾选「只看 IT 相关」筛硬件项目" },
     rail: { name: "国铁商城批采招投标", sub: "国铁商城批量采购专区 + 国铁采购平台相关招投标", hint: "可切换查看两个来源的项目公告" },
-    zm: { name: "中煤非招采购", sub: "中国中煤供应链平台 · 非招采购（采购公告）· 类目口径与央采一致", hint: "只列公告与报价截止提醒：站点无预算字段，截止时间取自公告正文，未公示的显示「截止未公示」；本分区不做选型判定" },
+    zm: { name: "中国中煤供应链平台", sub: "中国中煤供应链平台 · 招标采购 + 非招采购 · 类目口径与央采一致", hint: "可切换招标采购 / 非招采购两个板块；公告类型含招标/采购、变更、中标/中选、候选人公示、终止；站点无预算字段，截止取自公告正文，未公示的显示「截止未公示」，本分区不做选型判定" },
     zh: { name: "中化招投标", sub: "中国中化电子招投标平台（中化商务）· 已筛信创整机与网络设备", hint: "只列公告与投标截止提醒：免登接口不返回技术参数，招标文件需注册缴费下载，本分区不做选型判定" },
     sy: { name: "欣奕华采购", sub: "合肥欣奕华 SRM 寻源大厅 · 邀请本公司参与的询价（已筛 IT 硬件）", hint: "技术要求正文在接口内，可直接查看逐条参数；站点无预算字段；我方报价与投标结果不在本站展示" },
     bid: { name: "招标公告·新源", sub: "央采主站（招标/征求/更正）+ 中国政府采购网（中央/地方）· 已筛 IT 硬件", hint: "点开卡片跳转原公告页查看采购人与预算；关键词/日期筛选可用" },
@@ -22,7 +22,7 @@
     return h === "poly" || h === "rail" || h === "zm" || h === "zh" || h === "sy" || h === "records" || h === "crm" ? h : "zycg";
   }
   var plat = platFromHash();
-  var state = { page: 1, pageSize: 20, total: 0, filters: {}, items: [], loaded: false, picked: {}, availableDates: {}, dateBreakdown: {}, dateMonth: null, railSource: "", zycgSource: "", abandoned: {} };
+  var state = { page: 1, pageSize: 20, total: 0, filters: {}, items: [], loaded: false, picked: {}, availableDates: {}, dateBreakdown: {}, dateMonth: null, railSource: "", zycgSource: "", zmSource: "", zmCol: "", abandoned: {} };
   // 我方重点品牌（国铁商城已上传/有授权的品牌口径，2026-11-20）：卡片品牌行据此提示能否参与
   var FOCUS_BRANDS = ["华为", "联想", "清华同方", "软通华方", "紫光"];
   var ABANDON_TOKEN = "jiaye-abandon-95306"; // 与 functions/api/abandon.js 保持一致的轻量写口令
@@ -84,6 +84,7 @@
     $("filterbar").classList.toggle("hide", noList);
     if ($("rail-source-status")) $("rail-source-status").classList.toggle("hide", p !== "rail");
     if ($("zycg-source-status")) $("zycg-source-status").classList.toggle("hide", p !== "zycg");
+    if ($("zm-source-status")) $("zm-source-status").classList.toggle("hide", p !== "zm");
     $("f-it-wrap").classList.toggle("hide", p !== "poly");
     $("batchbar").classList.toggle("hide", p !== "zycg" && p !== "poly");
     if ($("btn-zip")) $("btn-zip").textContent = p === "poly" ? "⬇ 打包下载选中项目资料" : "⬇ 打包下载选中 PDF";
@@ -303,6 +304,8 @@
     if (f.category && it.category !== f.category) return false;
     if (plat === "rail" && state.railSource && String(it.id || "").indexOf(state.railSource) !== 0) return false;
     if (plat === "zycg" && state.zycgSource && it.source !== state.zycgSource) return false;
+    if (plat === "zm" && state.zmSource && it.section !== state.zmSource) return false;
+    if (plat === "zm" && state.zmCol && it.column !== state.zmCol) return false;
     if (f.brand && String(it.brands || "").toLowerCase().indexOf(f.brand.toLowerCase()) < 0) return false;
     // 按公告发布日期精确选某一天（含询价/委托/国铁/保利，口径统一为公告自身发布日）；无 pub_date 的旧数据退回 publish_date
     if (f.date && String(it.pub_date || it.publish_date || "").slice(0, 10) !== f.date) return false;
@@ -323,6 +326,13 @@
         if ($("rail-source-all")) $("rail-source-all").textContent = state.items.length;
         if ($("rail-source-cg")) $("rail-source-cg").textContent = cgN;
         if ($("rail-source-mall")) $("rail-source-mall").textContent = mallN;
+      }
+      if (plat === "zm") {
+        var zbN = state.items.filter(function (it) { return it.section === "zhaobiao"; }).length;
+        var fzN = state.items.filter(function (it) { return it.section === "feizhao"; }).length;
+        if ($("zm-source-all")) $("zm-source-all").textContent = state.items.length;
+        if ($("zm-source-zb")) $("zm-source-zb").textContent = zbN;
+        if ($("zm-source-fz")) $("zm-source-fz").textContent = fzN;
       }
       if (plat === "zycg") {
         var xjN = state.items.filter(function (it) { return it.source !== "委托"; }).length;
@@ -510,6 +520,10 @@
         }
       }
     }
+    var zmSourceTag = plat === "zm"
+      ? '<span class="tag">' + esc(it.section_name || (it.section === "zhaobiao" ? "招标采购" : "非招采购")) + "</span>" +
+        (it.is_result ? '<span class="tag">结果类公告</span>' : "")
+      : "";
     var railSource = plat === "rail"
       ? (String(it.id || "").indexOf("mall_") === 0
           ? '<span class="tag rail-mall-tag">国铁商城批量采购专区</span>'
@@ -541,6 +555,7 @@
               (plat === "sy" && it.qty ? '<span class="tag">共 ' + esc(String(it.qty)) + " 项/台</span>" : "") +
               zhDeadline +
             railSource +
+            zmSourceTag +
             zycgSourceTag +
             '<span class="badge ' + (on ? "on" : "off") + '">' + (on ? "进行中" : "已截止") + "</span>" +
             (joined ? '<span class="join-tag">已参与投标</span>' : "")) +
@@ -840,6 +855,8 @@
     }).join("");
     return '<div class="d-title">' + esc(d.title) + "</div>" +
       '<div class="d-meta">' +
+        metaIt("所属板块", esc(d.section_name || "—")) +
+        metaIt("公告类型", esc(d.column || "—")) +
         metaIt("采购单位", esc(d.org_name || "—")) +
         metaIt("业务编号", esc(d.enquiry_no || "—")) +
         metaIt("采购方式", esc(d.buy_type || "—")) +
@@ -853,7 +870,8 @@
       "</div>" +
       (rows ? '<div class="d-sec">采购物资清单</div><div style="overflow-x:auto"><table class="items"><thead><tr>' +
         "<th>物资名称</th><th>数量</th><th>单位</th><th>品牌</th><th>型号</th></tr></thead><tbody>" + rows + "</tbody></table></div>" : "") +
-      '<div class="d-sec">口径说明</div><div class="scope-box muted">中煤非招采购免登接口不返回技术参数与预算；' +
+      '<div class="d-sec">口径说明</div><div class="scope-box muted">中国中煤供应链平台免登接口不返回技术参数与预算；' +
+        '结果类公告（中标/中选/候选人公示/终止）无可参与窗口，其截止字段为公告自身记载，非报价窗口。' +
         '截止时间从公告正文解析，未公示的记为「截止未公示」，不计入在办。' +
         '物资品牌/型号取自 materialName，未给出的记为未披露。' +
         '<a href="' + esc(d.source_url) + '" target="_blank" rel="noopener noreferrer">打开中煤原公告</a></div>' +
@@ -3473,9 +3491,21 @@
   Array.prototype.forEach.call(document.querySelectorAll(".rail-source-btn"), function (b) {
     b.addEventListener("click", function () {
       if (b.classList.contains("zycg-source-btn")) return;  // 央采子来源单独处理
+      if (b.classList.contains("zm-source-btn")) return;    // 中煤子板块单独处理
       state.railSource = b.dataset.source || "";
       state.page = 1;
-      document.querySelectorAll(".rail-source-btn").forEach(function (x) { if (!x.classList.contains("zycg-source-btn")) x.classList.toggle("on", x === b); });
+      document.querySelectorAll(".rail-source-btn").forEach(function (x) {
+        if (!x.classList.contains("zycg-source-btn") && !x.classList.contains("zm-source-btn")) x.classList.toggle("on", x === b);
+      });
+      loadList();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".zm-source-btn"), function (b) {
+    b.addEventListener("click", function () {
+      state.zmSource = b.dataset.source || "";
+      state.zmCol = "";
+      state.page = 1;
+      document.querySelectorAll(".zm-source-btn").forEach(function (x) { x.classList.toggle("on", x === b); });
       loadList();
     });
   });
@@ -3568,6 +3598,8 @@
     } catch (e) {}
   }
   function crmRole() { try { return sessionStorage.getItem("jiaye_crm_role"); } catch (e) { return null; } }
+  // 数据可见范围：主管理员 + 被授予管理权限的成员。账号管理（审批/停用/改主密码）仍只认 admin。
+  function crmSeeAll() { var r = crmRole(); return r === "admin" || r === "manager"; }
   function crmName() { try { return sessionStorage.getItem("jiaye_crm_name"); } catch (e) { return null; } }
   // 登录身份（admin 或成员邮箱），与后端 owner 字段同口径，用于权限比对
   function crmEmail() { try { return sessionStorage.getItem("jiaye_crm_email") || ""; } catch (e) { return ""; } }
@@ -3705,7 +3737,7 @@
   }
   function crmFrame(active, contentHtml) {
     var isAdmin = crmRole() === "admin";
-    var who = isAdmin ? "管理员" : (crmName() || "成员");
+    var who = isAdmin ? "管理员" : (crmRole() === "manager" ? (crmName() || "成员") + " · 管理权限" : (crmName() || "成员"));
     var on = crmGroupOf(active);
     var rail = crmNavModel(isAdmin).map(function (g) {
       return '<div class="crm-rail-item' + (g.k === on ? " on" : "") + '" data-grp="' + g.k + '">' +
@@ -3925,10 +3957,10 @@
     var recs = crmState.records;
     var doing = recs.filter(function (r) { return r.stage === "跟进中"; }).length;
     var bid = recs.filter(function (r) { return r.stage === "已投标"; }).length;
-    var isAdmin = crmRole() === "admin";
+    var isAdmin = crmSeeAll();
     var head = '<div class="crm-view-head">' +
       '<div><div class="crm-view-title">客户列表</div>' +
-      '<div class="crm-view-sub">仅自己可见的客户/项目档案（管理员可见全部并标注归属） · 跟进记录 · 附件</div></div>' +
+      '<div class="crm-view-sub">仅自己可见的客户/项目档案（管理员及获授权成员可见全部并标注归属） · 跟进记录 · 附件</div></div>' +
       '<div class="crm-chips"><span class="crm-chip">全部 <b>' + recs.length + "</b></span>" +
       '<span class="crm-chip">跟进中 <b>' + doing + "</b></span>" +
       '<span class="crm-chip">已投标 <b>' + bid + "</b></span>" +
@@ -3990,7 +4022,7 @@
   function crmRenderHome(box) {
     crmState.view = "home";
     var isAdmin = crmRole() === "admin";
-    var who = isAdmin ? "管理员" : (crmName() || "成员");
+    var who = isAdmin ? "管理员" : (crmRole() === "manager" ? (crmName() || "成员") + " · 管理权限" : (crmName() || "成员"));
     var recs = crmState.records;
     var today = crmDateKey(new Date());
     var ym = crmState.calYm || today.slice(0, 7);
@@ -4458,7 +4490,7 @@
   }
   function crmRenderOpps(box) {
     crmState.view = "opps";
-    var isAdmin = crmRole() === "admin";
+    var isAdmin = crmSeeAll();
     var all = crmState.opps;
     var open = crmOppOpen(all);
     var list = crmState.oppFilter ? all.filter(function (o) { return o.stage === crmState.oppFilter; }) : all;
@@ -4599,7 +4631,7 @@
       '<div class="crm-home-grid"><section class="crm-panel"><h4>按来源</h4>' + distBy("source") + "</section>" +
       '<section class="crm-panel"><h4>按客户（金额前 8）</h4>' + distBy("customer") + "</section></div>" +
       (noFollow.length ? '<section class="crm-panel"><h4>待补跟进</h4>' +
-        noFollow.slice(0, 10).map(function (o) { return crmOppRow(o, crmRole() === "admin"); }).join("") + "</section>" : ""));
+        noFollow.slice(0, 10).map(function (o) { return crmOppRow(o, crmSeeAll()); }).join("") + "</section>" : ""));
     crmBindFrame(box);
     box.querySelectorAll(".crm-opp-row").forEach(function (el) {
       el.addEventListener("click", function () { crmOpenOpp(box, el.dataset.id); });
@@ -4796,7 +4828,7 @@
   }
 
   function crmDriveView(box, files, me) {
-    var isAdmin = me === "admin";
+    var isAdmin = me === "admin" || crmSeeAll();
     var head = '<div class="crm-view-head">' +
       '<div><div class="crm-view-title">公司云盘</div>' +
       '<div class="crm-view-sub">报价单 / 项目案例 / 资质文件，全员共享 · 阿里云 OSS 存储（40GB/年）</div></div>' +
@@ -5072,12 +5104,13 @@
       function row(u, actions) {
         return '<div class="crm-user"><span class="crm-user-mail">' + esc(u.email) + "</span>" +
           (u.name ? '<span class="crm-user-name">' + esc(u.name) + "</span>" : "") +
+          (u.role === "manager" ? '<span class="crm-user-name">管理权限</span>' : "") +
           '<span class="crm-user-meta">申请 ' + esc(u.created) +
           (u.last_login ? " · 最近登录 " + esc(u.last_login) : "") + "</span>" +
           '<span class="crm-user-acts">' + actions + "</span></div>";
       }
       var body = '<div class="crm-view-head"><div><div class="crm-view-title">用户管理</div>' +
-        '<div class="crm-view-sub">审批账号申请 · 停用/恢复成员 · 重置密码</div></div></div>';
+        '<div class="crm-view-sub">审批账号申请 · 停用/恢复成员 · 重置密码 · 授予管理权限（可看全部客户与商机）</div></div></div>';
       body += '<div class="crm-sec"><h4>待审批（' + pending.length + "）</h4>" +
         (pending.length ? pending.map(function (u) {
           return row(u, '<button type="button" class="crm-u-act ok" data-act="approve" data-email="' + esc(u.email) + '">通过</button>' +
@@ -5086,7 +5119,10 @@
         "</div>";
       body += '<div class="crm-sec"><h4>成员（' + active.length + "）</h4>" +
         (active.length ? active.map(function (u) {
-          return row(u, '<button type="button" class="crm-u-act warn" data-act="reset_pw" data-email="' + esc(u.email) + '">重置密码</button>' +
+          return row(u, (u.role === "manager"
+            ? '<button type="button" class="crm-u-act no" data-act="set_role" data-role="user" data-email="' + esc(u.email) + '">取消管理权限</button>'
+            : '<button type="button" class="crm-u-act ok" data-act="set_role" data-role="manager" data-email="' + esc(u.email) + '">设为管理员</button>') +
+            '<button type="button" class="crm-u-act warn" data-act="reset_pw" data-email="' + esc(u.email) + '">重置密码</button>' +
             '<button type="button" class="crm-u-act warn" data-act="ban" data-email="' + esc(u.email) + '">停用（踢出）</button>' +
             '<button type="button" class="crm-u-act no" data-act="user_del" data-email="' + esc(u.email) + '">删除</button>');
         }).join("") : '<div class="crm-none">暂无成员</div>') +
@@ -5127,6 +5163,17 @@
               alert("新密码：" + d.new_password + "\n\n请复制发给本人。\n此密码只显示这一次，关闭后无法再查看。");
               crmRenderUsers(box);
             }).catch(function (e) { alert("重置失败：" + e.message); });
+            return;
+          }
+          if (act === "set_role") {
+            var toRole = b.dataset.role;
+            var tip = toRole === "manager"
+              ? "授予 " + email + " 管理权限？\n\n该成员将能查看并编辑全部成员的客户档案与商机（带归属标注）。\n不含审批账号、停用他人、重置他人密码、改主密码。\n\n授权后其已登录设备会被踢出，需重新登录生效。"
+              : "撤销 " + email + " 的管理权限？\n\n撤销后只能看自己的客户与商机，已登录设备被踢出，需重新登录。";
+            if (!confirm(tip)) return;
+            crmApi("set_role", { email: email, role: toRole }).then(function () {
+              crmRenderUsers(box);
+            }).catch(function (e) { alert("设置权限失败：" + e.message); });
             return;
           }
           crmApi(act, { email: email }).then(function () { crmRenderUsers(box); })
@@ -5228,7 +5275,7 @@
       (isNew ? "" :
         '<div class="crm-sec"><h4>该客户的商机（' + crmOppsOf(r.id).length + "）</h4>" +
         (crmOppsOf(r.id).length ? '<div class="crm-opp-list">' + crmOppsOf(r.id).map(function (o) {
-          return crmOppRow(o, crmRole() === "admin");
+          return crmOppRow(o, crmSeeAll());
         }).join("") + "</div>" : '<div class="crm-none">这个客户还没有商机</div>') +
         '<div class="crm-follow-add"><button id="crm-o-newfor" class="crm-btn ghost" type="button">＋ 为该客户新建商机</button></div></div>') +
       '<div class="crm-sec"><h4>资料附件（单文件 ≤ 25MB）</h4>' +

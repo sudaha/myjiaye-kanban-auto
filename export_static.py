@@ -586,8 +586,12 @@ def export_zm(out):
             "enquiry_no": d.get("business_code") or "",
             "has_pdf": False, "pdf_path": None,
             "it_hint": True,
-            "notice_type_name": d.get("buy_type") or "",
-            "column": "非招采购 · 采购公告",
+            "notice_type_name": d.get("column") or "",
+            "column": d.get("column") or "",
+            "section": d.get("section") or "feizhao",
+            "section_name": d.get("section_name") or "非招采购",
+            "buy_type": d.get("buy_type") or "",
+            "is_result": bool(d.get("is_result")),
             "is_new": False,
         }
         items.append(it)
@@ -627,7 +631,12 @@ def export_zm(out):
         "window_days": data.get("window_days"),
         "refresh_seconds": 3600,
         "selection_ready": False,
-        "selection_note": "中煤非招采购免登接口不返回技术参数与预算，本分区只列公告与报价截止提醒，不做选型判定",
+        "sections": {
+            "zhaobiao": len([x for x in items if x["section"] == "zhaobiao"]),
+            "feizhao": len([x for x in items if x["section"] == "feizhao"]),
+        },
+        "columns": sorted({x["column"] for x in items if x["column"]}),
+        "selection_note": "中国中煤供应链平台免登接口不返回技术参数与预算，本分区只列公告与报价/投标截止提醒，不做选型判定",
     })
     return len(items), 0
 

@@ -44,7 +44,7 @@
   <nav class="plats" id="plats">
     <button class="plat on" data-plat="zycg">央采询价招投标<span class="badge-n" id="n-zycg">-</span></button>
     <button class="plat" data-plat="rail">国铁商城批采招投标<span class="badge-n" id="n-rail">-</span></button>
-    <button class="plat" data-plat="zm">中煤非招采购<span class="badge-n" id="n-zm">-</span></button>
+    <button class="plat" data-plat="zm">中国中煤供应链平台<span class="badge-n" id="n-zm">-</span></button>
     <button class="plat" data-plat="poly">保利集团招标<span class="badge-n" id="n-poly">-</span></button>
     <button class="plat" data-plat="zh">中化招投标<span class="badge-n" id="n-zh">-</span></button>
     <button class="plat" data-plat="sy">欣奕华采购<span class="badge-n" id="n-sy">-</span></button>
@@ -63,6 +63,12 @@
     <button type="button" class="rail-source-btn zycg-source-btn on" data-source="">全部 <span id="zycg-source-all">-</span></button>
     <button type="button" class="rail-source-btn zycg-source-btn" data-source="询价">电子询价 <span id="zycg-source-xj">-</span></button>
     <button type="button" class="rail-source-btn zycg-source-btn" data-source="委托">单独委托项目 <span id="zycg-source-wt">-</span></button>
+  </section>
+
+  <section id="zm-source-status" class="rail-source-status hide">
+    <button type="button" class="rail-source-btn zm-source-btn on" data-source="">全部公告 <span id="zm-source-all">-</span></button>
+    <button type="button" class="rail-source-btn zm-source-btn" data-source="zhaobiao">招标采购 <span id="zm-source-zb">-</span></button>
+    <button type="button" class="rail-source-btn zm-source-btn" data-source="feizhao">非招采购 <span id="zm-source-fz">-</span></button>
   </section>
 
   <section class="filterbar" id="filterbar">
@@ -172,7 +178,7 @@
 </div>
 <script>
 (function () {
-  var HASH = "84983c60f7daadc1cb8698621f802c0d9f9a3c3c295c810748fb048115c186ec";
+  var HASH = "022ba7512dcf444aa8e53fdbb906785603295cf4a0cc3f248ec35ac88b5645d1";
   var KEY = "jiaye_auth_guest_v1";
   var gate = document.getElementById("gate");
   if (sessionStorage.getItem(KEY)) { gate.classList.add("gate-hide"); return; }

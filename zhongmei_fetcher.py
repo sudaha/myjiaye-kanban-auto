@@ -47,6 +47,24 @@ GAP = 5.0          # 实测 3 秒间隔仍触发「访问过于频繁」，详�
 BACKOFF = 25.0
 IT_CATS = ("服务器", "存储", "视频会议", "打印机", "网络安全", "网络", "计算机")
 
+# 两个板块的子栏目名称与 objType 映射均经页面原文 + 接口标题双向核对（2026-12-28）：
+#   招标侧左侧菜单「招标信息」，非招侧「非招信息」，两侧名称不同，不可互相套用。
+#   objType 数值由标题自证：招标 objType=1 返回 21167 条与页面「招标公告」条数一致。
+SECTIONS = {
+    "zhaobiao": {
+        "name": "招标采购",
+        "source": 2,
+        "cols": {1: "招标公告", 2: "变更公告", 3: "中标公告", 4: "候选人公示", 5: "终止公告"},
+    },
+    "feizhao": {
+        "name": "非招采购",
+        "source": 1,
+        "cols": {1: "采购公告", 2: "变更公告", 3: "中选公告", 4: "采购公示"},
+    },
+}
+# 结果类子栏目（中标/中选/候选人公示/终止）不是可参与商机，前端据此区分
+RESULT_COLS = ("中标公告", "中选公告", "候选人公示", "终止公告")
+
 
 def log(msg):
     print("[zhongmei] %s" % msg, flush=True)
@@ -137,7 +155,8 @@ def categorize(title, items):
     text = (title or "") + " " + " ".join(_material_core(it.get("materialName")) for it in (items or []))
     if any(k in text for k in NOT_IT):
         return "其他"
-    if "服务器" in text:
+    # 「C86计算节点设备」这类不含「服务器」字样，此前被归为其他而漏掉，实测漏过真实商机
+    if "服务器" in text or "计算节点" in text or "节点设备" in text:
         return "服务器"
     if any(k in text for k in ("统一存储", "磁盘阵列", "网络存储", "对象存储", "NAS", "SAN存储")):
         return "存储"
@@ -200,7 +219,7 @@ def split_material(s):
     return name, brand, model, spec
 
 
-def norm_item(row, detail):
+def norm_item(row, detail, section="feizhao", col_name="采购公告"):
     d = detail or {}
     items = d.get("items") or []
     prods = []
@@ -241,6 +260,10 @@ def norm_item(row, detail):
         "buy_type": row.get("buyTypeStr") or "",
         "item_type": row.get("itemTypeStr") or "",
         "obj_type": row.get("objType"),
+        "section": section,
+        "section_name": SECTIONS[section]["name"],
+        "column": col_name,
+        "is_result": col_name in RESULT_COLS,
         "products": prods,
         "brands": ",".join(sorted({p["brand"] for p in prods if p["brand"]})),
         "attachments": [{"name": f.get("fileName") or "", "url": f.get("fileUrl") or ""}
@@ -271,7 +294,10 @@ def save_json(path, obj):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=14, help="回溯天数（按发布 createTime 窗口）")
-    ap.add_argument("--obj-types", default="1", help="子栏目：1采购公告 2变更 3中选 4公示，逗号分隔")
+    ap.add_argument("--sections", default="both",
+                    help="板块：both=招标+非招（默认）/ zhaobiao=只招标 / feizhao=只非招")
+    ap.add_argument("--cols", default="all",
+                    help="子栏目：all=全部（默认）/ 逗号分隔的 objType，如 1,2（两侧通用编号）")
     objhelp = "只取前 N 条详情做样本验证"
     ap.add_argument("--limit-details", type=int, default=0, help=objhelp)
     ap.add_argument("--max-pages", type=int, default=40)
@@ -288,34 +314,43 @@ def main():
     start = end - dt.timedelta(days=args.days)
     ts = start.strftime("%Y-%m-%d 00:00:00")
     te = end.strftime("%Y-%m-%d 23:59:59")
-    log("窗口 %s ~ %s，子栏目 %s" % (ts, te, args.obj_types))
+    secs = ["zhaobiao", "feizhao"] if args.sections == "both" else [args.sections]
+    secs = [s for s in secs if s in SECTIONS]
+    picked = None if args.cols == "all" else {int(x) for x in args.cols.split(",") if x.strip()}
+    log("窗口 %s ~ %s，板块 %s，子栏目 %s" % (
+        ts, te, "+".join(SECTIONS[s]["name"] for s in secs), args.cols))
 
     rows = []
     seen = set()
-    for ot in [x.strip() for x in args.obj_types.split(",") if x.strip()]:
-        page = 1
-        while page <= args.max_pages:
-            body = {
-                "pageNo": page, "pageSize": args.page_size,
-                "keyword": "", "articleName": "", "businessCode": "",
-                "timeStart": ts, "timeEnd": te,
-                "bidPackageCode": "", "objTypes": "",
-                "objType": ot, "source": 1,
-            }
-            data = post(LIST_URL, body)
-            if not data or not data.get("rows"):
-                break
-            for r in data["rows"]:
-                rid = str(r.get("id"))
-                if rid not in seen:
-                    seen.add(rid)
-                    rows.append(r)
-            log("  objType=%s 第%d页 %d条（累计%d，总%s）" % (
-                ot, page, len(data["rows"]), len(rows), data.get("recordsTotal")))
-            if page >= int(data.get("total") or 1):
-                break
-            page += 1
-            time.sleep(GAP)
+    for sec in secs:
+        cfg = SECTIONS[sec]
+        for ot, col_name in cfg["cols"].items():
+            page = 1
+            while page <= args.max_pages:
+                body = {
+                    "pageNo": page, "pageSize": args.page_size,
+                    "keyword": "", "articleName": "", "businessCode": "",
+                    "timeStart": ts, "timeEnd": te,
+                    "bidPackageCode": "", "objTypes": "",
+                    "objType": ot, "source": cfg["source"],
+                }
+                data = post(LIST_URL, body)
+                if not data or not data.get("rows"):
+                    break
+                for r in data["rows"]:
+                    rid = str(r.get("id"))
+                    if rid not in seen:
+                        seen.add(rid)
+                        r["_section"] = sec
+                        r["_column"] = col_name
+                        rows.append(r)
+                log("  [%s/%s] 第%d页 %d条（累计%d，总%s）" % (
+                    cfg["name"], col_name, page, len(data["rows"]), len(rows),
+                    data.get("recordsTotal")))
+                if page >= int(data.get("total") or 1):
+                    break
+                page += 1
+                time.sleep(GAP)
 
     if not rows:
         log("窗口内零条，检查时间窗或限流")
@@ -328,6 +363,7 @@ def main():
     kept = []
     dropped = 0
     skipped_nongoods = 0
+    skipped_by_title = 0
     truncated = False
     for i, r in enumerate(rows):
         if deadline and time.time() > deadline:
@@ -336,6 +372,11 @@ def main():
                 args.max_seconds, i, len(rows)))
             break
         rid = str(r.get("id"))
+        # 无损前置过滤：标题已命中排除词时，无论物资清单是什么判类都必为「其他」，
+        # 取详情纯属浪费（该站详情限流严格）。2 天窗口 774 条里这类占大头。
+        if not args.no_detail and any(k in (r.get("articleName") or "") for k in NOT_IT):
+            skipped_by_title += 1
+            continue
         # 标的类型 0=工程 1=货物 2=服务。设备类采购只可能是货物，
         # 跳过工程/服务能省掉大量详情请求（该站详情接口限流敏感）。
         if not args.no_detail and not args.all_types and r.get("itemType") != 1:
@@ -349,7 +390,9 @@ def main():
             time.sleep(GAP)
         if not detail and not args.no_detail:
             log("  [skip] %s 详情取不到，本条跳过" % rid)
-        kept.append(norm_item(row=r, detail=detail))
+        kept.append(norm_item(row=r, detail=detail,
+                              section=r.get("_section", "feizhao"),
+                              col_name=r.get("_column", "采购公告")))
         if args.limit_details and i + 1 >= args.limit_details:
             log("  已达样本上限 %d，停止取详情" % args.limit_details)
             break
@@ -388,7 +431,8 @@ def main():
         "fetched_at": end.strftime("%Y-%m-%d %H:%M:%S"),
         "updated_at": end.strftime("%Y-%m-%d %H:%M:%S"),
         "window_days": args.days,
-        "obj_types": args.obj_types,
+        "sections": "+".join(SECTIONS[s]["name"] for s in secs),
+        "cols": args.cols,
         "truncated": truncated,
         "elapsed_seconds": int(time.time() - t0),
         "count": len(items),
@@ -396,8 +440,16 @@ def main():
     })
     save_json(CACHE, cache)
 
-    log("列表 %d 条（跳过工程/服务 %d 条）→ 取详情后判类，命中 IT 七类 %d 条入库，丢弃非 IT %d 条" % (
-        len(rows), skipped_nongoods, len(it_items), dropped))
+    log("列表 %d 条（标题排除 %d 条 / 工程服务 %d 条）→ 取详情后判类，命中 IT 七类 %d 条入库，丢弃非 IT %d 条" % (
+        len(rows), skipped_by_title, skipped_nongoods, len(it_items), dropped))
+    for sec in secs:
+        cnt = {}
+        for x in it_items:
+            if x.get("section") == sec:
+                cnt[x.get("column")] = cnt.get(x.get("column"), 0) + 1
+        log("  [%s] 命中分布：%s" % (
+            SECTIONS[sec]["name"],
+            "、".join("%s%d" % (k, v) for k, v in sorted(cnt.items())) or "0 条"))
     log("库内累计 %d 条，详情缓存 %d 条" % (len(items), len(cache)))
     for x in it_items[:8]:
         log("  %s | %s | %s | 截止=%s | 品牌=%s" % (
