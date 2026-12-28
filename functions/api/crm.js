@@ -3,7 +3,8 @@
 // 管理员：主密码（SHA-256 哈希存于下方）登录，登录时 email 填 "admin" 或留空。
 // 成员密码：PBKDF2-SHA256（10 万轮，随机盐）哈希存储，前端不持有明文。
 // 会话：crm:tok:<token> -> "admin" 或 邮箱（TTL 7 天）；crm:utok:<email> -> token 列表（踢出用）。
-// 限流：成员按邮箱 5 次失败锁 15 分钟；管理员 5 次失败锁 15 分钟。
+// 登录失败不限时锁定（LOCK_ENABLED=false，2026-12-28 按用户要求取消）；
+// crm:fail / crm:fail:<email> 仍记录连续失败次数供排查，但不再拦截登录。
 // KV 键：
 //   crm:records        -> {id: record} 全部客户/项目档案
 //   crm:opps           -> {id: opp}    全部商机（挂在客户档案下，可独立跟进）
@@ -13,10 +14,13 @@
 //   crm:utok:<email>   -> JSON [token]（TTL 7 天，随会话）
 //   crm:fail           -> 管理员连续失败次数（TTL 10 分钟）
 //   crm:fail:<email>   -> 成员连续失败次数（TTL 10 分钟）
-//   crm:lock / crm:lock:<email> -> "1"（TTL 15 分钟）
+//   crm:lock / crm:lock:<email> -> "1"（TTL 15 分钟）仅在 LOCK_ENABLED 时写入与判定
 //   crm:file:<uuid>    -> base64 附件内容
 const ADMIN_SHA = "54e90aecfb2e1783422add27903eaa5ba85d9491802de80542af4803c1deb431";
 const TOKEN_TTL = 60 * 60 * 24 * 7;
+// 登录失败不再限时锁定（用户 2026-12-28 明确要求取消 15 分钟冷冻）。
+// 仍保留失败计数用于排查与审计，只是不再据此拦截登录。
+const LOCK_ENABLED = false;
 const MAX_FAIL = 5;
 const LOCK_TTL = 15 * 60;
 const MAX_B64 = 34000000; // ≈25MB 二进制
@@ -99,7 +103,7 @@ async function identityOf(env, t) {
 
 async function failCount(env, key, lockKey) {
   const n = (Number(await env.ABANDONED.get(key)) || 0) + 1;
-  if (n >= MAX_FAIL) {
+  if (LOCK_ENABLED && n >= MAX_FAIL) {
     await env.ABANDONED.put(lockKey, "1", { expirationTtl: LOCK_TTL });
     await env.ABANDONED.delete(key);
     return "locked";
@@ -364,7 +368,7 @@ export async function onRequestPost(context) {
     const pw = String(body.password || "");
     // 管理员：邮箱留空或填 admin，校验主密码
     if (!email || email === "admin") {
-      if (await env.ABANDONED.get("crm:lock")) return json({ ok: false, error: "locked" }, 403);
+      if (LOCK_ENABLED && (await env.ABANDONED.get("crm:lock"))) return json({ ok: false, error: "locked" }, 403);
       // 迁移后主密码按 PBKDF2 加盐存 KV，公开仓库里的常量不再参与判定；
       // 只有 crm:admincred 尚未写入时才回退到旧常量，保证换密前不会把管理员锁在门外。
       const cred = await env.ABANDONED.get("crm:admincred", "json");
@@ -382,7 +386,7 @@ export async function onRequestPost(context) {
       return json({ ok: false, error: await failCount(env, "crm:fail", "crm:lock") }, 403);
     }
     // 成员
-    if (await env.ABANDONED.get("crm:lock:" + email)) return json({ ok: false, error: "locked" }, 403);
+    if (LOCK_ENABLED && (await env.ABANDONED.get("crm:lock:" + email))) return json({ ok: false, error: "locked" }, 403);
     const users = (await env.ABANDONED.get("crm:users", "json")) || {};
     const u = users[email];
     if (!u) return json({ ok: false, error: "账号不存在" }, 404);

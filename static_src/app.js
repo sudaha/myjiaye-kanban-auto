@@ -3720,7 +3720,7 @@
     box.innerHTML =
       '<div class="crm-login-wrap"><div class="crm-login-card">' +
       '<div class="crm-login-brand"><img src="/jiaye_logo.jpg" alt="">佳业 · 内部协作区</div>' +
-      '<p class="crm-login-sub">本区存放内部客户档案、销售进程与资料附件。<br><span class="crm-pw-tip">使用前请点击蓝色字体提交账号申请。</span>请使用管理员审批的账号登录。<br>连续 5 次错误将锁定 15 分钟。</p>' +
+      '<p class="crm-login-sub">本区存放内部客户档案、销售进程与资料附件。<br><span class="crm-pw-tip">使用前请点击蓝色字体提交账号申请。</span>请使用管理员审批的账号登录。<br>密码输错可直接重试，不限次数、不锁定。</p>' +
       '<div id="crm-login-pane">' +
       '<input type="email" id="crm-li-email" placeholder="邮箱" autocomplete="username">' +
       '<input type="password" id="crm-li-pw" placeholder="密码" autocomplete="current-password">' +
@@ -3767,7 +3767,7 @@
     }
     function errText(code) {
       return ({ pending: "账号待管理员审批，请等待", banned: "已进入停用名单，请联系管理员",
-        locked: "错误次数过多，已锁定，请 15 分钟后再试" }[code]) || "邮箱或密码错误";
+        locked: "密码错误，请直接重试" }[code]) || "邮箱或密码错误";
     }
     function doLogin() {
       clearErr();
