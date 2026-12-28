@@ -1,7 +1,45 @@
 {
- "updated_at": "2026-12-28 09:12:24",
- "total": 636,
+ "updated_at": "2026-12-28 10:34:07",
+ "total": 638,
  "items": [
+  {
+   "id": "1586813193891192833",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "关于招募琴台音乐厅2027年度印刷服务供应商的请示询比采购公告",
+   "code": "XBCG20261223000025",
+   "section_code": "XBCG20261223000025-0001",
+   "tenderer": "武汉琴台大剧院管理有限公司音乐厅分公司",
+   "agency": "",
+   "publish_date": "2026-12-28",
+   "publish_time": "2026-12-28 10:00:00",
+   "bid_end_time": "2026-12-30 16:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
+  {
+   "id": "1586790360351875073",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "title": "关于琴台音乐厅招募城际火车票机票供应商的请示询比采购公告",
+   "code": "XBCG20261223000005",
+   "section_code": "XBCG20261223000005-0001",
+   "tenderer": "武汉琴台大剧院管理有限公司音乐厅分公司",
+   "agency": "",
+   "publish_date": "2026-12-28",
+   "publish_time": "2026-12-28 10:00:00",
+   "bid_end_time": "2027-01-06 10:00:00",
+   "project_type": "",
+   "pattern": "",
+   "organize_form": "",
+   "category": null,
+   "it_hint": false,
+   "is_open": 1
+  },
   {
    "id": "1578474086522417152",
    "notice_type": 1,
@@ -741,7 +779,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1584596241131835393",
@@ -1653,7 +1691,7 @@
    "organize_form": "",
    "category": null,
    "it_hint": false,
-   "is_open": 1
+   "is_open": 0
   },
   {
    "id": "1579531900029554689",
