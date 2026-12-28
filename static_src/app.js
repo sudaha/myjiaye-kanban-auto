@@ -19,7 +19,7 @@
     // bid（招标公告·新源）2026-11-17 应用户要求暂时下线，#bid 回退到央采
     // 选型助手（picker）与商务单证（docs）2026-12-17 应用户要求下线：选型判定不准，
     // 单证页不再使用。代码与数据保留在库里，旧链接 #picker / #docs 一律回退到央采。
-    return h === "poly" || h === "rail" || h === "zh" || h === "sy" || h === "records" || h === "crm" ? h : "zycg";
+    return h === "poly" || h === "rail" || h === "zm" || h === "zh" || h === "sy" || h === "records" || h === "crm" ? h : "zycg";
   }
   var plat = platFromHash();
   var state = { page: 1, pageSize: 20, total: 0, filters: {}, items: [], loaded: false, picked: {}, availableDates: {}, dateBreakdown: {}, dateMonth: null, railSource: "", zycgSource: "", abandoned: {} };
@@ -3782,7 +3782,7 @@
       '<div class="crm-li-link"><a id="crm-fg-back" href="javascript:void 0">返回登录</a></div>' +
       "</div>" +
       '<div id="crm-reg-pane" class="hide">' +
-      '<input type="text" id="crm-reg-name" placeholder="姓名/备注（选填）" maxlength="40">' +
+      '<input type="text" id="crm-reg-name" placeholder="真实姓名（必填）" maxlength="20" required>' +
       '<input type="email" id="crm-reg-email" placeholder="邮箱（作为登录账号）" maxlength="80">' +
       '<input type="password" id="crm-reg-pw" placeholder="设置密码（至少 8 位）" maxlength="64">' +
       '<button id="crm-reg-go" class="crm-btn primary crm-btn-block" type="button">提交申请</button>' +
@@ -3837,8 +3837,17 @@
     });
     $("crm-reg-go").addEventListener("click", function () {
       clearErr();
+      // 真实姓名必填：管理员要靠它识别申请人，空着或填昵称一律不放行
+      var regName = $("crm-reg-name").value.trim();
+      if (!regName) { showErr("请填写真实姓名"); $("crm-reg-name").focus(); return; }
+      if (regName.length < 2) { showErr("真实姓名至少 2 个字"); $("crm-reg-name").focus(); return; }
+      if (!/^[\u4e00-\u9fa5A-Za-z·\s]+$/.test(regName)) {
+        showErr("真实姓名只能是中文或英文，不含数字与符号");
+        $("crm-reg-name").focus();
+        return;
+      }
       crmApi("register", {
-        name: $("crm-reg-name").value.trim(),
+        name: regName,
         email: $("crm-reg-email").value.trim(),
         password: $("crm-reg-pw").value
       }).then(function () {

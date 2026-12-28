@@ -14,6 +14,7 @@
   央采  data/board.db:announcements  end_time / purchase_company / enquiry_name
   保利  data/poly_items.json         bid_end_time / tenderer / title
   国铁  data/rail_items.json         bid_end_time / buyer / title
+  中煤  data/zhongmei_items.json     end_time / org_name / title
   中化  data/zh_items.json           bid_end / tenderer / project_name
   欣奕华 data/sy_items.json          end_time / company / title
 """
@@ -31,7 +32,7 @@ STATE = os.path.join(OUT, "sub_state.json")
 
 # 到档提醒：剩余多少小时以内算一档，每档只提醒一次
 TIERS = [48, 24, 4]
-PLAT_NAME = {"zycg": "央采", "poly": "保利", "rail": "国铁", "zh": "中化", "sy": "欣奕华"}
+PLAT_NAME = {"zycg": "央采", "poly": "保利", "rail": "国铁", "zm": "中煤", "zh": "中化", "sy": "欣奕华"}
 
 
 def load_json(name):
@@ -100,6 +101,7 @@ def collect():
     rows = rows_zycg()
     rows += rows_from_json("poly_items.json", "poly", "title", "tenderer", "bid_end_time")
     rows += rows_from_json("rail_items.json", "rail", "title", "buyer", "bid_end_time", "category")
+    rows += rows_from_json("zhongmei_items.json", "zm", "title", "org_name", "end_time", "category")
     rows += rows_from_json("zh_items.json", "zh", "project_name", "tenderer", "bid_end", "project_type")
     rows += rows_from_json("sy_items.json", "sy", "title", "company", "end_time")
     return rows

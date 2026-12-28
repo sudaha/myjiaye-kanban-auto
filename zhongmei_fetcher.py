@@ -278,8 +278,12 @@ def main():
     ap.add_argument("--page-size", type=int, default=100)
     ap.add_argument("--no-detail", action="store_true", help="只拉列表，不取详情（类目只能靠标题）")
     ap.add_argument("--all-types", action="store_true", help="连工程/服务也取详情（默认只取货物）")
+    ap.add_argument("--max-seconds", type=int, default=0,
+                    help="总耗时预算（秒），到点停止取详情并保留已抓结果；0=不限。CI 必须设，防止拖垮部署")
     args = ap.parse_args()
 
+    t0 = time.time()
+    deadline = t0 + args.max_seconds if args.max_seconds > 0 else None
     end = dt.datetime.now()
     start = end - dt.timedelta(days=args.days)
     ts = start.strftime("%Y-%m-%d 00:00:00")
@@ -324,7 +328,13 @@ def main():
     kept = []
     dropped = 0
     skipped_nongoods = 0
+    truncated = False
     for i, r in enumerate(rows):
+        if deadline and time.time() > deadline:
+            truncated = True
+            log("  已达时间预算 %ds，停止取详情（已抓 %d/%d 条，剩余下次继续）" % (
+                args.max_seconds, i, len(rows)))
+            break
         rid = str(r.get("id"))
         # 标的类型 0=工程 1=货物 2=服务。设备类采购只可能是货物，
         # 跳过工程/服务能省掉大量详情请求（该站详情接口限流敏感）。
@@ -359,7 +369,9 @@ def main():
     merged = dict(prev)
     # 完整跑（未设样本上限、未禁用详情）时，窗口内以本次判定为准：
     # 本次判为非 IT 的旧条目要剔除，否则归类修正后错误数据会一直留在库里。
-    if not args.limit_details and not args.no_detail:
+    # 只有完整跑完窗口才允许剔除：预算用尽/样本上限时本轮没抓全，
+    # 若照剔会把「这次没取到」误当成「已不该保留」，把历史条目删掉。
+    if not args.limit_details and not args.no_detail and not truncated:
         w0 = start.strftime("%Y-%m-%d")
         w1 = end.strftime("%Y-%m-%d")
         keep = {x["id"] for x in it_items}
@@ -377,6 +389,8 @@ def main():
         "updated_at": end.strftime("%Y-%m-%d %H:%M:%S"),
         "window_days": args.days,
         "obj_types": args.obj_types,
+        "truncated": truncated,
+        "elapsed_seconds": int(time.time() - t0),
         "count": len(items),
         "items": items,
     })

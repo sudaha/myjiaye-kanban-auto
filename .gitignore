@@ -20,3 +20,6 @@ python/
 
 # ������ OSS ƾ֤���Ͻ���⣩
 oss_config.json
+
+# zhongmei detail cache (6.6MB, local only; CI re-fetches with a time budget)
+data/zhongmei_details.json

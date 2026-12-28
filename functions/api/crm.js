@@ -341,8 +341,13 @@ export async function onRequestPost(context) {
   // ---- register：自助注册（不发验证邮件，邮箱即账号，需管理员审批） ----
   if (action === "register") {
     const email = String(body.email || "").trim().toLowerCase().slice(0, 80);
-    const name = String(body.name || "").slice(0, 40);
+    const name = String(body.name || "").trim().slice(0, 20);
     const pw = String(body.password || "");
+    // 真实姓名必填：前端校验可被绕过，服务端必须同样拦（管理员靠姓名识别申请人）
+    if (name.length < 2) return json({ ok: false, error: "请填写真实姓名（至少 2 个字）" }, 400);
+    if (!/^[\u4e00-\u9fa5A-Za-z·\s]+$/.test(name)) {
+      return json({ ok: false, error: "真实姓名只能是中文或英文，不含数字与符号" }, 400);
+    }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: "邮箱格式不正确" }, 400);
     if (pw.length < 8) return json({ ok: false, error: "密码至少 8 位" }, 400);
     const users = (await env.ABANDONED.get("crm:users", "json")) || {};

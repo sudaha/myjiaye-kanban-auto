@@ -98,7 +98,7 @@ T('sy nav button with badge','data-plat="sy">欣奕华采购<span class="badge-n
 T('sy platform meta declared','sy: { name: "欣奕华采购"' in app)
 T('sy hash route enabled','h === "sy"' in app)
 T('sy detail renderer wired','data/sy/detail/' in app and 'detailSy(d)' in app)
-T('sy deadline reuses zh countdown block','if (plat === "zh" || plat === "sy") {' in app)
+T('sy deadline reuses zh countdown block','plat === "zh" || plat === "sy"' in app)
 T('sy excluded from join/abandon buttons','var participatable = plat === "zycg" || plat === "poly" || plat === "rail";' in app)
 T('sy exported by static build','def export_sy' in exp and 'n_sy, p_sy = export_sy(out)' in exp)
 syscode=sysrc.split('"""')[-1]
@@ -166,6 +166,41 @@ T('presign uses rfc5987 chinese filename',"filename*=UTF-8''" in cjs)
 T('download base64 path kept as fallback','action === "drive_download"' in cjs and 'crmSaveB64' in app)
 T('blob saver deduplicated','crmSaveB64(d.b64, f.name, crmMime(f.name))' in app)
 T('drive download failure is surfaced to user','alert("下载失败："' in app)
+
+# 注册真实姓名必填（2026-12-28 用户要求：不是选填）
+T('register name input marked required','placeholder="真实姓名（必填）"' in app and 'id="crm-reg-name"' in app)
+T('register name no longer optional','姓名/备注（选填）' not in app)
+T('register blocks empty name client-side','请填写真实姓名' in app)
+T('register name validated server-side too','请填写真实姓名（至少 2 个字）' in cjs)
+_namecls = '/^[' + chr(92) + 'u4e00-' + chr(92) + 'u9fa5A-Za-z'
+T('register name rejects digits and symbols',_namecls in cjs and _namecls in app)
+
+# 登录失败不再限时锁定（2026-12-28 用户要求取消 15 分钟冷冻）
+T('login lockout disabled in backend','const LOCK_ENABLED = false' in cjs)
+T('both auth branches gated by lock switch',cjs.count('LOCK_ENABLED &&')>=3)
+T('lockout copy removed from login page','将锁定 15 分钟' not in app and '已锁定，请 15' not in app)
+T('login page states retries are unlimited','不限次数、不锁定' in app)
+
+# 中煤非招采购（2026-12-28 接入，排在国铁之后，类目口径与央采一致）
+T('zm nav sits right after rail','data-plat="rail"' in html and html.index('data-plat="zm"')>html.index('data-plat="rail"') and html.index('data-plat="zm"')<html.index('data-plat="poly"'))
+T('zm platform meta declared','zm: { name: "中煤非招采购"' in app)
+T('zm hash route enabled','h === "zm"' in app)
+T('zm detail renderer wired','function detailZm' in app and 'plat === "zm" ? detailZm(d)' in app)
+T('zm detail path wired','plat === "zm" ? "data/zm/detail/"' in app)
+T('zm exported by static build','def export_zm' in exp and 'n_zm, p_zm = export_zm(out)' in exp)
+T('zm collector avoids bare ambiguous words','NOT_IT' in open(os.path.join(ROOT,'zhongmei_fetcher.py'),encoding='utf-8').read())
+T('zm never fabricates a budget','站点未提供该字段' in app)
+T('zm in daily ci workflow','python zhongmei_fetcher.py' in open(os.path.join(ROOT,'.github','workflows','sync.yml'),encoding='utf-8').read())
+T('zm subscribed by deadline sentinel','"zhongmei_items.json", "zm"' in open(os.path.join(ROOT,'sub_watch.py'),encoding='utf-8').read())
+T('zm budget guard keeps history intact','not truncated' in open(os.path.join(ROOT,'zhongmei_fetcher.py'),encoding='utf-8').read())
+zmd=os.path.join(DIST,'data','zm')
+if os.path.isdir(zmd):
+	zl=json.load(open(os.path.join(zmd,'list.json'),encoding='utf-8'))
+	zs=json.load(open(os.path.join(zmd,'status.json'),encoding='utf-8'))
+	T('zm list exported',zl.get('total')==len(zl['items']) and len(zl['items'])>0,'total=%s'%zl.get('total'))
+	T('zm items tagged platform zm',all(x.get('platform')=='zm' for x in zl['items']))
+	T('zm active items carry deadline epoch',all(isinstance(x.get('end_ms'),int) for x in zl['items'] if x.get('is_end')==0))
+	T('zm detail json per item',all(os.path.isfile(os.path.join(zmd,'detail','%s.json'%x['id'])) for x in zl['items']))
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))
