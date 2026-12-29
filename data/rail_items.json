@@ -1,14 +1,14 @@
 {
-  "updated_at": "2026-12-28 10:59:19",
+  "updated_at": "2026-12-29 09:52:37",
   "source_status": {
     "cg95306": "公开可采集：无需key、无需登录；附件下载需登录",
     "mall95306_batch": "批量采购专区需SSO登录态（serviceTicket/Authorization）；无需API key"
   },
   "filter_scope": "店铺相关PC+软通华方/清华同方+无明确品牌限制+IT行业相关；排除会议平板等商显",
   "meta": {
-    "start": "2026-08-30",
-    "end": "2026-12-28",
-    "request_count": 24
+    "start": "2026-12-15",
+    "end": "2026-12-29",
+    "request_count": 14
   },
   "count": 122,
   "items": [
@@ -194,7 +194,7 @@
         "防火墙"
       ],
       "project_code": "2026-TKY-FW-DZ-KY-2612-007",
-      "is_open": 1
+      "is_open": 0
     },
     {
       "id": "5207a4f6bacc14e3098bf839e0e07b74",
