@@ -3752,6 +3752,7 @@
         (m.source_type === "official" ? " checked" : "") + '>' +
         '<span class="verify-model-name">' + esc(m.brand + " " + m.model) + "</span>" +
         '<span class="verify-model-cpu">' + esc(m.cpu) + "</span>" +
+        (m.origin === "web" ? '<span class="verify-src ok">全网发现 ' + esc(m.added_at || "") + "</span>" : "") +
         '<a class="verify-model-link" href="' + esc(m.url) + '" target="_blank">官网</a></label>';
     }).join("");
     var keyNote = d.configured ? "" :
@@ -3811,7 +3812,8 @@
         aiApi("web_compare", { requirement: text, hints: ($("verify-hints") || {}).value || "" })
           .then(function (r) {
             run.disabled = false;
-            st.textContent = "核验完成" + (r.search_via === "bing-fallback" ? "（搜索降级到 Bing，结果质量较低）" : "");
+            st.textContent = "核验完成" + (r.registry_added ? "，已自动登记 " + r.registry_added + " 个型号（下次选登记表模式即免搜索费）" : "") +
+              (r.search_via === "bing-fallback" ? "（搜索降级到 Bing，结果质量较低）" : "");
             st.style.color = "#27ae60";
             renderVerifyResult(r);
           }).catch(function (e) {
@@ -3863,7 +3865,8 @@
       var head = '<div class="verify-card-h"><span class="verify-card-name">' + esc(m.brand + " " + m.model) + "</span>" +
         '<span class="verify-src ' + (m.source_type === "official" ? "official" : "third") + '">' +
         (m.source_type === "official" ? "品牌官网" : (m.source_type === "third" ? "第三方来源" : "厂商站点·来源待确认")) + "</span>" +
-        (m.fetched ? '<span class="verify-src ok">已抓取官网原文</span>' : '<span class="verify-src bad">未抓取：' + esc(m.fetch_error || "") + "</span>") +
+        (m.fetched ? '<span class="verify-src ok">' + (m.used_cache ? "使用缓存正文（" + esc(m.cached_at || "") + "）" : "已抓取官网原文") + "</span>"
+          : '<span class="verify-src bad">未抓取：' + esc(m.fetch_error || "") + "</span>") +
         '<a class="verify-model-link" href="' + esc(m.url) + '" target="_blank">打开官网规格页</a></div>';
       if (!m.fetched) {
         html += '<div class="verify-card">' + head +
@@ -4666,7 +4669,9 @@
       var reg = (d.registry || []).map(function (m) {
         return '<div class="crm-user"><span class="crm-user-mail">' + esc(m.brand + " " + m.model) + "</span>" +
           '<span class="crm-user-name">' + esc(m.cpu) + "</span>" +
-          '<span class="crm-user-name">' + (m.source_type === "official" ? "品牌官网" : "第三方") + "</span>" +
+          '<span class="crm-user-name">' + (m.source_type === "official" ? "品牌官网" : (m.source_type === "third" ? "第三方" : "厂商站点·待确认")) + "</span>" +
+          '<span class="crm-user-name">' + (m.origin === "web" ? "全网发现 " + (m.added_at || "") : "内置") + "</span>" +
+          (m.origin === "web" ? '<button type="button" class="crm-u-act no" data-regdel="' + esc(m.url) + '">移除</button>' : "") +
           '<a class="crm-u-act ok" href="' + esc(m.url) + '" target="_blank">官网规格页</a></div>';
       }).join("");
       var html = '<div class="crm-view-head"><div><div class="crm-view-title">模型密钥</div>' +
@@ -4684,9 +4689,17 @@
         '<div class="crm-kb-readonly">安全说明：密钥提交后只存服务端 KV，前端与浏览器缓存均不留存；检测会真调一次大模型验证。' +
         '官网核验需登录内部协作才能用，并按身份限速，避免密钥被滥用刷量。</div></div></div>' +
         '<div class="crm-sec"><h4>已登记的官网规格页（' + (d.registry || []).length + '）</h4>' + reg +
-        '<div class="crm-kb-readonly">仅收录已实际抓取验证过的品牌官网页；第三方经销商页不登记为官网。新增品牌官网页需先验证可抓。</div></div>';
+        '<div class="crm-kb-readonly">内置条目为已验证官网页；标「全网发现」的由全网核验成功后自动入库（只收已成功抓到正文的厂商页，第三方经销商页不收）。' +
+        '走登记表模式复用时不产生搜索/抓取费，但模型比对的 token 费仍按次计。全网发现的条目可移除，内置条目不可删。</div></div>';
       box.innerHTML = crmFrame("aikey", html);
       crmBindFrame(box);
+      box.querySelectorAll("button[data-regdel]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (!confirm("移除该登记条目？\n\n只从登记表移除，不影响官网页面本身。移除后全网模式仍可能再次发现它。")) return;
+          aiApi("reg_delete", { url: b.dataset.regdel }).then(function () { crmRenderAiKey(box); })
+            .catch(function (e) { alert("移除失败：" + e.message); });
+        });
+      });
       var advBtn = $("crm-ai-adv-toggle");
       if (advBtn) advBtn.addEventListener("click", function () {
         var p = $("crm-ai-adv");

@@ -19,7 +19,7 @@ const RL_TTL = 3600;
 
 // 官网规格页登记表：只收录已实际抓取验证过的官方页面。
 // source_type=official 表示品牌官网；第三方页一律不在此登记，避免冒充官网。
-const REGISTRY = [
+const BUILTIN_REGISTRY = [
   { id: "hw-w515", brand: "华为", model: "擎云 W515", cpu: "麒麟990（ARM）",
     url: "https://qingyun.huawei.com/qingyun/desktops/qingyun-w515/specs/", source_type: "official" },
   { id: "hw-w585x", brand: "华为", model: "擎云 W585x", cpu: "（官网未明示架构）",
@@ -33,6 +33,55 @@ const REGISTRY = [
   { id: "sf-ngfw", brand: "深信服", model: "下一代防火墙 AF", cpu: "—",
     url: "https://www.sangfor.com.cn/sangfor-security/ngfw", source_type: "official" },
 ];
+
+// ===== 登记表：内置 + 全网发现自动入库（KV），下次走登记表模式即不再产生搜索费 =====
+// 只收已成功抓到正文的来源；正文同时缓存，直抓失败时用缓存兜底并如实标注缓存日期。
+// 缓存正文只作兜底，优先实时直抓以保证参数新鲜；管理员可删除误收条目。
+const REG_MAX = 200;
+const REG_TTL_DAYS = 30;
+const REG_KV = "crm:ai_registry";
+
+async function getRegistry(env) {
+  const saved = (await env.ABANDONED.get(REG_KV, "json")) || [];
+  const byUrl = new Map();
+  for (const m of BUILTIN_REGISTRY) byUrl.set(m.url, { ...m, origin: "builtin" });
+  for (const m of saved) {
+    if (!m || !m.url) continue;
+    if (byUrl.has(m.url)) continue;
+    byUrl.set(m.url, { ...m, origin: "web" });
+  }
+  return Array.from(byUrl.values());
+}
+
+// 全网核验成功后把命中的厂商页登记下来（按 URL 去重，保留最早添加时间）
+async function saveDiscovered(env, specs, identity) {
+  const saved = (await env.ABANDONED.get(REG_KV, "json")) || [];
+  const byUrl = new Map(saved.map((m) => [m.url, m]));
+  const builtinUrls = new Set(BUILTIN_REGISTRY.map((m) => m.url));
+  let added = 0;
+  for (const s of specs) {
+    if (!s.ok || !s.text || s.text.length < 80) continue;
+    if (s.source_type === "third" || builtinUrls.has(s.url)) continue;
+    if (byUrl.has(s.url)) {
+      const old = byUrl.get(s.url);
+      old.text_cache = s.text.slice(0, SPEC_CAP);
+      old.cached_at = new Date().toISOString().slice(0, 10);
+      byUrl.set(s.url, old);
+      continue;
+    }
+    byUrl.set(s.url, {
+      id: "web-" + s.url.replace(/[^a-zA-Z0-9]/g, "").slice(-24),
+      brand: s.brand || hostOf(s.url), model: (s.model || "").slice(0, 60),
+      cpu: "（见官网页）", url: s.url, source_type: s.source_type || "待确认",
+      added_at: new Date().toISOString().slice(0, 10), added_by: identity,
+      text_cache: s.text.slice(0, 6000), cached_at: new Date().toISOString().slice(0, 10),
+    });
+    added++;
+  }
+  const arr = Array.from(byUrl.values()).slice(-REG_MAX);
+  if (added || specs.some((s) => s.ok)) await env.ABANDONED.put(REG_KV, JSON.stringify(arr));
+  return added;
+}
 
 function json(obj, status) {
   return new Response(JSON.stringify(obj), {
@@ -393,9 +442,11 @@ export async function onRequestPost(context) {
   if (action === "key_status") {
     if (!identity) return json({ ok: false, error: "forbidden" }, 403);
     const meta = (await env.ABANDONED.get("crm:ai_meta", "json")) || {};
+    const registry = await getRegistry(env);
     return json({ ok: true, configured: !!(await getKey(env)), tail4: meta.tail4 || "", model: meta.model || DS_MODEL,
-      base_url: meta.base_url || DS_BASE, set_at: meta.set_at || "", registry: REGISTRY.map((m) => ({
-        id: m.id, brand: m.brand, model: m.model, cpu: m.cpu, url: m.url, source_type: m.source_type })) });
+      base_url: meta.base_url || DS_BASE, set_at: meta.set_at || "", registry: registry.map((m) => ({
+        id: m.id, brand: m.brand, model: m.model, cpu: m.cpu, url: m.url, source_type: m.source_type,
+        origin: m.origin || "builtin", added_at: m.added_at || "", cached_at: m.cached_at || "" })) });
   }
 
   // 连通性自检：固定目标、无参数、不带密钥，只回报平台到 DeepSeek 的可达性与上游状态。
@@ -426,10 +477,12 @@ export async function onRequestPost(context) {
   // 用于确认平台能否真抓到官网原文——若被反爬拦截，全部条款会判「无法核验」，
   // 此时谈选型精准度没有意义，必须先暴露出来（2026-12-29）。
   if (action === "spec_probe") {
-    const results = await Promise.all(REGISTRY.map(async (m) => {
+    const registry = await getRegistry(env);
+    const results = await Promise.all(registry.map(async (m) => {
       const got = await fetchSpec(m.url);
-      return { id: m.id, brand: m.brand, model: m.model, url: m.url,
+      return { id: m.id, brand: m.brand, model: m.model, url: m.url, origin: m.origin || "builtin",
         ok: got.ok, chars: got.ok ? got.text.length : 0, error: got.ok ? "" : got.error,
+        has_cache: !!m.text_cache, cached_at: m.cached_at || "",
         head: got.ok ? got.text.slice(0, 80) : "" };
     }));
     return json({ ok: true, results });
@@ -547,13 +600,23 @@ export async function onRequestPost(context) {
 
     const key = await getKey(env);
     if (!key) return json({ ok: false, error: "管理员尚未配置 DeepSeek 密钥，无法核验" }, 400);
-    const chosen = REGISTRY.filter((m) => ids.indexOf(m.id) >= 0);
+    const registry = await getRegistry(env);
+    const chosen = registry.filter((m) => ids.indexOf(m.id) >= 0);
     if (!chosen.length) return json({ ok: false, error: "所选型号不在登记表内" }, 400);
-    // 并行抓取：串行 4 个页面最坏 48 秒，叠加大模型调用容易撞平台超时上限
+    // 并行直抓（免费、参数新鲜）；直抓失败才用入库时缓存的正文兜底，并标注缓存日期
     const specs = await Promise.all(chosen.map(async (m) => {
       const got = await fetchSpec(m.url);
+      let text = got.ok ? got.text : "";
+      let usedCache = false;
+      if (!text && m.text_cache) {
+        const ageDays = m.cached_at ? (Date.now() - new Date(m.cached_at).getTime()) / 86400000 : 999;
+        if (ageDays <= REG_TTL_DAYS) {
+          text = m.text_cache; usedCache = true;
+        }
+      }
       return { id: m.id, brand: m.brand, model: m.model, url: m.url, source_type: m.source_type,
-        ok: got.ok, text: got.ok ? got.text : "", error: got.ok ? "" : got.error };
+        ok: !!text, text, error: got.ok ? "" : got.error,
+        used_cache: usedCache, cached_at: usedCache ? (m.cached_at || "") : "" };
     }));
     let result;
     try { result = await deepseekCompare(key, requirement, specs); }
@@ -561,13 +624,26 @@ export async function onRequestPost(context) {
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
     return json({ ok: true, requirement: requirement.slice(0, 4000), clauses: result.clauses || [],
       models: (result.models || []).map((m) => {
-        const reg = REGISTRY.find((x) => x.id === m.id) || {};
+        const reg = registry.find((x) => x.id === m.id) || {};
         const sp = specs.find((x) => x.id === m.id) || {};
         return { id: m.id, brand: reg.brand || "", model: reg.model || "", url: reg.url || "",
           source_type: reg.source_type || "", fetched: !!sp.ok, fetch_error: sp.error || "",
+          used_cache: !!sp.used_cache, cached_at: sp.cached_at || "",
           verdicts: m.verdicts || [] };
       }),
       note: result.note || "", fetched_at: new Date().toISOString() });
+  }
+
+  // 管理员删除误收的登记条目（内置条目不可删，只能删全网发现的）
+  if (action === "reg_delete") {
+    if (identity !== "admin") return json({ ok: false, error: "forbidden" }, 403);
+    const url = String(body.url || "").trim();
+    if (!url) return json({ ok: false, error: "缺少 url" }, 400);
+    const saved = (await env.ABANDONED.get(REG_KV, "json")) || [];
+    const left = saved.filter((m) => m && m.url !== url);
+    if (left.length === saved.length) return json({ ok: false, error: "该条目不在可删登记表内（内置条目不可删）" }, 400);
+    await env.ABANDONED.put(REG_KV, JSON.stringify(left));
+    return json({ ok: true, url, left: left.length });
   }
 
   // 全网核验：任意品牌任意型号，现场搜索 → 筛厂商页 → 抓原文 → 大模型逐条比对
@@ -615,7 +691,9 @@ export async function onRequestPost(context) {
     try { result = await deepseekCompare(key, requirement, specs); }
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
-    return json({ ok: true, mode: "web", queries, search_via: searchVia,
+    // 命中并已抓到正文的厂商页自动入登记表，下次走登记表模式即不再产生搜索/抓取费
+    const regAdded = await saveDiscovered(env, specs, identity);
+    return json({ ok: true, mode: "web", queries, search_via: searchVia, registry_added: regAdded,
       searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })),
       candidates: cands.map((c) => ({ url: c.url, domain: c.domain, title: c.title, kind: c.kind })),
       clauses: result.clauses || [],
