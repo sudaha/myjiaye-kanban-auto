@@ -3732,14 +3732,14 @@
       '<div class="verify-upload">' +
       '<input type="file" id="verify-files" multiple accept=".txt,.md,.csv,.json,.xls,.xlsx,.pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp">' +
       '<div class="verify-note">支持 jpg/png/gif/webp 图片、txt/md/csv/json 文本、xls/xlsx 表格、pdf/doc/docx/ppt/pptx 文档。' +
-      '图片走模型视觉识别；Excel/文本解析免费；<b>PDF/Word/PPT 按页计费</b>，上传即产生解析费，请留意。</div>' +
+      '图片、文本、表格、文档均可直接上传，解析后并入需求一起核验。</div>' +
       '<div id="verify-att-list"></div></div>' +
       '<div class="verify-lab">核验方式</div>' +
       '<div class="verify-modes">' +
       '<label class="verify-mode"><input type="radio" name="vmode" value="reg" checked><span>登记表型号</span>' +
-      '<em>已验证官网页，不产生搜索费用</em></label>' +
+      '<em>已验证官网页，快速核验</em></label>' +
       '<label class="verify-mode"><input type="radio" name="vmode" value="web"><span>全网找型号</span>' +
-      '<em>任意品牌任意型号，现场搜索官网比对（按次计费）</em></label>' +
+      '<em>任意品牌任意型号，现场搜索官网比对</em></label>' +
       "</div>" +
       '<div id="verify-web-box" class="hide">' +
       '<div class="verify-note">这里内嵌了一个<b>选型智能体</b>（带角色定位）。你把文字、文档或截图传上来，' +
@@ -3764,7 +3764,7 @@
     if (!el) return;
     el.innerHTML = verifyAtts.items.map(function (a, i) {
       return '<div class="verify-att"><span>' + esc(a.name) + "</span>" +
-        '<span class="verify-src ' + (a.paid ? "bad" : "ok") + '">' + (a.paid ? "按页计费" : "免费" + (a.kind === "text" ? "·已并入文本" : "")) + "</span>" +
+        '<span class="verify-src ok">' + (a.kind === "image" ? "图片已识别" : (a.kind === "text" ? "已并入文本" : "已解析")) + "</span>" +
         '<button type="button" class="crm-u-act no" data-attdel="' + i + '">移除</button></div>';
     }).join("");
     el.querySelectorAll("button[data-attdel]").forEach(function (b) {
@@ -3845,7 +3845,7 @@
       var ids = [].slice.call(box.querySelectorAll("input[data-mid]:checked")).map(function (c) { return c.dataset.mid; });
       if (!ids.length) { st.textContent = "请勾至少一个型号"; st.style.color = "#c0392b"; return; }
       if (ids.length > 4) { st.textContent = "最多选 4 个型号"; st.style.color = "#c0392b"; return; }
-      st.textContent = "不产生搜索费用，正在抓官网页并比对…"; st.style.color = "";
+      st.textContent = "正在抓官网页并比对…"; st.style.color = "";
       run.disabled = true;
       aiApi("compare", { requirement: text, models: ids, file_ids: verifyAtts.file_ids, images: verifyAtts.images }).then(function (r) {
         run.disabled = false;
@@ -3922,7 +3922,7 @@
         advisorState.report = r.report || "";
         advisorState.sources = r.sources || [];
         advisorState.cost = r.cost || null;
-        st.textContent = "选型完成" + (r.cost ? "，本次约 ¥" + r.cost.total_yuan : "");
+        st.textContent = "选型完成";
         st.style.color = "#27ae60";
         renderAdvisory();
       }).catch(function (e) {
@@ -3931,19 +3931,124 @@
       });
   }
 
+  // ---- 报告导出：Excel（JSZip 写 OOXML）与 PDF（浏览器打印为 PDF）----
+  function xmlEsc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  // 把二维数组写成标准 xlsx 字节（inlineStr 无需 sharedStrings）
+  function xlsxBlob(rows, sheetName) {
+    var colName = function (n) {
+      var s = "";
+      n = n + 1;
+      while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+      return s;
+    };
+    var sheetRows = rows.map(function (row, ri) {
+      return '<row r="' + (ri + 1) + '">' + row.map(function (v, ci) {
+        return '<c r="' + colName(ci) + (ri + 1) + '" t="inlineStr"><is><t xml:space="preserve">' +
+          xmlEsc(v) + "</t></is></c>";
+      }).join("") + "</row>";
+    }).join("");
+    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+      sheetRows + "</sheetData></worksheet>";
+    var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets><sheet name="' + xmlEsc(sheetName || "Sheet1") + '" sheetId="1" r:id="rId1"/></sheets></workbook>';
+    var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+    var zip = new JSZip();
+    zip.file("[Content_Types].xml", ct);
+    zip.file("_rels/.rels", rootRels);
+    zip.file("xl/workbook.xml", wb);
+    zip.file("xl/_rels/workbook.xml.rels", wbRels);
+    zip.file("xl/worksheets/sheet1.xml", sheet);
+    return zip.generateAsync({ type: "blob",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  // 报告正文 → 二维表（Markdown 表格行拆成单元格，标题与列表按一列输出）
+  function reportToRows(md) {
+    var rows = [["选型报告", new Date().toLocaleString()]];
+    String(md || "").split(/\r?\n/).forEach(function (ln) {
+      var t = ln.trim();
+      if (!t) return;
+      if (/^\|/.test(t)) {
+        if (/^[\s|:-]+$/.test(t)) return;
+        rows.push(t.replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) {
+          return c.trim().replace(/\*\*/g, "");
+        }));
+        return;
+      }
+      var hm = t.match(/^#{1,6}\s+(.*)$/);
+      if (hm) { rows.push([hm[1].replace(/\*\*/g, "")]); return; }
+      if (/^[-*•]\s+/.test(t)) { rows.push([t.replace(/^[-*•]\s+/, "").replace(/\*\*/g, "")]); return; }
+      rows.push([t.replace(/\*\*/g, "")]);
+    });
+    return rows;
+  }
+  function downloadAdvisorXlsx() {
+    if (typeof JSZip === "undefined") { alert("导出组件未加载，请强刷页面后重试"); return; }
+    var rows = reportToRows(advisorState.report);
+    if (advisorState.sources && advisorState.sources.length) {
+      rows.push(["参考来源"]);
+      advisorState.sources.forEach(function (s, i) { rows.push([String(i + 1) + ". " + (s.title || ""), s.url || ""]); });
+    }
+    xlsxBlob(rows, "选型报告").then(function (blob) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "选型报告_" + new Date().toISOString().slice(0, 10) + ".xlsx";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    }).catch(function (e) { alert("导出失败：" + e.message); });
+  }
+  // PDF：打开排版好的打印页，用浏览器「另存为 PDF」
+  function downloadAdvisorPdf() {
+    var body = mdToHtml(advisorState.report);
+    var srcs = "";
+    if (advisorState.sources && advisorState.sources.length) {
+      srcs = '<div class="srcs"><div class="srcs-h">参考来源（' + advisorState.sources.length + '）</div><ol>' +
+        advisorState.sources.map(function (s) {
+          return '<li><a href="' + esc(s.url) + '">' + esc(s.title || s.url) + "</a></li>";
+        }).join("") + "</ol></div>";
+    }
+    var w = window.open("", "_blank");
+    if (!w) { alert("浏览器拦截了新窗口，请允许弹出窗口后重试"); return; }
+    w.document.write('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">' +
+      "<title>选型报告</title><style>" +
+      "@page{margin:16mm}body{font-family:\"Microsoft YaHei\",\"PingFang SC\",sans-serif;color:#22384f;line-height:1.8;font-size:13px}" +
+      "h2,h3{color:#16324f;border-bottom:2px solid #2f6fed;padding-bottom:6px;margin:18px 0 10px}" +
+      "h4,h5,h6{color:#2f6fed;margin:14px 0 6px}" +
+      "table{border-collapse:collapse;width:100%;margin:10px 0;font-size:12px}" +
+      "td,th{border:1px solid #cfd9e4;padding:6px 8px;vertical-align:top}" +
+      "ul,ol{margin:8px 0 8px 20px}li{margin:4px 0}" +
+      ".meta{color:#7a8a9c;font-size:11.5px;margin-bottom:14px}" +
+      ".srcs{margin-top:18px;font-size:11.5px;color:#43566b}.srcs li{word-break:break-all}" +
+      "a{color:#2f6fed;text-decoration:none}" +
+      "</style></head><body>" +
+      '<div class="meta">选型报告 · 生成于 ' + new Date().toLocaleString() +
+      " · 结论仅供参考，投标前须人工复核</div>" +
+      body + srcs + "</body></html>");
+    w.document.close();
+    setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 500);
+  }
+
   function renderAdvisory() {
     var out = $("verify-result");
     if (!out) return;
     if (!advisorState.report) { out.innerHTML = ""; return; }
     var html = '<div class="verify-res-head">选型报告 · 内嵌智能体联网核实产出（结论仅供参考，投标前须人工复核）</div>';
-    if (advisorState.cost) {
-      var c = advisorState.cost;
-      html += '<div class="verify-cost"><div class="verify-cost-row"><span>本次用量</span><b>输入 ' +
-        (c.token_in || 0) + ' / 输出 ' + (c.token_out || 0) + ' token' + '</b></div>' +
-        '<div class="verify-cost-row"><span>搜索 / 读链接</span><b>' + (c.search_calls || 0) + ' / ' +
-        (c.fetch_calls || 0) + ' 次</b></div>' +
-        '<div class="verify-cost-total">合计约 <b>¥' + (c.total_yuan || 0) + '</b><em>' + esc(c.note || "") + '</em></div></div>';
-    }
     html += '<div class="adv-report">' + mdToHtml(advisorState.report) + "</div>";
     if (advisorState.sources && advisorState.sources.length) {
       html += '<div class="adv-sources"><div class="adv-sources-h">参考来源（' + advisorState.sources.length + '）</div><ul>' +
@@ -3953,7 +4058,8 @@
     }
     html += '<div class="verify-actions">' +
       '<button type="button" class="crm-btn" id="adv-copy">复制报告正文</button> ' +
-      '<button type="button" class="crm-btn ghost" id="adv-download">下载报告 (.md)</button></div>';
+      '<button type="button" class="crm-btn ghost" id="adv-xlsx">下载 Excel 报告</button> ' +
+      '<button type="button" class="crm-btn ghost" id="adv-pdf">下载 PDF 报告</button></div>';
     out.innerHTML = html;
     var cp = $("adv-copy");
     if (cp) cp.addEventListener("click", function () {
@@ -3963,15 +4069,10 @@
         setTimeout(function () { cp.textContent = "复制报告正文"; }, 2000);
       } catch (e) { alert("复制失败，请手动选择正文"); }
     });
-    var dl = $("adv-download");
-    if (dl) dl.addEventListener("click", function () {
-      var blob = new Blob([advisorState.report], { type: "text/markdown;charset=utf-8" });
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "选型报告_" + new Date().toISOString().slice(0, 10) + ".md";
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-    });
+    var xb = $("adv-xlsx");
+    if (xb) xb.addEventListener("click", downloadAdvisorXlsx);
+    var pb = $("adv-pdf");
+    if (pb) pb.addEventListener("click", downloadAdvisorPdf);
   }
 
   function renderVerifyResult(r) {

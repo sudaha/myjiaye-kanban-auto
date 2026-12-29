@@ -425,6 +425,17 @@ const PRICE_SEARCH = 5 / 1000;
 const PRICE_FETCH = 5 / 1000;
 const PRICE_PARSE_PAGE = 1.5 / 1000;
 
+// 费用仅主管理员可见：普通成员与「被任命的小管理员(manager)」看不到每次花费，
+// 只体现在总管理员的「用量统计」后台（2026-12-29 用户要求）。
+// token 用量也仅主管理员可见（普通成员/被任命的小管理员无需知道，也不该据此推算花费）
+function usageOnly(identity, usage) {
+  return identity === "admin" ? usage : null;
+}
+
+function costOnly(identity, usage) {
+  return identity === "admin" ? costOf(usage) : null;
+}
+
 function isPeakNow() {
   const bj = new Date(Date.now() + 8 * 3600 * 1000);
   const day = bj.getUTCDay();            // 0=周日
@@ -923,7 +934,7 @@ export async function onRequestPost(context) {
     }));
     } catch (e) {
       return json({ ok: true, probe_error: (e && e.message) || "探针异常",
-        stack_head: (e && e.stack ? String(e.stack).split("\n")[0] : ""), usage, cost: costOf(usage) });
+        stack_head: (e && e.stack ? String(e.stack).split("\n")[0] : ""), usage, cost: costOnly(identity, usage) });
     }
     let cmp = null, cmpErr = "";
     try { cmp = await deepseekCompare(key, sample, specs, { file_ids: [], images: [] }); addUsage(usage, cmp.usage); }
@@ -1030,7 +1041,7 @@ export async function onRequestPost(context) {
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
     await logUsage(env, identity, "registry", usage, costOf(usage));
-    return json({ ok: true, requirement: requirement.slice(0, 4000), clauses: result.clauses || [], usage: usage, cost: costOf(usage),
+    return json({ ok: true, requirement: requirement.slice(0, 4000), clauses: result.clauses || [], usage: usageOnly(identity, usage), cost: costOnly(identity, usage),
       models: (result.models || []).map((m) => {
         const reg = registry.find((x) => x.id === m.id) || {};
         const sp = specs.find((x) => x.id === m.id) || {};
@@ -1157,7 +1168,7 @@ export async function onRequestPost(context) {
     await logUsage(env, identity, "advisor", usage, costOf(usage));
     return json({ ok: true, report: content, sources: sources.slice(0, 30),
       tool_calls: tcalls.length, finish_reason: ch.finish_reason || "",
-      cost: costOf(usage), usage: usage, at: new Date().toISOString() });
+      cost: costOnly(identity, usage), usage: usageOnly(identity, usage), at: new Date().toISOString() });
   }
 
   // 顾问式选型 第一步：把需求拆成采购条目（前端逐条目调用第二步，避免单请求超时）
@@ -1173,7 +1184,7 @@ export async function onRequestPost(context) {
       const p = await dsPlanItems(key, requirement, atts);
       addUsage(usage, p.usage);
       await logUsage(env, identity, "plan", usage, costOf(usage));
-      return json({ ok: true, items: p.items, source_hint: p.source_hint, cost: costOf(usage) });
+      return json({ ok: true, items: p.items, source_hint: p.source_hint, cost: costOnly(identity, usage) });
     } catch (e) { return json({ ok: false, error: e && e.message ? e.message : "拆解需求失败" }); }
   }
 
@@ -1197,7 +1208,7 @@ export async function onRequestPost(context) {
     if (!cands.length) {
       await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: 3600 });
       return json({ ok: true, item: item.name, candidates: [], conclusion: "未找到可用的厂商规格页，建议补充该条目的品类与关键规格",
-        clarify: [], searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })), cost: costOf(usage) });
+        clarify: [], searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })), cost: costOnly(identity, usage) });
     }
     const specs = await Promise.all(cands.map(async (c, i) => {
       let text = (c.content && c.content.length >= 80) ? c.content.slice(0, SPEC_CAP) : "";
@@ -1214,7 +1225,7 @@ export async function onRequestPost(context) {
       const regAdded = await saveDiscovered(env, specs, identity);
       return json({ ok: true, item: item.name, candidates: rk.candidates, conclusion: rk.conclusion,
         clarify: rk.clarify, searched: cands.length, pages_used: specs.filter((s) => s.ok).length,
-        registry_added: regAdded, cost: costOf(usage) });
+        registry_added: regAdded, cost: costOnly(identity, usage) });
     } catch (e) { return json({ ok: false, error: e && e.message ? e.message : "条目核验失败" }); }
   }
 
@@ -1327,7 +1338,7 @@ export async function onRequestPost(context) {
     return json({ ok: true, mode: "web", queries, query_origin: queryOrigin, search_via: searchVia, registry_added: regAdded,
       searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })),
       candidates: cands.map((c) => ({ url: c.url, domain: c.domain, title: c.title, kind: c.kind })),
-      clauses: result.clauses || [], usage: usage, cost: costOf(usage),
+      clauses: result.clauses || [], usage: usageOnly(identity, usage), cost: costOnly(identity, usage),
       models: (result.models || []).map((m) => {
         const sp = specs.find((x) => x.id === m.id) || {};
         const vs = m.verdicts || [];
