@@ -259,6 +259,13 @@ T('crm verify renders inside crm frame','function crmRenderVerify(' in app and '
 T('verify panel shared by both entries','function verifyPanelHtml(' in app and 'function bindVerifyPanel(' in app and app.count('bindVerifyPanel(box);')==2)
 T('pick icon defined','pick: ' in app.split('var CRM_ICONS')[1].split('};')[0])
 T('verify available to all logged-in members','["verify", "官网核验选型"]' in app.split('function crmNavModel')[1].split('if (isAdmin)')[0])
+# 出站超时与非 JSON 错误页（2026-12-29 检测密钥报 Unexpected token '<' 的根因修复）
+T('deepseek calls have timeouts','timeoutSignal(20000)' in ai and 'timeoutSignal(45000)' in ai)
+T('key_test surfaces upstream status','DeepSeek 返回 ' in ai and 'txt.slice(0, 160)' in ai)
+T('key_test reports timeout distinctly','调用 DeepSeek 超时（20 秒）' in ai)
+T('spec fetch is parallel not serial','await Promise.all(chosen.map(' in ai and 'for (const m of chosen)' not in ai)
+T('frontend surfaces http status on html error',app.count('接口返回非 JSON（HTTP')==1 and '平台超时，出站调用挂住' in app)
+T('frontend no longer blindly parses json','return r.text().then(function (txt)' in app.split('function aiApi(')[1].split('function crmStageCls')[0])
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

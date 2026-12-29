@@ -3643,8 +3643,18 @@
     if (t) headers["x-crm-token"] = t;
     return fetch("api/ai", { method: "POST", headers: headers, body: JSON.stringify(b) }).then(function (r) {
       if (r.status === 403) { crmSetToken(null); throw new Error("auth expired"); }
-      return r.json().then(function (d) {
-        if (!d || !d.ok) throw new Error((d && d.error) || "HTTP " + r.status);
+      // 先取文本再解析：平台超时/错误页是 HTML，直接 r.json() 只会报
+      // 「Unexpected token '<'」把真实原因（HTTP 524/500）盖掉
+      return r.text().then(function (txt) {
+        var d = null;
+        try { d = JSON.parse(txt); } catch (e) { }
+        if (!d) {
+          var hint = r.status === 524 ? "（平台超时，出站调用挂住）" :
+            (r.status >= 500 ? "（服务端错误页）" : "");
+          throw new Error("接口返回非 JSON（HTTP " + r.status + "）" + hint +
+            "，请稍后重试；若持续出现请截图报错文案");
+        }
+        if (!d.ok) throw new Error(d.error || "HTTP " + r.status);
         return d;
       });
     });

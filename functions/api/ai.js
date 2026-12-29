@@ -85,6 +85,14 @@ async function fetchSpec(url) {
   }
 }
 
+// 出站调用统一超时：无超时的 fetch 一旦挂住会拖到 Cloudflare 上限并返回 HTML 错误页，
+// 前端 r.json() 就报「Unexpected token '<'」，真实原因被掩盖（2026-12-29 实测故障）。
+function timeoutSignal(ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  return { signal: ctl.signal, done: () => clearTimeout(timer) };
+}
+
 // 调 DeepSeek 做条款抽取 + 逐条比对。只喂真实抓取的原文，要求 JSON 输出。
 async function deepseekCompare(key, requirement, specs) {
   const sys = "你是采购选型核验助手。你只能依据下方提供的【官网规格原文】判断，严禁使用训练记忆补写任何参数。" +
@@ -99,22 +107,35 @@ async function deepseekCompare(key, requirement, specs) {
     userParts.push("\n【型号 " + s.id + " · " + s.brand + " " + s.model + " · 官网 " + s.url + "】\n" +
       (s.ok ? s.text : "（抓取失败：" + s.error + "，该型号全部条款判 unknown）"));
   });
-  const r = await fetch(DS_BASE + "/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-    body: JSON.stringify({
-      model: DS_MODEL,
-      messages: [{ role: "system", content: sys }, { role: "user", content: userParts.join("\n") }],
-      temperature: 0,
-      response_format: { type: "json_object" },
-      max_tokens: 3000,
-    }),
-  });
-  if (!r.ok) {
-    const t = await r.text().catch(() => "");
-    throw new Error("DeepSeek 返回 " + r.status + (t ? "：" + t.slice(0, 200) : ""));
+  const t = timeoutSignal(45000);
+  let r;
+  try {
+    r = await fetch(DS_BASE + "/chat/completions", {
+      method: "POST",
+      signal: t.signal,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({
+        model: DS_MODEL,
+        messages: [{ role: "system", content: sys }, { role: "user", content: userParts.join("\n") }],
+        temperature: 0,
+        response_format: { type: "json_object" },
+        max_tokens: 3000,
+      }),
+    });
+  } catch (e) {
+    t.done();
+    throw new Error((e && e.name === "AbortError")
+      ? "大模型比对超时（45 秒），请稍后重试或减少型号数"
+      : "调用大模型失败：" + (e && e.message ? e.message : "网络错误"));
   }
-  const data = await r.json();
+  t.done();
+  if (!r.ok) {
+    const txt = await r.text().catch(() => "");
+    throw new Error("DeepSeek 上游返回 " + r.status + (txt ? "：" + txt.slice(0, 200) : ""));
+  }
+  let data;
+  try { data = await r.json(); }
+  catch (e) { throw new Error("大模型返回非 JSON（上游可能返回了错误页）"); }
   const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (!content) throw new Error("DeepSeek 未返回内容");
   let parsed;
@@ -161,17 +182,28 @@ export async function onRequestPost(context) {
     const key = await getKey(env);
     if (!key) return json({ ok: false, error: "尚未配置密钥" }, 400);
     const meta = (await env.ABANDONED.get("crm:ai_meta", "json")) || {};
+    const t = timeoutSignal(20000);
     try {
       const r = await fetch((meta.base_url || DS_BASE) + "/chat/completions", {
         method: "POST",
+        signal: t.signal,
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
         body: JSON.stringify({ model: meta.model || DS_MODEL,
           messages: [{ role: "user", content: "回复 ok" }], max_tokens: 5 }),
       });
-      if (!r.ok) return json({ ok: false, error: "DeepSeek 返回 " + r.status }, 502);
+      if (!r.ok) {
+        // 把上游真实状态与原文片段回传，便于区分密钥无效(401)、余额不足(402)与网络不通
+        const txt = await r.text().catch(() => "");
+        return json({ ok: false, error: "DeepSeek 返回 " + r.status + (txt ? "：" + txt.slice(0, 160) : "") }, 502);
+      }
       return json({ ok: true, available: true });
     } catch (e) {
-      return json({ ok: false, error: "检测失败：" + (e && e.message ? e.message : "网络错误") }, 502);
+      const msg = (e && e.name === "AbortError")
+        ? "调用 DeepSeek 超时（20 秒）：服务器到该接口可能不通，或密钥/接口地址有误"
+        : "检测失败：" + (e && e.message ? e.message : "网络错误");
+      return json({ ok: false, error: msg }, 502);
+    } finally {
+      t.done();
     }
   }
 
@@ -189,12 +221,12 @@ export async function onRequestPost(context) {
     if (!key) return json({ ok: false, error: "管理员尚未配置 DeepSeek 密钥，无法核验" }, 400);
     const chosen = REGISTRY.filter((m) => ids.indexOf(m.id) >= 0);
     if (!chosen.length) return json({ ok: false, error: "所选型号不在登记表内" }, 400);
-    const specs = [];
-    for (const m of chosen) {
+    // 并行抓取：串行 4 个页面最坏 48 秒，叠加大模型调用容易撞平台超时上限
+    const specs = await Promise.all(chosen.map(async (m) => {
       const got = await fetchSpec(m.url);
-      specs.push({ id: m.id, brand: m.brand, model: m.model, url: m.url, source_type: m.source_type,
-        ok: got.ok, text: got.ok ? got.text : "", error: got.ok ? "" : got.error });
-    }
+      return { id: m.id, brand: m.brand, model: m.model, url: m.url, source_type: m.source_type,
+        ok: got.ok, text: got.ok ? got.text : "", error: got.ok ? "" : got.error };
+    }));
     let result;
     try { result = await deepseekCompare(key, requirement, specs); }
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }, 502); }
