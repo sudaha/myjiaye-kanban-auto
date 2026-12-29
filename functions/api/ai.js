@@ -20,7 +20,8 @@ const IMG_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const FREE_PARSE_EXT = ["txt", "md", "csv", "json", "xls", "xlsx", "epub", "mobi"];
 const DOC_PARSE_EXT = ["pdf", "doc", "docx", "ppt", "pptx"];
 const MAX_MODELS = 4;          // 单次最多核验型号数，控制耗时与 token
-const SPEC_CAP = 6000;         // 每个官网页抽取文本上限（字符）
+// 6000 字曾把大规格表截断，导致后半部分指标全判「无法核验」（2026-12-29 实测）
+const SPEC_CAP = 12000;        // 每个官网页抽取文本上限（字符）
 const RL_LIMIT = 20;           // 每身份每小时核验次数上限
 const RL_TTL = 3600;
 
@@ -325,12 +326,35 @@ function scoreCandidate(r) {
   return s;
 }
 // 全网候选排序：结构过滤（拒首页/无关栏目）+ 按搜索权威度 authority 与相关性 rerank_score 排序
-function pickWebCandidates(all) {
+// 规格密度：正文里必须真有规格表特征，而不是标题/摘要碎片。
+// 实测教训（2026-12-29）：e-file.huawei.com 的防火墙/AP 摘要页也能过 80 字门槛，
+// 导致整表「无法核验」。这里要求命中足够多的规格词与关键指标词。
+const SPEC_WORDS = /(规格|参数|技术规格|Specification|Specifications|Technical|订货|型号|端口|接口|速率|吞吐|容量|功耗|尺寸|重量|内存|硬盘|处理器|CPU|PCIe|SR-IOV|VF|PF\b|XDP|P4\b|OVS|IPsec|TLS|RDMA|RoCE|Virtio)/i;
+function specDensity(text) {
+  const t = String(text || "");
+  if (t.length < 300) return 0;
+  const hits = (t.match(/[一-龥A-Za-z]{2,}\s*[:：]?\s*\d+(\.\d+)?\s*(GE|GbE|Gbps|Mbps|GB|TB|MB|MHz|GHz|W\b|mm|inch|寸|核|路|个|口)/gi) || []).length;
+  const words = (t.match(SPEC_WORDS) ? 1 : 0) + (t.match(/(规格|参数|Specification)/i) ? 1 : 0) + (t.match(/(端口|接口|速率|内存|硬盘|处理器)/i) ? 1 : 0);
+  return hits + words * 2;
+}
+function pickWebCandidates(all, category, keyTerms) {
   const seen = new Set();
   const arr = [];
+  const cat = String(category || "").toLowerCase();
+  const terms = (keyTerms || []).map((s) => s.toLowerCase()).filter(Boolean);
   for (const r of all) {
     const kind = classifySource(r.domain);
     if (kind === "third") continue;
+    // 品类守卫：需求品类的核心字必须出现在标题/摘要/正文里，挡掉防火墙/AP 之类跑偏页
+    const hay = ((r.title || "") + " " + (r.summary || "") + (r.snippet || "") + (r.content || "")).toLowerCase();
+    if (cat && cat.length >= 2) {
+      const core = cat.replace(/(系列|产品|设备|采购)/g, "");
+      const okCat = hay.indexOf(core) >= 0 || terms.some((t) => t.length >= 3 && hay.indexOf(t) >= 0);
+      if (!okCat) continue;
+    }
+    // 规格密度守卫：摘要碎片一律剔除
+    const body = r.content || r.summary || r.snippet || "";
+    if (specDensity(body) < 2) continue;
     // 政府采购/交易平台是需求侧公告，不是型号规格来源：权威度虽高(4)但必须排除，
     // 否则会把真正的厂商规格页(权威度3)挤出候选（实测踩过）
     if (PROCUREMENT.test(r.domain) || PROCUREMENT.test(r.url)) continue;
@@ -433,6 +457,40 @@ function costOf(u, paidPagesKnown) {
   };
 }
 
+// ===== 用量记账：每次核验落 KV，按天聚合，供管理员看板 =====
+// 键：crm:ai_usage:<YYYY-MM-DD>（当天聚合）；crm:ai_usage_log（最近 200 条明细）
+const USAGE_LOG_MAX = 200;
+function bjDate() {
+  const d = new Date(Date.now() + 8 * 3600 * 1000);
+  return d.toISOString().slice(0, 10);
+}
+async function logUsage(env, identity, mode, usage, cost) {
+  const day = bjDate();
+  const key = "crm:ai_usage:" + day;
+  const agg = (await env.ABANDONED.get(key, "json")) || {
+    date: day, calls: 0, token_in: 0, token_out: 0, cached: 0,
+    search_calls: 0, fetch_calls: 0, cost_yuan: 0, peak_calls: 0, by_mode: {}, by_user: {},
+  };
+  agg.calls += 1;
+  agg.token_in += usage.prompt_tokens;
+  agg.token_out += usage.completion_tokens;
+  agg.cached += usage.cached_tokens;
+  agg.search_calls += usage.search_calls;
+  agg.fetch_calls += usage.fetch_calls;
+  agg.cost_yuan = Number((agg.cost_yuan + cost.total_yuan).toFixed(6));
+  if (cost.period === "高峰时段") agg.peak_calls += 1;
+  agg.by_mode[mode] = (agg.by_mode[mode] || 0) + 1;
+  const u = identity === "admin" ? "管理员" : identity;
+  agg.by_user[u] = (agg.by_user[u] || 0) + 1;
+  await env.ABANDONED.put(key, JSON.stringify(agg));
+  const log = (await env.ABANDONED.get("crm:ai_usage_log", "json")) || [];
+  log.unshift({ at: new Date().toISOString(), day, identity: u, mode,
+    token_in: usage.prompt_tokens, token_out: usage.completion_tokens, cached: usage.cached_tokens,
+    search_calls: usage.search_calls, fetch_calls: usage.fetch_calls,
+    cost_yuan: cost.total_yuan, period: cost.period });
+  await env.ABANDONED.put("crm:ai_usage_log", JSON.stringify(log.slice(0, USAGE_LOG_MAX)));
+}
+
 function b64ToBytes(b64) {
   const bin = atob(b64);
   const arr = new Uint8Array(bin.length);
@@ -474,7 +532,10 @@ async function dsExtractQueries(key, requirement, atts) {
     "提取用于搜索厂商官网规格页的检索词，最多 3 组，每组是一句可直接搜索的话。" +
     "规则：①包含设备品类（如信创台式机/交换机/防火墙）②包含关键规格（如国产x86、16G、512G固态、麒麟系统）" +
     "③若需求里出现具体品牌或型号，原样带上；不出现的不要编造。" +
-    "只输出 JSON：{\"queries\":[\"...\",\"...\"]}。需求如下：\n" + (requirement || "（正文为空，见附件）" ) }];
+    "另给出 category：本次采购的设备品类词（如 智能网卡/交换机/防火墙/台式机/无线AP），" +
+    "以及 key_terms：需求里的关键规格词数组（如 SR-IOV、VF、XDP、P4、OVS、IPsec、TLS、RDMA、PCIe）。" +
+    "只输出 JSON：{\"queries\":[\"...\",\"...\"],\"category\":\"...\",\"key_terms\":[\"...\"]}。" +
+    "需求如下：\n" + (requirement || "（正文为空，见附件）" ) }];
   fileIds.forEach((id) => blocks.push({ type: "file", file_id: id }));
   images.forEach((u) => blocks.push({ type: "image_url", image_url: { url: u } }));
   const t = timeoutSignal(60000);
@@ -495,7 +556,9 @@ async function dsExtractQueries(key, requirement, atts) {
     try { p = JSON.parse(c); }
     catch (e) { const m = c.match(/\{[\s\S]*\}/); try { p = JSON.parse(m ? m[0] : ""); } catch (e2) { return { ok: false, error: "提取检索词输出无法解析", queries: [] }; } }
     const qs = (p.queries || []).map((s) => String(s || "").trim()).filter(Boolean).slice(0, MAX_QUERIES);
-    return { ok: qs.length > 0, error: qs.length ? "" : "未能从需求中提取到检索词", queries: qs, usage: d.usage || null };
+    return { ok: qs.length > 0, error: qs.length ? "" : "未能从需求中提取到检索词", queries: qs,
+      category: String(p.category || "").trim(), key_terms: (p.key_terms || []).map((s) => String(s || "").trim()).filter(Boolean).slice(0, 12),
+      usage: d.usage || null };
   } catch (e) {
     return { ok: false, error: (e && e.name === "AbortError") ? "提取检索词超时" : "提取检索词失败", queries: [] };
   } finally { t.done(); }
@@ -507,6 +570,10 @@ async function deepseekCompare(key, requirement, specs, atts) {
     "官网原文没有写的参数，一律判 unknown（无法核验），绝不猜测。" +
     "你的任务：1) 从采购需求里抽取结构化技术条款（指标名、比较符、阈值、是否星号项）；" +
     "2) 对每个型号逐条判断 满足/不满足/无法核验，并引用官网原文片段作为证据。" +
+    "判定口径（重要）：①更高版本且业界公认向下兼容的接口/协议（如 PCIe Gen5 对 Gen4 需求、" +
+    "更高带宽端口对更低带宽需求），若官网明确写了向下兼容则判满足；官网没写兼容性就判 unknown，" +
+    "**不得仅因版本更高就判不满足**。②指标数值优于需求阈值判满足；③官网未提及该指标一律 unknown，" +
+    "不得用同类产品常识补写。" +
     "证据要求：evidence 必须是官网原文的简短引用，每条不超过 30 字；官网未提及就写空字符串。" +
     "条款最多 12 条，只保留与设备规格相关的硬指标；note 不超过 60 字。" +
     "输出严格 JSON，格式：{\"clauses\":[{\"name\":\"指标\",\"op\":\">=\",\"value\":\"阈值\",\"star\":false}]," +
@@ -848,6 +915,7 @@ export async function onRequestPost(context) {
     try { const cmp = await deepseekCompare(key, requirement, specs, atts); result = cmp.parsed; addUsage(usage, cmp.usage); }
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
+    await logUsage(env, identity, "registry", usage, costOf(usage));
     return json({ ok: true, requirement: requirement.slice(0, 4000), clauses: result.clauses || [], usage: usage, cost: costOf(usage),
       models: (result.models || []).map((m) => {
         const reg = registry.find((x) => x.id === m.id) || {};
@@ -893,6 +961,28 @@ export async function onRequestPost(context) {
     }
     return json({ ok: false, error: "暂不支持该格式：" + (ext || "未知") +
       "。支持 jpg/png/gif/webp、txt/md/csv/json、xls/xlsx、pdf/doc/docx/ppt/pptx" });
+  }
+
+  // 管理员用量看板：按天聚合 + 最近明细（仅主管理员）
+  if (action === "usage_stats") {
+    if (identity !== "admin") return json({ ok: false, error: "forbidden" }, 403);
+    const days = Math.min(31, Math.max(1, Number(body.days || 14)));
+    const out = [];
+    let sum = { calls: 0, token_in: 0, token_out: 0, cached: 0, search_calls: 0, fetch_calls: 0, cost_yuan: 0 };
+    for (let i = 0; i < days; i++) {
+      const d = new Date(Date.now() + 8 * 3600 * 1000 - i * 86400000);
+      const day = d.toISOString().slice(0, 10);
+      const a = (await env.ABANDONED.get("crm:ai_usage:" + day, "json")) || null;
+      if (a) {
+        out.push(a);
+        sum.calls += a.calls; sum.token_in += a.token_in; sum.token_out += a.token_out;
+        sum.cached += a.cached; sum.search_calls += a.search_calls; sum.fetch_calls += a.fetch_calls;
+        sum.cost_yuan = Number((sum.cost_yuan + a.cost_yuan).toFixed(6));
+      }
+    }
+    const log = (await env.ABANDONED.get("crm:ai_usage_log", "json")) || [];
+    return json({ ok: true, days: out.reverse(), total: sum, recent: log.slice(0, 50),
+      today: bjDate(), price_note: "单价取自官方价格页；PDF/Word 解析费（¥1.5/1000页）未计入，需另计" });
   }
 
   // 管理员删除误收的登记条目（内置条目不可删，只能删全网发现的）
@@ -943,14 +1033,14 @@ export async function onRequestPost(context) {
     usage.search_calls += searches.filter((s) => s.ok).length;
     const all = [];
     searches.forEach((s) => s.results.forEach((r) => all.push(r)));
-    let cands = pickWebCandidates(all);
+    let cands = pickWebCandidates(all, ex.category, ex.key_terms);
     let searchVia = "deepseek-search";
     // 官方 Search 全部失败时降级到 Bing 网页搜索（结果质量较低，会如实标注）
     if (!cands.length && searches.every((s) => !s.ok)) {
       const bs = await Promise.all(queries.map((q) => bingSearch(q)));
       const bAll = [];
       bs.forEach((s) => s.results.forEach((r) => bAll.push(r)));
-      cands = pickWebCandidates(bAll);
+      cands = pickWebCandidates(bAll, ex.category, ex.key_terms);
       searchVia = "bing-fallback";
     }
     if (!cands.length) return json({ ok: false, error: "未找到可用的厂商规格页，请补充品牌/型号线索",
@@ -975,16 +1065,22 @@ export async function onRequestPost(context) {
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
     // 命中并已抓到正文的厂商页自动入登记表，下次走登记表模式即不再产生搜索/抓取费
     const regAdded = await saveDiscovered(env, specs, identity);
+    await logUsage(env, identity, "web", usage, costOf(usage));
     return json({ ok: true, mode: "web", queries, query_origin: queryOrigin, search_via: searchVia, registry_added: regAdded,
       searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })),
       candidates: cands.map((c) => ({ url: c.url, domain: c.domain, title: c.title, kind: c.kind })),
       clauses: result.clauses || [], usage: usage, cost: costOf(usage),
       models: (result.models || []).map((m) => {
         const sp = specs.find((x) => x.id === m.id) || {};
+        const vs = m.verdicts || [];
+        const known = vs.filter((v) => v.verdict === "pass" || v.verdict === "fail").length;
         return { id: m.id, brand: sp.brand || "", model: sp.model || "", url: sp.url || "",
           source_type: sp.source_type || "", fetched: !!sp.ok, fetch_error: sp.error || "",
-          verdicts: m.verdicts || [] };
+          text_chars: (sp.text || "").length, coverage: vs.length ? Math.round(known / vs.length * 100) : 0,
+          low_evidence: vs.length > 0 && known / vs.length < 0.4,
+          verdicts: vs };
       }),
+      category: ex.category || "", key_terms: ex.key_terms || [],
       note: result.note || "", fetched_at: new Date().toISOString() });
   }
 

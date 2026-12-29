@@ -3687,6 +3687,7 @@
     else if (v === "members" && isAdmin) crmRenderMembers(box);
     else if (v === "passwd" && isAdmin) crmRenderPasswd(box);
     else if (v === "aikey" && isAdmin) crmRenderAiKey(box);
+    else if (v === "usage" && isAdmin) crmRenderUsage(box);
     else if (v === "verify") crmRenderVerify(box);
     else if (v === "editor") {
       var rec = null;
@@ -3910,8 +3911,10 @@
       var head = '<div class="verify-card-h"><span class="verify-card-name">' + esc(m.brand + " " + m.model) + "</span>" +
         '<span class="verify-src ' + (m.source_type === "official" ? "official" : "third") + '">' +
         (m.source_type === "official" ? "品牌官网" : (m.source_type === "third" ? "第三方来源" : "厂商站点·来源待确认")) + "</span>" +
-        (m.fetched ? '<span class="verify-src ok">' + (m.used_cache ? "使用缓存正文（" + esc(m.cached_at || "") + "）" : "已抓取官网原文") + "</span>"
-          : '<span class="verify-src bad">未抓取：' + esc(m.fetch_error || "") + "</span>") +
+        (m.fetched ? '<span class="verify-src ok">' + (m.used_cache ? "使用缓存正文（" + esc(m.cached_at || "") + "）" : "已抓取官网原文") +
+          (m.text_chars ? "（" + m.text_chars + " 字）" : "") + "</span>" : '<span class="verify-src bad">未抓取：' + esc(m.fetch_error || "") + "</span>") +
+        (typeof m.coverage === "number" ? '<span class="verify-src ' + (m.low_evidence ? "bad" : "ok") + '">可判定条款 ' +
+          m.coverage + "%" + (m.low_evidence ? " · 资料不足，建议换页" : "") + "</span>" : "") +
         '<a class="verify-model-link" href="' + esc(m.url) + '" target="_blank">打开官网规格页</a></div>';
       if (!m.fetched) {
         html += '<div class="verify-card">' + head +
@@ -3979,7 +3982,7 @@
       g.push({ k: "team", ico: "team", lb: "团队数据", sub: [["goals", "目标完成情况"], ["feed", "跟进动态"], ["members", "下属单页"]] });
     }
     var set = [["trash", "回收站"]];
-    if (isAdmin) set = set.concat([["users", "用户管理"], ["passwd", "修改主密码"], ["aikey", "模型密钥"]]);
+    if (isAdmin) set = set.concat([["users", "用户管理"], ["passwd", "修改主密码"], ["aikey", "模型密钥"], ["usage", "用量统计"]]);
     g.push({ k: "set", ico: "gear", lb: "设置", sub: set });
     return g;
   }
@@ -4771,6 +4774,48 @@
     }).catch(function (e) {
       box.innerHTML = crmFrame("aikey", '<div class="crm-view-head"><div><div class="crm-view-title">模型密钥</div></div></div>' +
         '<div class="crm-kb-readonly">加载失败：' + esc(e.message) + "</div>");
+      crmBindFrame(box);
+    });
+  }
+
+  // ---- 用量统计：管理员看每天 token 与费用（仅主管理员）----
+  function crmRenderUsage(box) {
+    crmState.view = "usage";
+    aiApi("usage_stats", { days: 14 }).then(function (d) {
+      if (plat !== "crm") return;
+      var days = d.days || [], t = d.total || {};
+      var maxCost = Math.max.apply(null, days.map(function (x) { return x.cost_yuan || 0; }).concat([0.000001]));
+      var rows = days.map(function (x) {
+        var pct = Math.round((x.cost_yuan || 0) / maxCost * 100);
+        return '<tr><td>' + esc(x.date) + '</td><td>' + x.calls + '</td><td>' + x.token_in + '</td><td>' +
+          x.token_out + '</td><td>' + x.cached + '</td><td>' + (x.search_calls || 0) + ' / ' + (x.fetch_calls || 0) +
+          '</td><td>¥' + (x.cost_yuan || 0) + '</td>' +
+          '<td><div class="usage-bar"><i style="width:' + pct + '%"></i></div></td></tr>';
+      }).join("");
+      var recent = (d.recent || []).map(function (r) {
+        return '<tr><td>' + esc((r.at || "").slice(0, 16).replace("T", " ")) + '</td><td>' + esc(r.identity) +
+          '</td><td>' + (r.mode === "web" ? "全网" : "登记表") + '</td><td>' + r.token_in + ' / ' + r.token_out +
+          '</td><td>' + (r.search_calls || 0) + ' / ' + (r.fetch_calls || 0) + '</td><td>' + esc(r.period || "") +
+          '</td><td>¥' + (r.cost_yuan || 0) + '</td></tr>';
+      }).join("");
+      var html = '<div class="crm-view-head"><div><div class="crm-view-title">用量统计</div>' +
+        '<div class="crm-view-sub">选型核验的 token 与费用 · 按北京时间自然日聚合 · 仅管理员可见</div></div></div>' +
+        '<div class="crm-card"><div class="crm-kb-readonly">统计区间合计：核验 <b>' + t.calls + '</b> 次 · 输入 <b>' +
+        t.token_in + '</b> token · 输出 <b>' + t.token_out + '</b> token · 缓存命中 <b>' + t.cached +
+        '</b> · 搜索/抓取 <b>' + (t.search_calls || 0) + ' / ' + (t.fetch_calls || 0) + '</b> 次 · 花费约 <b>¥' +
+        (t.cost_yuan || 0) + '</b><br>' + esc(d.price_note || "") + '</div>' +
+        '<div class="crm-view-sub" style="margin:10px 0 6px">按天明细（最近 ' + days.length + ' 天）</div>' +
+        '<table class="verify-table"><thead><tr><th>日期</th><th>次数</th><th>输入token</th><th>输出token</th>' +
+        '<th>缓存命中</th><th>搜索/抓取</th><th>费用</th><th>占比</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="8">区间内暂无核验记录</td></tr>') + '</tbody></table>' +
+        '<div class="crm-view-sub" style="margin:14px 0 6px">最近 50 次核验明细</div>' +
+        '<table class="verify-table"><thead><tr><th>时间</th><th>成员</th><th>模式</th><th>输入/输出token</th>' +
+        '<th>搜索/抓取</th><th>时段</th><th>费用</th></tr></thead><tbody>' +
+        (recent || '<tr><td colspan="7">暂无明细</td></tr>') + '</tbody></table></div>';
+      box.innerHTML = crmFrame("usage", html);
+      crmBindFrame(box);
+    }).catch(function (e) {
+      box.innerHTML = crmFrame("usage", '<div class="crm-kb-readonly">加载失败：' + esc(e.message) + "</div>");
       crmBindFrame(box);
     });
   }
