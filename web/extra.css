@@ -967,3 +967,32 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
 .visit-ok { color: #1a7f4b; font-weight: 600; }
 .visit-bad { color: #c0392b; font-weight: 600; }
 .verify-table code { font-family: Consolas, Menlo, monospace; font-size: 12.5px; color: #16324f; }
+
+/* 全年目标卡（工作台顶部） */
+.crm-yg h4 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.crm-yg-upd { font-size: 12px; font-weight: 400; color: #7b8794; }
+.crm-yg-edit { margin-left: auto; padding: 4px 12px; font-size: 12.5px; }
+.crm-yg-main { margin-top: 6px; }
+.crm-yg-num { font-size: 30px; font-weight: 700; color: #16324f; letter-spacing: .5px; }
+.crm-yg-sub { font-size: 13px; color: #5a6b7d; margin: 2px 0 10px; }
+.crm-yg-bar { position: relative; height: 14px; background: #eef2f7; border-radius: 8px; overflow: hidden; }
+.crm-yg-bar i { display: block; height: 100%; background: linear-gradient(90deg, #1a7f4b, #35b37e); border-radius: 8px; }
+.crm-yg-bar u { position: absolute; top: -2px; width: 2px; height: 18px; background: #c0392b; }
+.crm-yg-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12.5px; color: #5a6b7d; margin-top: 8px; }
+.crm-yg-table { margin-top: 12px; }
+.crm-yg-rank { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center;
+  background: #eef2f7; color: #43566b; border-radius: 5px; font-size: 11px; margin-right: 8px; }
+.crm-yg-frow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.crm-yg-flb { font-size: 12.5px; color: #5a6b7d; min-width: 90px; }
+.crm-yg-in { padding: 7px 10px; border: 1px solid #dfe6ee; border-radius: 8px; font-size: 13px; min-width: 150px; }
+.crm-yg-note { font-size: 12px; color: #7b8794; }
+@media (max-width: 760px) {
+  .crm-yg-num { font-size: 24px; }
+  .crm-yg-in { min-width: 120px; flex: 1; }
+}
+.crm-yg-tablewrap { margin-top: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.crm-yg-tablewrap .crm-yg-table { margin-top: 0; }
+@media (max-width: 760px) {
+  .crm-yg-table { min-width: 520px; }
+  .crm-yg-legend { gap: 10px; }
+}

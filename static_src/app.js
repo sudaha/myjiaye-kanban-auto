@@ -3583,7 +3583,8 @@
   var CRM_KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
   var CRM_DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
   var crmState = { records: [], opps: [], view: "home", editing: null, editingOpp: null,
-    calYm: "", calDay: "", sugCache: null, oppFilter: "", oppPre: null, visitFail: false };
+    calYm: "", calDay: "", sugCache: null, oppFilter: "", oppPre: null, visitFail: false,
+    yearGoal: null, yearGoalCanEdit: false, yearGoalEdit: false };
 
   function crmToken() {
     try { return sessionStorage.getItem("jiaye_crm_token"); } catch (e) { return null; }
@@ -4474,6 +4475,167 @@
     return crmState.records.filter(function (r) { return !!r.next_at && CRM_STAGES.indexOf(r.stage) < 3; })
       .sort(function (a, b) { return String(a.next_at).localeCompare(String(b.next_at)); });
   }
+  // ===== 全年营收目标（2026-12-29）：公司总目标 + 三个组的完成额 =====
+  // 数据存服务端 KV，全员可看；改数限主管理员与子管理员。队目标未设定就显示「未设定」，
+  // 不替用户平摊，也不用商机金额倒推——这里的数字只认管理员填的成交口径。
+  function ygMoney(n) {
+    return "¥" + (Number(n) || 0).toLocaleString("zh-CN");
+  }
+  function ygPct(a, b) {
+    if (!b) return "—";
+    return (Math.round((a / b) * 1000) / 10).toFixed(1) + "%";
+  }
+  function ygTimeInfo(year) {
+    var now = new Date();
+    var y = now.getFullYear();
+    var daysInYear = ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365;
+    var elapsed = Math.floor((now - new Date(y, 0, 1)) / 86400000) + 1;
+    if (Number(year) > y) return { pct: 0, day: 0, total: daysInYear, left: daysInYear, future: true };
+    if (Number(year) < y) return { pct: 100, timePct: 100, day: daysInYear, total: daysInYear, left: 0, past: true };
+    return {
+      pct: Math.round((elapsed / daysInYear) * 1000) / 10,
+      day: elapsed, total: daysInYear, left: Math.max(0, daysInYear - elapsed),
+    };
+  }
+  function yearGoalCardHtml() {
+    var g = crmState.yearGoal;
+    if (!g) return '<section class="crm-panel crm-yg"><h4>全年目标</h4><div class="crm-none">加载中…</div></section>';
+    var teams = g.teams || [];
+    var done = teams.reduce(function (s, t) { return s + (Number(t.done) || 0); }, 0);
+    var target = Number(g.target) || 0;
+    var rate = target ? (done / target) * 100 : 0;
+    var ti = ygTimeInfo(g.year);
+    var gap = Math.max(0, target - done);
+    var barW = Math.min(100, rate);
+    var lead = Math.round((rate - ti.pct) * 10) / 10;
+    var daily = ti.left > 0 ? Math.ceil(gap / ti.left) : 0;
+    var ranked = teams.slice().sort(function (a, b) { return (Number(b.done) || 0) - (Number(a.done) || 0); });
+    var rows = ranked.map(function (t, i) {
+      var tt = Number(t.target) || 0;
+      var teamRate = tt ? ygPct(Number(t.done) || 0, tt) : "未设定";
+      return '<tr><td><span class="crm-yg-rank">' + (i + 1) + "</span>" + esc(t.name) + "</td>" +
+        "<td>" + ygMoney(t.done) + "</td>" +
+        "<td>" + (target ? ygPct(Number(t.done) || 0, target) : "—") + "</td>" +
+        "<td>" + (done ? ygPct(Number(t.done) || 0, done) : "—") + "</td>" +
+        "<td>" + (tt ? ygMoney(tt) + " · " + teamRate : "未设定") + "</td></tr>";
+    }).join("");
+    var canEdit = !!crmState.yearGoalCanEdit;
+    var upd = g.updated ? '<span class="crm-yg-upd">更新 ' + esc(g.updated) +
+      (g.by ? " · " + esc(g.by === "admin" ? "管理员" : g.by) : "") + "</span>" : "";
+    return '<section class="crm-panel crm-yg"><h4>' + esc(String(g.year)) + " 全年目标" + upd +
+      (canEdit ? '<button type="button" class="crm-btn ghost crm-yg-edit" id="yg-edit">编辑目标</button>' : "") + "</h4>" +
+      '<div class="crm-yg-main"><div class="crm-yg-num">' + ygMoney(done) + "</div>" +
+      '<div class="crm-yg-sub">目标 ' + ygMoney(target) + " · 完成 <b>" + ygPct(done, target) + "</b></div>" +
+      '<div class="crm-yg-bar"><i style="width:' + barW + '%"></i><u style="left:' + Math.min(100, ti.pct) + '%"></u></div>' +
+      '<div class="crm-yg-legend"><span>已完成 ' + ygMoney(done) + "</span><span>缺口 " + ygMoney(gap) + "</span>" +
+      "<span>时间进度 " + ti.pct + "%（第 " + ti.day + "/" + ti.total + " 天）</span>" +
+      "<span>进度差 " + (lead >= 0 ? "+" : "") + lead + " 个百分点</span></div>" +
+      '<div class="crm-yg-legend"><span>剩余 ' + ti.left + " 天</span><span>日均需完成 " +
+      (ti.left > 0 ? ygMoney(daily) : "已到年末") + "</span></div>" +
+      // 窄屏下 5 列表格会撑破卡片（375px 实测溢出 17.5px），故放进横向滚动容器
+      '<div class="crm-yg-tablewrap"><table class="verify-table crm-yg-table"><thead><tr><th>组</th><th>已完成</th>' +
+      "<th>占公司目标</th><th>占已完成</th><th>队目标 / 完成率</th></tr></thead><tbody>" +
+      (rows || '<tr><td colspan="5">还没有配置组</td></tr>') + "</tbody></table></div></section>";
+  }
+  function yearGoalFormHtml() {
+    var g = crmState.yearGoal || { year: new Date().getFullYear(), target: 0, teams: [] };
+    var rows = (g.teams || []).map(function (t, i) {
+      return '<div class="crm-yg-frow" data-ygrow="' + i + '">' +
+        '<input class="crm-yg-in" data-ygname="' + i + '" value="' + esc(t.name) + '" placeholder="组名" maxlength="20">' +
+        '<input class="crm-yg-in" data-ygdone="' + i + '" value="' + (Number(t.done) || 0) + '" placeholder="已完成(元)" inputmode="numeric">' +
+        '<input class="crm-yg-in" data-ygteamtarget="' + i + '" value="' + (Number(t.target) || 0) + '" placeholder="队目标(元)，0=未设定" inputmode="numeric">' +
+        '<button type="button" class="crm-btn ghost" data-ygdel="' + i + '">删除</button></div>';
+    }).join("");
+    return '<section class="crm-panel crm-yg"><h4>编辑全年目标</h4>' +
+      '<div class="crm-yg-frow"><span class="crm-yg-flb">年度</span>' +
+      '<input class="crm-yg-in" id="yg-year" value="' + (Number(g.year) || new Date().getFullYear()) + '" inputmode="numeric">' +
+      '<span class="crm-yg-flb">公司目标(元)</span>' +
+      '<input class="crm-yg-in" id="yg-target" value="' + (Number(g.target) || 0) + '" inputmode="numeric"></div>' +
+      '<div class="crm-yg-frow"><span class="crm-yg-flb">组</span><span class="crm-yg-flb">已完成(元)</span>' +
+      '<span class="crm-yg-flb">队目标(元)</span><span class="crm-yg-flb"></span></div>' +
+      rows +
+      '<div class="crm-yg-frow"><button type="button" class="crm-btn ghost" id="yg-add">＋ 添加组</button>' +
+      '<button type="button" class="crm-btn primary" id="yg-save">保存</button>' +
+      '<button type="button" class="crm-btn ghost" id="yg-cancel">取消</button>' +
+      '<span class="crm-yg-note">金额单位：人民币元；队目标填 0 表示未设定，系统不会自动平摊。</span></div></section>';
+  }
+  function bindYearGoal(box) {
+    var eb = $("yg-edit");
+    if (eb) eb.addEventListener("click", function () {
+      crmState.yearGoalEdit = true;
+      var w = $("crm-yg-wrap");
+      if (w) { w.innerHTML = yearGoalFormHtml(); bindYearGoal(box); }
+    });
+    var ab = $("yg-add");
+    if (ab) ab.addEventListener("click", function () {
+      var cur = readYearGoalForm();
+      cur.teams.push({ name: "新组", done: 0, target: 0 });
+      crmState.yearGoal = cur;
+      var w = $("crm-yg-wrap");
+      if (w) { w.innerHTML = yearGoalFormHtml(); bindYearGoal(box); }
+    });
+    box.querySelectorAll("[data-ygdel]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var cur = readYearGoalForm();
+        cur.teams.splice(Number(b.dataset.ygdel), 1);
+        crmState.yearGoal = cur;
+        var w = $("crm-yg-wrap");
+        if (w) { w.innerHTML = yearGoalFormHtml(); bindYearGoal(box); }
+      });
+    });
+    var cb = $("yg-cancel");
+    if (cb) cb.addEventListener("click", function () {
+      crmState.yearGoalEdit = false;
+      var w = $("crm-yg-wrap");
+      if (w) { w.innerHTML = yearGoalCardHtml(); bindYearGoal(box); }
+    });
+    var sb = $("yg-save");
+    if (sb) sb.addEventListener("click", function () {
+      var goal = readYearGoalForm();
+      if (!goal.teams.length) { alert("至少保留一个组"); return; }
+      crmApi("year_goal_set", { goal: goal }).then(function (d) {
+        crmState.yearGoal = d.goal;
+        crmState.yearGoalCanEdit = d.can_edit;
+        crmState.yearGoalEdit = false;
+        var w = $("crm-yg-wrap");
+        if (w) { w.innerHTML = yearGoalCardHtml(); bindYearGoal(box); }
+      }).catch(function (e) { alert("保存失败：" + e.message); });
+    });
+  }
+  function readYearGoalForm() {
+    var teams = [];
+    document.querySelectorAll("[data-ygname]").forEach(function (el) {
+      var i = el.dataset.ygname;
+      var nm = String(el.value || "").trim();
+      if (!nm) return;
+      var doneEl = document.querySelector("[data-ygdone='" + i + "']");
+      var tgEl = document.querySelector("[data-ygteamtarget='" + i + "']");
+      var dn = Number(String(doneEl ? doneEl.value : "").replace(/[^0-9.]/g, "")) || 0;
+      var tg = Number(String(tgEl ? tgEl.value : "").replace(/[^0-9.]/g, "")) || 0;
+      teams.push({ name: nm, done: Math.max(0, Math.round(dn)), target: Math.max(0, Math.round(tg)) });
+    });
+    var yv = $("yg-year"), tv = $("yg-target");
+    return {
+      year: Number(yv ? yv.value : 0) || new Date().getFullYear(),
+      target: Math.max(0, Math.round(Number(String(tv ? tv.value : "").replace(/[^0-9.]/g, "")) || 0)),
+      teams: teams,
+    };
+  }
+  // 工作台先渲染骨架，目标数据异步填充：目标接口失败不能拖垮整个工作台
+  function crmLoadYearGoal(box) {
+    crmApi("year_goal").then(function (d) {
+      crmState.yearGoal = d.goal;
+      crmState.yearGoalCanEdit = !!d.can_edit;
+      var w = $("crm-yg-wrap");
+      if (!w) return;
+      w.innerHTML = crmState.yearGoalEdit ? yearGoalFormHtml() : yearGoalCardHtml();
+      bindYearGoal(box);
+    }).catch(function (e) {
+      var w = $("crm-yg-wrap");
+      if (w) w.innerHTML = '<section class="crm-panel crm-yg"><h4>全年目标</h4>' +
+        '<div class="crm-none">目标数据加载失败：' + esc(e.message) + "</div></section>";
+    });
+  }
   function crmRenderHome(box) {
     crmState.view = "home";
     var isAdmin = crmRole() === "admin";
@@ -4541,6 +4703,7 @@
 
     var html = '<div class="crm-hi"><span class="crm-hi-wave">你好</span> <b>' + esc(who) + "</b>" +
       '<span class="crm-hi-date">' + today + " · 进行中档案 " + recs.length + " 个</span></div>" +
+      '<div id="crm-yg-wrap">' + (crmState.yearGoalEdit ? yearGoalFormHtml() : yearGoalCardHtml()) + "</div>" +
       '<div class="crm-home-grid">' +
       '<section class="crm-panel"><h4>日程</h4>' + cal + pickedHtml + "</section>" +
       '<section class="crm-panel"><h4>跟进任务</h4>' +
@@ -4570,6 +4733,7 @@
     box.innerHTML = crmFrame("home", '<div class="crm-view-head"><div><div class="crm-view-title">工作台</div>' +
       '<div class="crm-view-sub">日程、待跟进与团队概况 · 跟进时间在各档案「下次跟进」里设定</div></div></div>' + html);
     crmBindFrame(box);
+    crmLoadYearGoal(box);
     box.querySelectorAll("[data-cal]").forEach(function (b) {
       b.addEventListener("click", function () {
         var a = crmState.calYm || today.slice(0, 7);

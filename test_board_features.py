@@ -466,5 +466,25 @@ T('visits view renders detail and ip tables',
 T('visits view shows ip geo device','function visitGeo' in app and 'function visitWho' in app and 'visit-ok' in app and 'visit-bad' in css)
 T('visit api helper posts to api/visit','function visitApi' in app and 'fetch("api/visit"' in app)
 
+# 全年营收目标（2026-12-29：公司 6000 万 + 三个组完成额，工作台顶部）
+T('year goal default matches user figures',
+  'target: 60000000' in cjs and '华方聚力队' in cjs and 'done: 6602340' in cjs
+  and '梦之队' in cjs and 'done: 4998383' in cjs and '冲锋队' in cjs and 'done: 14800472' in cjs)
+T('year goal team target not auto split','队目标用户未给定，默认 0 = 未设定，绝不擅自平摊' in cjs)
+T('year goal read for all write for managers',
+  'action === "year_goal"' in cjs and 'action === "year_goal_set"' in cjs
+  and 'if (!seeAll) return json({ ok: false, error: "仅管理员可修改全年目标" }' in cjs)
+T('year goal money sanitized','function moneyNum(' in cjs and 'Math.min(Math.round(n), 1e12)' in cjs)
+T('year goal done is sum of teams','function yearGoalDone(' in cjs and 's + (Number(t.done) || 0)' in cjs)
+T('year goal home card wired','id="crm-yg-wrap"' in app and 'function crmLoadYearGoal' in app and 'crmLoadYearGoal(box)' in app)
+T('year goal card shows rate gap and time progress',
+  'function yearGoalCardHtml' in app and '进度差' in app and '日均需完成' in app and '占公司目标' in app)
+T('year goal edit form and save','function yearGoalFormHtml' in app and 'yg-save' in app and 'yg-add' in app
+  and 'crmApi("year_goal_set"' in app)
+T('year goal edit button only for managers','crmState.yearGoalCanEdit' in app and 'id="yg-edit"' in app)
+T('year goal styles present','crm-yg-bar' in css and 'crm-yg-num' in css and 'crm-yg-table' in css)
+T('year goal table scrolls inside card on narrow screens',
+  'crm-yg-tablewrap' in app and 'crm-yg-tablewrap' in css and '.crm-yg-table { min-width: 520px; }' in css)
+
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

@@ -32,6 +32,18 @@ const STAGES = ["线索", "跟进中", "已投标", "中标", "丢单"];
 const OPP_STAGES = ["初步接触", "需求确认", "方案报价", "投标中", "赢单", "输单", "暂停"];
 // 与前端 CRM_SOURCES 必须一致；不一致时 cleanRecord/cleanOpp 会把它静默改写成"其他"
 const SOURCES = ["央采", "国铁", "保利", "欣奕华", "中化", "其他"];
+// 全年营收目标（2026-12-29 用户给定口径）：公司 6000 万，三个组的截止今日完成额。
+// 队目标用户未给定，默认 0 = 未设定，绝不擅自平摊；需要时由管理员单独填写。
+const YEAR_GOAL_KEY = "crm:year_goal";
+const YEAR_GOAL_DEFAULT = {
+  year: 2026,
+  target: 60000000,
+  teams: [
+    { name: "华方聚力队", done: 6602340, target: 0 },
+    { name: "梦之队", done: 4998383, target: 0 },
+    { name: "冲锋队", done: 14800472, target: 0 },
+  ],
+};
 const KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
 const DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
 const DRIVE_MAX_B64 = 40 * 1024 * 1024; // ≈30MB 二进制
@@ -193,6 +205,34 @@ function cleanKB(k) {
   if (!item.title) return null;
   item.updated = new Date().toISOString().slice(0, 16).replace("T", " ");
   return item;
+}
+
+// 金额清洗：只接受 0 ~ 1e12 的有限数，非法值一律回落到 fallback，绝不把 NaN 写进 KV
+function moneyNum(v, fallback) {
+  const n = Number(v);
+  if (!isFinite(n) || n < 0) return fallback;
+  return Math.min(Math.round(n), 1e12);
+}
+
+function cleanYearGoal(g) {
+  if (!g || typeof g !== "object") return null;
+  const year = Number(g.year);
+  const teams = (Array.isArray(g.teams) ? g.teams : []).slice(0, 12).map((t) => ({
+    name: String((t && t.name) || "").trim().slice(0, 20),
+    done: moneyNum(t && t.done, 0),
+    target: moneyNum(t && t.target, 0),
+  })).filter((t) => t.name);
+  const yearOk = isFinite(year) && year >= 2000 && year <= 2100;
+  return {
+    year: yearOk ? Math.round(year) : new Date(Date.now() + 8 * 3600 * 1000).getUTCFullYear(),
+    target: moneyNum(g.target, 0),
+    teams,
+  };
+}
+
+// 合计口径：公司已完成 = 各队已完成之和（不另存一份，避免两处数字打架）
+function yearGoalDone(teams) {
+  return (teams || []).reduce((s, t) => s + (Number(t.done) || 0), 0);
 }
 
 function userView(u) {
@@ -759,6 +799,23 @@ export async function onRequestPost(context) {
       await addLog(env, identity, "删除附件", fName, rec.name);
     }
     return json({ ok: true });
+  }
+
+  // ---- 全年营收目标：全员可看，改数限主管理员与子管理员 ----
+  if (action === "year_goal") {
+    const g = (await env.ABANDONED.get(YEAR_GOAL_KEY, "json")) || YEAR_GOAL_DEFAULT;
+    const goal = cleanYearGoal(g) || YEAR_GOAL_DEFAULT;
+    return json({ ok: true, goal, done: yearGoalDone(goal.teams), can_edit: seeAll });
+  }
+  if (action === "year_goal_set") {
+    if (!seeAll) return json({ ok: false, error: "仅管理员可修改全年目标" }, 403);
+    const goal = cleanYearGoal(body.goal);
+    if (!goal) return json({ ok: false, error: "bad goal" }, 400);
+    if (!goal.teams.length) return json({ ok: false, error: "至少保留一个组" }, 400);
+    await env.ABANDONED.put(YEAR_GOAL_KEY, JSON.stringify(goal));
+    await addLog(env, identity, "修改全年目标", String(goal.year),
+      "目标 " + goal.target + " · 已完成 " + yearGoalDone(goal.teams));
+    return json({ ok: true, goal, done: yearGoalDone(goal.teams), can_edit: true });
   }
 
   if (action === "log") {
