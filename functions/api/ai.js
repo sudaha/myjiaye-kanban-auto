@@ -219,7 +219,13 @@ export async function onRequestPost(context) {
         // 把上游真实状态与原文片段回传，便于区分密钥无效(401)、余额不足(402)与网络不通
         const txt = await r.text().catch(() => "");
         // 一律用 200 承载业务失败：平台会把 5xx 换成自己的 HTML 错误页，真实原因会被吃掉
-        return json({ ok: false, error: "DeepSeek 返回 " + r.status + (txt ? "：" + txt.slice(0, 160) : "") });
+        // 只回传密钥长度与前缀特征（不回显密钥本体），用于区分复制不全 / 非官方平台密钥
+        const diag = "（已存密钥长度 " + key.length + " 位，" +
+          (key.indexOf("sk-") === 0 ? "以 sk- 开头" : "不以 sk- 开头") + "）";
+        let hint = "";
+        if (r.status === 401) hint = "｜密钥被上游判为无效：①确认完整复制（官方密钥以 sk- 开头）②确认未被删除/重置 ③若密钥来自其他平台（如硅基流动、阿里云百炼），需把接口地址改成该平台地址";
+        else if (r.status === 402) hint = "｜密钥有效但账户余额不足，充值后即可使用";
+        return json({ ok: false, error: "DeepSeek 返回 " + r.status + (txt ? "：" + txt.slice(0, 160) : "") + diag + hint });
       }
       return json({ ok: true, available: true });
     } catch (e) {

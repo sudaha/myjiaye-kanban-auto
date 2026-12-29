@@ -4634,8 +4634,11 @@
         '<div class="crm-view-sub">配置 DeepSeek 密钥 · 官网核验选型用 · 密钥只存服务端，界面只显末四位</div></div></div>' +
         '<div class="crm-ed-card"><div class="crm-form">' + meta +
         '<label>DeepSeek 密钥<input id="crm-aikey" type="password" maxlength="120" autocomplete="off" placeholder="粘贴密钥（不会回显）"></label>' +
+        '<div><button type="button" class="crm-btn ghost" id="crm-ai-adv-toggle">高级设置（换平台时才需要）</button></div>' +
+        '<div id="crm-ai-adv" class="hide">' +
         '<label>接口地址（默认官方，兼容 OpenAI 格式可改）<input id="crm-aibase" type="text" maxlength="120" value="' + esc(d.base_url || "https://api.deepseek.com") + '"></label>' +
         '<label>模型名（默认 deepseek-chat）<input id="crm-aimodel" type="text" maxlength="60" value="' + esc(d.model || "deepseek-chat") + '"></label>' +
+        '</div>' +
         '<div><button type="button" id="crm-aikey-save" class="crm-btn primary">保存密钥</button>' +
         '<button type="button" id="crm-aikey-test" class="crm-btn">检测可用性</button>' +
         '<span id="crm-aikey-st" class="crm-save-status"></span></div>' +
@@ -4645,6 +4648,11 @@
         '<div class="crm-kb-readonly">仅收录已实际抓取验证过的品牌官网页；第三方经销商页不登记为官网。新增品牌官网页需先验证可抓。</div></div>';
       box.innerHTML = crmFrame("aikey", html);
       crmBindFrame(box);
+      var advBtn = $("crm-ai-adv-toggle");
+      if (advBtn) advBtn.addEventListener("click", function () {
+        var p = $("crm-ai-adv");
+        if (p) p.classList.toggle("hide");
+      });
       $("crm-aikey-save").addEventListener("click", function () {
         var key = $("crm-aikey").value.trim(), st = $("crm-aikey-st");
         if (key.length < 20) { st.textContent = "密钥长度不足"; st.style.color = "#c0392b"; return; }
