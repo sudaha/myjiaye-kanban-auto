@@ -3583,7 +3583,7 @@
   var CRM_KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
   var CRM_DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
   var crmState = { records: [], opps: [], view: "home", editing: null, editingOpp: null,
-    calYm: "", calDay: "", sugCache: null, oppFilter: "", oppPre: null };
+    calYm: "", calDay: "", sugCache: null, oppFilter: "", oppPre: null, visitFail: false };
 
   function crmToken() {
     try { return sessionStorage.getItem("jiaye_crm_token"); } catch (e) { return null; }
@@ -3688,6 +3688,7 @@
     else if (v === "passwd" && isAdmin) crmRenderPasswd(box);
     else if (v === "aikey" && isAdmin) crmRenderAiKey(box);
     else if (v === "usage" && isAdmin) crmRenderUsage(box);
+    else if (v === "visits" && crmSeeAll()) crmRenderVisits(box);
     else if (v === "verify") crmRenderVerify(box);
     else if (v === "editor") {
       var rec = null;
@@ -4161,7 +4162,8 @@
     gear: '<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/>',
     pick: '<circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20.5 20.5"/><path d="M8 10.7l1.9 1.9 3.4-3.6"/>'
   };
-  function crmNavModel(isAdmin) {
+  // seeAll = 主管理员或被授予管理权限的子管理员：登录记录对这两类角色开放
+  function crmNavModel(isAdmin, seeAll) {
     var g = [
       { k: "home", ico: "home", lb: "工作台", sub: [["home", "工作台"]] },
       { k: "cust", ico: "cust", lb: "客户", sub: [["list", "客户列表"], ["suggest", "建档建议"], ["dup", "客户查重"]] },
@@ -4174,6 +4176,7 @@
     }
     var set = [["trash", "回收站"]];
     if (isAdmin) set = set.concat([["users", "用户管理"], ["passwd", "修改主密码"], ["aikey", "模型密钥"], ["usage", "用量统计"]]);
+    if (seeAll) set = set.concat([["visits", "登录记录"]]);
     g.push({ k: "set", ico: "gear", lb: "设置", sub: set });
     return g;
   }
@@ -4191,7 +4194,7 @@
     var isAdmin = crmRole() === "admin";
     var who = isAdmin ? "管理员" : (crmRole() === "manager" ? (crmName() || "成员") + " · 管理权限" : (crmName() || "成员"));
     var on = crmGroupOf(active);
-    var rail = crmNavModel(isAdmin).map(function (g) {
+    var rail = crmNavModel(isAdmin, crmSeeAll()).map(function (g) {
       return '<div class="crm-rail-item' + (g.k === on ? " on" : "") + '" data-grp="' + g.k + '">' +
         '<span class="crm-rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
         CRM_ICONS[g.ico] + "</svg></span>" +
@@ -4217,7 +4220,7 @@
     var isAdmin = crmRole() === "admin";
     box.querySelectorAll(".crm-rail-item").forEach(function (el) {
       var grp = el.dataset.grp;
-      var model = crmNavModel(isAdmin).filter(function (g) { return g.k === grp; })[0];
+      var model = crmNavModel(isAdmin, crmSeeAll()).filter(function (g) { return g.k === grp; })[0];
       el.addEventListener("click", function (e) {
         if (e.target && e.target.classList && e.target.classList.contains("crm-pop-item")) return;
         // 桌面端 hover 已展开二级菜单，点图标直接进该组首项，不必先点开再点一次
@@ -5007,6 +5010,98 @@
       crmBindFrame(box);
     }).catch(function (e) {
       box.innerHTML = crmFrame("usage", '<div class="crm-kb-readonly">加载失败：' + esc(e.message) + "</div>");
+      crmBindFrame(box);
+    });
+  }
+
+  // ---- 登录记录：谁登录了看板与内部协作（含失败尝试），主管理员与子管理员可见 ----
+  // IP、归属地、设备一律由服务端从请求头采集，前端只展示，不接受客户端自报。
+  function visitApi(action, body) {
+    var b = { action: action };
+    if (body) Object.keys(body).forEach(function (k) { b[k] = body[k]; });
+    var headers = { "Content-Type": "application/json" };
+    var t = crmToken();
+    if (t) headers["x-crm-token"] = t;
+    return fetch("api/visit", { method: "POST", headers: headers, body: JSON.stringify(b) })
+      .then(function (r) {
+        if (r.status === 403) { crmSetToken(null); throw new Error("auth expired"); }
+        return r.json().then(function (d) {
+          if (!d || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+          return d;
+        });
+      });
+  }
+  function visitWho(v) {
+    if (v.kind !== "member") return "访客（仅过访问密码门）";
+    if (v.who === "admin") return "主管理员";
+    return (v.name ? v.name + " · " : "") + (v.who || "未知账号");
+  }
+  function visitGeo(x) {
+    var parts = [];
+    if (x.country) parts.push(x.country);
+    if (x.region && x.region !== x.city) parts.push(x.region);
+    if (x.city) parts.push(x.city);
+    return parts.length ? parts.join(" · ") : "未提供";
+  }
+  function crmRenderVisits(box) {
+    crmState.view = "visits";
+    visitApi("list").then(function (d) {
+      if (plat !== "crm") return;
+      var s = d.summary || {};
+      var onlyFail = !!crmState.visitFail;
+      var all = d.visits || [];
+      var list = onlyFail ? all.filter(function (v) { return !v.ok; }) : all;
+      var rows = list.map(function (v) {
+        return "<tr><td>" + esc(v.at || "") + "</td>" +
+          "<td>" + (v.kind === "member" ? "内部协作登录" : "看板密码门") + "</td>" +
+          "<td>" + esc(visitWho(v)) + "</td>" +
+          "<td>" + (v.ok ? '<span class="visit-ok">成功</span>'
+            : '<span class="visit-bad">失败</span>' + (v.note ? " · " + esc(v.note) : "")) + "</td>" +
+          "<td><code>" + esc(v.ip || "") + "</code></td>" +
+          "<td>" + esc(visitGeo(v)) + "</td>" +
+          "<td>" + esc(v.device || "") + "</td></tr>";
+      }).join("");
+      var ipRows = (d.ips || []).map(function (x) {
+        var ids = (x.names || []).join("、") + ((x.names || []).length && (x.who || []).length ? " / " : "");
+        var ids2 = ids + (x.who || []).map(function (w) { return w === "admin" ? "主管理员" : w; }).join("、");
+        return "<tr><td><code>" + esc(x.ip || "") + "</code></td>" +
+          "<td>" + esc(visitGeo(x)) + "</td>" +
+          "<td>" + esc(x.first || "") + "</td><td>" + esc(x.last || "") + "</td>" +
+          "<td>" + (Number(x.hits) || 0) + "</td>" +
+          "<td>" + (Number(x.ok) || 0) + " / " + (Number(x.fail) || 0) + "</td>" +
+          "<td>" + esc(ids2 || "—") + "</td>" +
+          "<td>" + esc(x.device || "") + "</td></tr>";
+      }).join("");
+      var html = '<div class="crm-view-head"><div><div class="crm-view-title">登录记录</div>' +
+        '<div class="crm-view-sub">看板访问密码门与内部协作登录的真实 IP、归属地与设备 · 含失败尝试 · 主管理员与子管理员可见</div></div></div>' +
+        '<div class="crm-card">' +
+        '<div class="crm-kb-readonly">最近记录 <b>' + (s.total || 0) + '</b> 条（成功 <b>' + (s.total_ok || 0) +
+        '</b> / 失败 <b>' + (s.total_fail || 0) + '</b>）· 独立 IP <b>' + (s.ip_count || 0) +
+        '</b> 个 · 今日登录 <b>' + (s.today || 0) + '</b> 个 IP / <b>' + (s.today_ok || 0) +
+        '</b> 次成功 / <b>' + (s.today_fail || 0) + '</b> 次失败<br>' +
+        '明细保留最近 1000 次登录，按北京时间记录；同一 IP 同一结果 60 秒内只记一条，单 IP 每小时最多 60 条。</div>' +
+        '<div class="crm-view-sub" style="margin:10px 0 6px">' +
+        '<button type="button" class="crm-btn ghost" id="visit-refresh">刷新</button> ' +
+        '<button type="button" class="crm-btn ghost" id="visit-fail">' + (onlyFail ? "看全部" : "只看失败") + '</button>' +
+        ' 当前显示 ' + list.length + ' 条</div>' +
+        '<table class="verify-table"><thead><tr><th>时间</th><th>入口</th><th>身份</th><th>结果</th>' +
+        '<th>IP</th><th>归属地</th><th>设备</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="7">暂无登录记录</td></tr>') + '</tbody></table>' +
+        '<div class="crm-view-sub" style="margin:14px 0 6px">按 IP 汇总（最近登录在前）</div>' +
+        '<table class="verify-table"><thead><tr><th>IP</th><th>归属地</th><th>首次</th><th>最近</th>' +
+        '<th>次数</th><th>成功/失败</th><th>关联身份</th><th>设备</th></tr></thead><tbody>' +
+        (ipRows || '<tr><td colspan="8">暂无 IP 记录</td></tr>') + '</tbody></table></div>';
+      box.innerHTML = crmFrame("visits", html);
+      crmBindFrame(box);
+      var rf = $("visit-refresh");
+      if (rf) rf.addEventListener("click", function () { crmRenderVisits(box); });
+      var fb = $("visit-fail");
+      if (fb) fb.addEventListener("click", function () {
+        crmState.visitFail = !crmState.visitFail;
+        crmRenderVisits(box);
+      });
+    }).catch(function (e) {
+      box.innerHTML = crmFrame("visits", '<div class="crm-kb-readonly">加载失败：' + esc(e.message) + "</div>");
       crmBindFrame(box);
     });
   }

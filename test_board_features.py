@@ -429,5 +429,42 @@ T('role keeps honesty fallbacks','没有逐条完全匹配的公开产品' in ai
 T('advisor injects product library from registry','产品资料库（此前核验已入库的厂商规格页' in ai and 'const lib = (await getRegistry(env))' in ai)
 T('role template literal closed','结果可复核。`;' in ai)
 
+# 登录 IP 记录（2026-12-30：主管理员与子管理员可见，采集在服务端）
+vjs=open(os.path.join(ROOT,'functions','api','visit.js'),encoding='utf-8').read()
+vsh=open(os.path.join(ROOT,'functions','_shared','visit.js'),encoding='utf-8').read()
+T('visit api route exists','onRequestPost' in vjs and 'action === "gate"' in vjs and 'action === "list"' in vjs)
+T('visit shared module imported by both ends',
+  'import { recordVisit } from "../_shared/visit.js"' in cjs and 'import { recordVisit, readVisits }' in vjs)
+T('visit ip comes from cloudflare header','h.get("cf-connecting-ip")' in vsh and 'request.cf' in vsh)
+T('visit never stores password','password' not in vsh and 'body.password' not in vjs)
+T('visit dedup key written not only read',
+  'if (await env.ABANDONED.get(dedupKey))' in vsh and 'env.ABANDONED.put(dedupKey' in vsh)
+T('visit rate limit per ip','RL_LIMIT = 60' in vsh and 'crm:vrl:' in vsh)
+T('visit dedup ttl respects kv minimum 60s','DEDUP_TTL = 60' in vsh)
+T('visit recorded flag requires write success','r.ok === true && !r.skipped' in vjs)
+T('visit failure leaves console trace','console.error("recordVisit failed"' in vsh)
+T('visit list bounded','LIST_MAX = 1000' in vsh and 'arr.slice(0, LIST_MAX)' in vsh)
+T('visit gate accepts only ok boolean','{ kind: "gate", ok: body.ok === true }' in vjs)
+T('visit list restricted to admin and manager',
+  'identity !== "admin" && !(await isManager(env, identity))' in vjs)
+T('member login recorded on success and failure',
+  cjs.count('await recordVisit(env, context.request') >= 6)
+T('member failure notes distinguish reason',
+  '主密码错误' in cjs and '密码错误' in cjs and '账号不存在' in cjs and '待审批' in cjs and '已停用' in cjs)
+T('gate reports result without sending password',
+  'function reportVisit' in html and 'action: "gate", ok: ok' in html and 'reportVisit(true)' in html and 'reportVisit(false)' in html)
+T('gate report never sends password field','reportVisit' in html and 'body: JSON.stringify({ action: "gate", ok: ok })' in html)
+T('gate report failure does not block entry',
+  '.catch(function () {})' in html and 'keepalive: true' in html and 'window.scrollTo(0, 0);' in html)
+T('settings has login records section for admin and manager',
+  '["visits", "登录记录"]' in app and 'if (seeAll) set = set.concat' in app)
+T('nav model takes seeAll and all callers pass it',
+  'function crmNavModel(isAdmin, seeAll)' in app and app.count('crmNavModel(isAdmin, crmSeeAll())') >= 2)
+T('visits view gated by seeAll in dispatch','v === "visits" && crmSeeAll()' in app)
+T('visits view renders detail and ip tables',
+  'function crmRenderVisits' in app and '按 IP 汇总' in app and 'visit-refresh' in app and 'visit-fail' in app)
+T('visits view shows ip geo device','function visitGeo' in app and 'function visitWho' in app and 'visit-ok' in app and 'visit-bad' in css)
+T('visit api helper posts to api/visit','function visitApi' in app and 'fetch("api/visit"' in app)
+
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

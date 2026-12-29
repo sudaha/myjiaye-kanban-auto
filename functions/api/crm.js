@@ -1,3 +1,4 @@
+import { recordVisit } from "../_shared/visit.js";
 // 内部协作 CRM API v2（Cloudflare Pages Functions + KV，复用 ABANDONED namespace）
 // 多账号体系：邮箱注册 → 管理员审批 → 登录使用；管理员可停用/启用/删除成员。
 // 管理员：主密码（SHA-256 哈希存于下方）登录，登录时 email 填 "admin" 或留空。
@@ -394,24 +395,37 @@ export async function onRequestPost(context) {
       }
       if (okAdmin) {
         await env.ABANDONED.delete("crm:fail");
+        await recordVisit(env, context.request, { kind: "member", ok: true, who: "admin", name: "管理员" });
         return json({ ok: true, token: await issueToken(env, "admin"), role: "admin", identity: "admin" });
       }
+      await recordVisit(env, context.request, { kind: "member", ok: false, who: "admin", note: "主密码错误" });
       return json({ ok: false, error: await failCount(env, "crm:fail", "crm:lock") }, 403);
     }
     // 成员
     if (LOCK_ENABLED && (await env.ABANDONED.get("crm:lock:" + email))) return json({ ok: false, error: "locked" }, 403);
     const users = (await env.ABANDONED.get("crm:users", "json")) || {};
     const u = users[email];
-    if (!u) return json({ ok: false, error: "账号不存在" }, 404);
-    if (u.status === "pending") return json({ ok: false, error: "pending" }, 403);
-    if (u.status === "banned") return json({ ok: false, error: "banned" }, 403);
+    if (!u) {
+      await recordVisit(env, context.request, { kind: "member", ok: false, who: email, note: "账号不存在" });
+      return json({ ok: false, error: "账号不存在" }, 404);
+    }
+    if (u.status === "pending") {
+      await recordVisit(env, context.request, { kind: "member", ok: false, who: email, note: "待审批" });
+      return json({ ok: false, error: "pending" }, 403);
+    }
+    if (u.status === "banned") {
+      await recordVisit(env, context.request, { kind: "member", ok: false, who: email, note: "已停用" });
+      return json({ ok: false, error: "banned" }, 403);
+    }
     const salt = Uint8Array.from(u.salt.match(/../g).map((b) => parseInt(b, 16)));
     if ((await pbkdf2hex(pw, salt)) !== u.hash) {
+      await recordVisit(env, context.request, { kind: "member", ok: false, who: email, note: "密码错误" });
       return json({ ok: false, error: await failCount(env, "crm:fail:" + email, "crm:lock:" + email) }, 403);
     }
     await env.ABANDONED.delete("crm:fail:" + email);
     u.last_login = new Date().toISOString().slice(0, 16).replace("T", " ");
     await env.ABANDONED.put("crm:users", JSON.stringify(users));
+    await recordVisit(env, context.request, { kind: "member", ok: true, who: email, name: u.name || "" });
     return json({ ok: true, token: await issueToken(env, email), role: u.role === "manager" ? "manager" : "user",
       name: u.name || "", identity: email });
   }

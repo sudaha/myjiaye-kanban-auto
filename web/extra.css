@@ -963,3 +963,7 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
 .adv-sources-h { font-weight: 700; color: #16324f; margin-bottom: 6px; }
 .adv-sources ul { margin: 0 0 0 18px; }
 .adv-sources li { margin: 3px 0; word-break: break-all; }
+/* 登录记录：结果标记与 IP 等宽显示 */
+.visit-ok { color: #1a7f4b; font-weight: 600; }
+.visit-bad { color: #c0392b; font-weight: 600; }
+.verify-table code { font-family: Consolas, Menlo, monospace; font-size: 12.5px; color: #16324f; }

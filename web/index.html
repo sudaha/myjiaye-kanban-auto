@@ -186,6 +186,15 @@
   var gate = document.getElementById("gate");
   if (sessionStorage.getItem(KEY)) { gate.classList.add("gate-hide"); return; }
   gate.classList.remove("gate-hide");
+  // 登录 IP 记录：只上报成功/失败布尔，密码与哈希都不发送；上报失败绝不影响进入看板
+  function reportVisit(ok) {
+    try {
+      fetch("api/visit", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "gate", ok: ok }), keepalive: true
+      }).catch(function () {});
+    } catch (e) {}
+  }
   // 门本身 position:fixed 铺满视口且不透明，无需锁 body 滚动；锁住会导致鼠标滚轮完全失效
   document.getElementById("gate-form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -198,9 +207,11 @@
         sessionStorage.setItem(KEY, "1");
         gate.classList.add("gate-hide");
         window.scrollTo(0, 0);
+        reportVisit(true);
       } else {
         err.classList.remove("hide");
         document.getElementById("gate-pw").value = "";
+        reportVisit(false);
       }
     }).catch(function () { err.classList.remove("hide"); });
   });
