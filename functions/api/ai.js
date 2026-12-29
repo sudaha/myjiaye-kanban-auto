@@ -1013,12 +1013,15 @@ export async function onRequestPost(context) {
     const hints = String(body.hints || "").split(/[,，;；\n]+/).map((s) => s.trim()).filter(Boolean).slice(0, MAX_QUERIES);
     let queries = [];
     let queryOrigin = "requirement-text";
+    // ex 必须在 if/else 之外声明：候选筛选与返回值都要用它，
+    // 之前用 const 声明在 else 块内导致块外引用 ReferenceError → Worker 崩 → HTTP 500（2026-12-29 实测）
+    let ex = { ok: false, queries: [], category: "", key_terms: [], usage: null, error: "" };
     if (hints.length) {
       queries = hints.map((h) => h + " 规格参数");
       queryOrigin = "user-hints";
     } else {
       // 不再要求用户另填线索：直接从需求文本/附件里提取检索词
-      const ex = await dsExtractQueries(key, requirement, atts); addUsage(usage, ex.usage);
+      ex = await dsExtractQueries(key, requirement, atts); addUsage(usage, ex.usage);
       if (ex.ok) { queries = ex.queries; queryOrigin = "extracted-from-requirement"; }
       else {
         const fallback = requirement.trim() ? requirement.slice(0, 60) : "";

@@ -362,6 +362,10 @@ T('spec cap raised to avoid truncation','const SPEC_CAP = 12000;' in ai)
 T('backward compat not judged fail','不得仅因版本更高就判不满足' in ai)
 T('coverage reported per model','coverage: vs.length' in ai and 'low_evidence' in ai)
 T('frontend shows coverage and weak evidence warning','可判定条款 ' in app and '资料不足，建议换页' in app)
+# ex 作用域修复（2026-12-29 用户实测 HTTP 500：const 声明在 else 块内、块外引用致 ReferenceError）
+T('ex declared outside ifelse to avoid ReferenceError',
+  'let ex = { ok: false, queries: [], category: "", key_terms: [], usage: null, error: "" };' in ai
+  and 'const ex = await dsExtractQueries' not in ai)
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))
