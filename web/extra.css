@@ -917,4 +917,13 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
   .verify-table { font-size: 12px; }
   .verify-table th, .verify-table td { padding: 6px 7px; }
   .verify-clause { white-space: normal; }
-}
+}/* 全网找型号模式（2026-12-29 改用 DeepSeek 官方 Search/Fetch，一把密钥即可） */
+.verify-modes { display: flex; gap: 10px; flex-wrap: wrap; }
+.verify-mode { flex: 1 1 260px; display: flex; flex-direction: column; gap: 3px; background: #f7f9fc;
+  border: 1px solid #e3e8ef; border-radius: 10px; padding: 11px 14px; cursor: pointer; font-size: 13px; }
+.verify-mode input { width: 15px; height: 15px; accent-color: #2f6fed; margin-bottom: 2px; }
+.verify-mode span { font-weight: 600; color: #16324f; }
+.verify-mode em { font-style: normal; font-size: 12px; color: #7a8a9c; line-height: 1.5; }
+#verify-web-box input[type=text] { width: 100%; box-sizing: border-box; border: 1px solid #cfd8e3;
+  border-radius: 10px; padding: 10px 12px; font-size: 13px; font-family: inherit; }
+#verify-web-box input[type=text]:focus { outline: none; border-color: #2f6fed; box-shadow: 0 0 0 3px rgba(47,111,237,.12); }

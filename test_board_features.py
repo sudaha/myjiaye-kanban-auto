@@ -282,6 +282,18 @@ T('bing wrapper never used as source','hostOf(url).indexOf("bing.com") >= 0' in 
 T('homepages rejected by content signal','if (content === 0) return -1;' in ai)
 T('spec fetch retries once on failure','for (let attempt = 0; attempt < 2; attempt++)' in ai and 'function fetchSpecOnce' in ai)
 T('registry spans multiple brands',all(b in ai for b in ['"华为"','"联想"','"新华三"','"深信服"']))
+# 改用 DeepSeek 官方 Search/Fetch（2026-12-29 核实文档：一把密钥即可，无需第三方搜索API）
+T('uses deepseek official search api','/v1/tools/search' in ai and 'function dsSearch' in ai)
+T('uses deepseek official fetch api','/v1/tools/fetch' in ai and 'function dsFetch' in ai)
+T('search reuses same key',ai.count('getKey(env)')>=2 and 'Authorization": "Bearer " + key' in ai)
+T('search url artifact stripped',"replace(/#\\d+$/, \"\")" in ai)
+T('procurement sites excluded from spec sources','const PROCUREMENT' in ai and 'PROCUREMENT.test' in ai)
+T('vendor official ranked above authority','(a.kind === "official" ? 0 : 1) - (b.kind === "official" ? 0 : 1)' in ai)
+T('bing kept only as fallback','searchVia = "bing-fallback"' in ai)
+T('frontend has web search mode','name="vmode"' in app and 'value="web"' in app)
+T('frontend web mode calls web_compare','aiApi("web_compare"' in app)
+T('frontend passes requirement text not element','aiApi("compare", { requirement: text' in app)
+T('frontend labels unverified vendor source','厂商站点·来源待确认' in app)
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

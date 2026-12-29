@@ -3763,8 +3763,21 @@
       keyNote +
       '<div class="verify-form">' +
       '<label class="verify-lab">采购需求文本<textarea id="verify-req" rows="7" placeholder="粘贴采购公告里的技术参数要求，例如：CPU 不低于八核、内存≥16GB、固态硬盘≥512GB、须支持银河麒麟桌面操作系统……"></textarea></label>' +
+      '<div class="verify-lab">核验方式</div>' +
+      '<div class="verify-modes">' +
+      '<label class="verify-mode"><input type="radio" name="vmode" value="reg" checked><span>登记表型号</span>' +
+      '<em>已验证官网页，不产生搜索费用</em></label>' +
+      '<label class="verify-mode"><input type="radio" name="vmode" value="web"><span>全网找型号</span>' +
+      '<em>任意品牌任意型号，现场搜索官网比对（按次计费）</em></label>' +
+      "</div>" +
+      '<div id="verify-web-box" class="hide">' +
+      '<label class="verify-lab">品牌/型号线索（可选，逗号分隔，最多 3 个）' +
+      '<input id="verify-hints" type="text" maxlength="200" placeholder="例如：清华同方 超翔TZ830，软通华方 超越E500，紫光 Unis R5"></label>' +
+      '<div class="verify-note">留空则按需求文本自动搜索。用的是 DeepSeek 官方 Search 接口，' +
+      '支持任意品牌；搜索结果按厂商官网优先排序，政府采购公告会被排除。</div></div>' +
+      '<div id="verify-reg-box">' +
       '<div class="verify-lab">选择要核验的型号（最多 4 个）</div>' +
-      '<div class="verify-models">' + checks + "</div>" +
+      '<div class="verify-models">' + checks + "</div></div>" +
       '<div class="verify-actions"><button type="button" class="crm-btn primary" id="verify-run">开始核验</button>' +
       '<span id="verify-st" class="crm-save-status"></span></div>' +
       '<div class="verify-note">说明：每次核验会真实打开所选型号的官网规格页并调用大模型，耗时约 10~30 秒；' +
@@ -3777,16 +3790,42 @@
   function bindVerifyPanel(box) {
     var run = $("verify-run");
     if (!run) return;
+    box.querySelectorAll("input[name=vmode]").forEach(function (rd) {
+      rd.addEventListener("change", function () {
+        var web = box.querySelector("input[name=vmode]:checked").value === "web";
+        $("verify-web-box").classList.toggle("hide", !web);
+        $("verify-reg-box").classList.toggle("hide", web);
+      });
+    });
     run.addEventListener("click", function () {
-      var req = $("verify-req").value.trim();
-      var ids = [].slice.call(box.querySelectorAll("input[data-mid]:checked")).map(function (c) { return c.dataset.mid; });
+      var req = $("verify-req");
+      if (!req) return;
+      var text = req.value.trim();
+      var modeEl = box.querySelector("input[name=vmode]:checked");
+      var isWeb = modeEl && modeEl.value === "web";
       var st = $("verify-st");
-      if (req.length < 10) { st.textContent = "请粘贴至少 10 个字的需求"; st.style.color = "#c0392b"; return; }
-      if (!ids.length) { st.textContent = "请至少勾选一个型号"; st.style.color = "#c0392b"; return; }
+      if (text.length < 10) { st.textContent = "请粘贴至少 10 个字的需求"; st.style.color = "#c0392b"; return; }
+      if (isWeb) {
+        st.textContent = "正在全网搜索厂商官网规格页并调用大模型比对…约 20~60 秒"; st.style.color = "";
+        run.disabled = true;
+        aiApi("web_compare", { requirement: text, hints: ($("verify-hints") || {}).value || "" })
+          .then(function (r) {
+            run.disabled = false;
+            st.textContent = "核验完成" + (r.search_via === "bing-fallback" ? "（搜索降级到 Bing，结果质量较低）" : "");
+            st.style.color = "#27ae60";
+            renderVerifyResult(r);
+          }).catch(function (e) {
+            run.disabled = false;
+            st.textContent = "核验失败：" + e.message; st.style.color = "#c0392b";
+          });
+        return;
+      }
+      var ids = [].slice.call(box.querySelectorAll("input[data-mid]:checked")).map(function (c) { return c.dataset.mid; });
+      if (!ids.length) { st.textContent = "请勾至少一个型号"; st.style.color = "#c0392b"; return; }
       if (ids.length > 4) { st.textContent = "最多选 4 个型号"; st.style.color = "#c0392b"; return; }
-      st.textContent = "正在打开官网规格页并调用大模型比对…约 10~30 秒"; st.style.color = "";
+      st.textContent = "不产生搜索费用，正在抓官网页并比对…"; st.style.color = "";
       run.disabled = true;
-      aiApi("compare", { requirement: req, models: ids }).then(function (r) {
+      aiApi("compare", { requirement: text, models: ids }).then(function (r) {
         run.disabled = false;
         st.textContent = "核验完成"; st.style.color = "#27ae60";
         renderVerifyResult(r);
@@ -3823,7 +3862,7 @@
     (r.models || []).forEach(function (m) {
       var head = '<div class="verify-card-h"><span class="verify-card-name">' + esc(m.brand + " " + m.model) + "</span>" +
         '<span class="verify-src ' + (m.source_type === "official" ? "official" : "third") + '">' +
-        (m.source_type === "official" ? "品牌官网" : "第三方来源") + "</span>" +
+        (m.source_type === "official" ? "品牌官网" : (m.source_type === "third" ? "第三方来源" : "厂商站点·来源待确认")) + "</span>" +
         (m.fetched ? '<span class="verify-src ok">已抓取官网原文</span>' : '<span class="verify-src bad">未抓取：' + esc(m.fetch_error || "") + "</span>") +
         '<a class="verify-model-link" href="' + esc(m.url) + '" target="_blank">打开官网规格页</a></div>';
       if (!m.fetched) {

@@ -160,6 +160,57 @@ function classifySource(domain) {
   return "待确认";
 }
 
+// ===== DeepSeek 官方 Search / Fetch API（2026-12-29 核实官方文档后改用）=====
+// 一把密钥即可：Search 支持 site: 限定官网、返回 authority 权威度与 rerank_score 相关性，
+// need_content=true 直接返回正文；Fetch 返回 Markdown 正文。各 ¥5/1000 次成功请求。
+// 此前爬 Bing HTML 实测不可靠（中文型号查询只返回品牌首页），故弃用。
+async function dsSearch(key, query, count, needContent) {
+  const t = timeoutSignal(25000);
+  try {
+    const r = await fetch(DS_BASE + "/v1/tools/search", {
+      method: "POST", signal: t.signal,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ query, count: count || 10, need_content: !!needContent }),
+    });
+    if (!r.ok) {
+      const txt = await r.text().catch(() => "");
+      return { ok: false, error: "搜索接口返回 " + r.status + (txt ? "：" + txt.slice(0, 140) : ""), results: [] };
+    }
+    const d = await r.json();
+    const results = (d.results || []).map((x) => ({
+      // 实测返回的 url 尾部带 "#1" 这类序号 artifact，不清掉会抓错页
+      url: String(x.url || "").replace(/#\d+$/, ""),
+      title: x.title || "", snippet: x.snippet || "", summary: x.summary || "",
+      content: x.content || "", score: x.rerank_score, authority: x.authority,
+      site_name: x.site_name || "", date: x.date || null, domain: hostOf(x.url),
+    }));
+    return { ok: results.length > 0, error: results.length ? "" : "搜索无结果", results };
+  } catch (e) {
+    return { ok: false, error: (e && e.name === "AbortError") ? "搜索超时" : "搜索失败：" + ((e && e.message) || ""), results: [] };
+  } finally { t.done(); }
+}
+
+async function dsFetch(key, url) {
+  const t = timeoutSignal(25000);
+  try {
+    const r = await fetch(DS_BASE + "/v1/tools/fetch", {
+      method: "POST", signal: t.signal,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ url }),
+    });
+    if (!r.ok) {
+      const txt = await r.text().catch(() => "");
+      return { ok: false, error: "抓取接口返回 " + r.status + (txt ? "：" + txt.slice(0, 140) : "") };
+    }
+    const d = await r.json();
+    const content = String(d.content || "");
+    if (content.length < 80) return { ok: false, error: "抓取正文过短" };
+    return { ok: true, text: content.slice(0, SPEC_CAP), title: String(d.title || "") };
+    } catch (e) {
+    return { ok: false, error: (e && e.name === "AbortError") ? "抓取超时" : "抓取失败：" + ((e && e.message) || "") };
+  } finally { t.done(); }
+}
+
 // 中文查询优先中文站：实测全球站对中文型号查询只返回品牌首页，规格页压根不在结果里
 async function bingSearch(query) {
   const hosts = ["https://cn.bing.com/search?q=", "https://www.bing.com/search?q="];
@@ -195,6 +246,8 @@ async function bingSearch(query) {
 // 候选筛选：实测教训——Bing 前排多为品牌首页，按域名去重只留第一条会把真正的规格页挤掉，
 // 甚至混入招聘页。改为按 URL/标题特征打分：排除首页与无关栏目，规格/产品页优先，同域名最多 2 条。
 const IRRELEVANT = /(career|recruit|job|news|blog|about|contact|login|register|search|help|support\/index|forum|bbs|download\/index)/i;
+// 政府采购/公共资源交易平台：需求侧公告，不作型号规格来源
+const PROCUREMENT = /(ccgp|zcygov|zfcg|ggzy|gdgpo|yaggzy|zhaobiao|bidcenter|\.gov\.cn)/i;
 const SPEC_HINT = /(spec|param|规格|参数|peizhi|config)/i;
 const PRODUCT_HINT = /(product|pd\/|detail|wiki|goods|item|desktop|laptop|server|switch|router|firewall)/i;
 function scoreCandidate(r) {
@@ -215,6 +268,35 @@ function scoreCandidate(r) {
   if (SPEC_HINT.test(r.title || "") && PRODUCT_HINT.test(r.title || "") && depth >= 3) s += 2;
   return s;
 }
+// 全网候选排序：结构过滤（拒首页/无关栏目）+ 按搜索权威度 authority 与相关性 rerank_score 排序
+function pickWebCandidates(all) {
+  const seen = new Set();
+  const arr = [];
+  for (const r of all) {
+    const kind = classifySource(r.domain);
+    if (kind === "third") continue;
+    // 政府采购/交易平台是需求侧公告，不是型号规格来源：权威度虽高(4)但必须排除，
+    // 否则会把真正的厂商规格页(权威度3)挤出候选（实测踩过）
+    if (PROCUREMENT.test(r.domain) || PROCUREMENT.test(r.url)) continue;
+    if (seen.has(r.url)) continue;
+    if (scoreCandidate({ ...r, kind }) < 0) continue;
+    seen.add(r.url);
+    arr.push({ ...r, kind });
+  }
+  // 厂商官网优先，其次相关性，最后才看权威度
+  arr.sort((a, b) => (a.kind === "official" ? 0 : 1) - (b.kind === "official" ? 0 : 1)
+    || (b.score || 0) - (a.score || 0) || (b.authority || 0) - (a.authority || 0));
+  const perDomain = new Map();
+  const out = [];
+  for (const c of arr) {
+    const n = perDomain.get(c.domain) || 0;
+    if (n >= 2) continue;
+    out.push(c);
+    perDomain.set(c.domain, n + 1);
+  }
+  return out.slice(0, MAX_PAGES);
+}
+
 function pickCandidates(all) {
   const scored = [];
   const seen = new Set();
@@ -381,13 +463,21 @@ export async function onRequestPost(context) {
           usable: false, error: (e && e.name) || "err" });
       } finally { t.done(); }
     }
-    // 同时回报解析器实际抓到的候选，用于验证解析正确（不只是"能连通"）
-    const parsed = await bingSearch(q);
-    const cands = pickCandidates(parsed.results);
+    // 官方 Search 自检：固定查询、用服务端密钥，全局每小时上限防滥用（失败/无结果不计费）
+    const gKey = "crm:ai_probe_rl";
+    const gUsed = Number(await env.ABANDONED.get(gKey)) || 0;
+    if (gUsed >= 30) return json({ ok: true, limited: true, note: "自检本小时次数已达上限", channels: out });
+    const sKey = await getKey(env);
+    if (!sKey) return json({ ok: true, configured: false, note: "尚未配置密钥，跳过官方搜索自检", channels: out });
+    const ds = await dsSearch(sKey, "华为擎云 W515 规格参数", 10, true);
+    await env.ABANDONED.put(gKey, String(gUsed + 1), { expirationTtl: 3600 });
+    const dsCands = pickWebCandidates(ds.results);
     return json({ ok: true, query: q, channels: out,
-      parsed_count: parsed.results.length, parsed_ok: parsed.ok, parsed_error: parsed.error,
-      parsed_urls: parsed.results.slice(0, 10).map((x) => x.url),
-      candidates: cands.map((c) => ({ url: c.url, domain: c.domain, title: c.title, kind: c.kind })) });
+      ds_search_ok: ds.ok, ds_search_error: ds.error, ds_result_count: ds.results.length,
+      ds_urls: ds.results.slice(0, 10).map((x) => ({ url: x.url, authority: x.authority,
+        score: x.score, has_content: !!(x.content && x.content.length > 80) })),
+      ds_candidates: dsCands.map((c) => ({ url: c.url, domain: c.domain, kind: c.kind,
+        authority: c.authority, score: c.score })) });
   }
 
   if (!identity) return json({ ok: false, error: "forbidden" }, 403);
@@ -491,23 +581,41 @@ export async function onRequestPost(context) {
     if (used >= WEB_RL_LIMIT) return json({ ok: false, error: "本小时全网核验次数已达上限（" + WEB_RL_LIMIT + " 次），请稍后再试" });
     // 品牌/型号线索：用户给则按线索搜；不给则用需求文本前段作搜索词
     const hints = String(body.hints || "").split(/[,，;；\n]+/).map((s) => s.trim()).filter(Boolean).slice(0, MAX_QUERIES);
-    const queries = (hints.length ? hints : [requirement.slice(0, 60)]).map((h) => h + " 规格参数 官网");
-    const searches = await Promise.all(queries.map((q) => bingSearch(q)));
+    const queries = (hints.length ? hints : [requirement.slice(0, 60)]).map((h) => h + " 规格参数");
+    const searches = await Promise.all(queries.map((q) => dsSearch(key, q, 10, true)));
     const all = [];
     searches.forEach((s) => s.results.forEach((r) => all.push(r)));
-    const cands = pickCandidates(all);
-    if (!cands.length) return json({ ok: false, error: "未找到可用的厂商规格页（结果多为第三方经销商页），请补充品牌/型号线索" });
+    let cands = pickWebCandidates(all);
+    let searchVia = "deepseek-search";
+    // 官方 Search 全部失败时降级到 Bing 网页搜索（结果质量较低，会如实标注）
+    if (!cands.length && searches.every((s) => !s.ok)) {
+      const bs = await Promise.all(queries.map((q) => bingSearch(q)));
+      const bAll = [];
+      bs.forEach((s) => s.results.forEach((r) => bAll.push(r)));
+      cands = pickWebCandidates(bAll);
+      searchVia = "bing-fallback";
+    }
+    if (!cands.length) return json({ ok: false, error: "未找到可用的厂商规格页，请补充品牌/型号线索",
+      search_via: searchVia,
+      searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })) });
+    // 搜索已带正文则直接用（省一次 Fetch 计费）；没有正文再调 Fetch 取 Markdown
     const specs = await Promise.all(cands.map(async (c, i) => {
-      const got = await fetchSpec(c.url);
+      let text = (c.content && c.content.length >= 80) ? c.content.slice(0, SPEC_CAP) : "";
+      let err = "";
+      if (!text) {
+        const got = await dsFetch(key, c.url);
+        if (got.ok) text = got.text; else err = got.error;
+      }
       const label = (c.title || c.domain || "").slice(0, 60);
-      return { id: "web" + i, brand: c.domain, model: label, url: c.url,
-        source_type: c.kind, ok: got.ok, text: got.ok ? got.text : "", error: got.ok ? "" : got.error };
+      return { id: "web"+ i, brand: c.domain, model: label, url: c.url,
+        source_type: c.kind, ok: !!text, text, error: err,
+        authority: c.authority, score: c.score };
     }));
     let result;
     try { result = await deepseekCompare(key, requirement, specs); }
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
-    return json({ ok: true, mode: "web", queries,
+    return json({ ok: true, mode: "web", queries, search_via: searchVia,
       searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })),
       candidates: cands.map((c) => ({ url: c.url, domain: c.domain, title: c.title, kind: c.kind })),
       clauses: result.clauses || [],
