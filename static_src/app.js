@@ -12,14 +12,15 @@
     docs: { name: "商务单证", sub: "报价单 / 货物签收单 · 整块粘贴信息，一键生成下载", hint: "选择报价单或货物签收单，整块粘贴信息后生成正式文件；支持 PDF / Word / Excel 三种版本（数据不上传）" },
     picker: { name: "选型助手", sub: "基于央采卖场真实成交记录建库 · 需求一键选型 + 成交价参考", hint: "粘贴需求文本或挑一条公告，按品类/CPU/品牌匹配机型库（含真实成交价带）" },
     records: { name: "参与投标记录", sub: "参与项目档案留存 · 中标率分析 · 竞品型号价格查漏补缺", hint: "点央采/保利卡片上的「参与」自动归档；此处按发布标书时间与品类分类，长期积累不删除" },
-    crm: { name: "内部协作", sub: "客户/项目档案 · 销售进程跟进 · 资料附件 · 云端同步（二级密码区）", hint: "内部资料区：进入需二级密码；档案、跟进记录、附件全设备云端同步" }
+    crm: { name: "内部协作", sub: "客户/项目档案 · 销售进程跟进 · 资料附件 · 云端同步（二级密码区）", hint: "内部资料区：进入需二级密码；档案、跟进记录、附件全设备云端同步" },
+    verify: { name: "官网核验选型", sub: "粘贴采购需求 · 真打开品牌官网规格页 · 大模型逐条比对（需登录内部协作）", hint: "型号参数来自真实抓取的官网原文，大模型只做阅读比对、不编造；抓不到原文的标「未核验」；技术匹配不等于能供货" }
   };
   function platFromHash() {
     var h = (location.hash || "").replace("#", "");
     // bid（招标公告·新源）2026-11-17 应用户要求暂时下线，#bid 回退到央采
     // 选型助手（picker）与商务单证（docs）2026-12-17 应用户要求下线：选型判定不准，
     // 单证页不再使用。代码与数据保留在库里，旧链接 #picker / #docs 一律回退到央采。
-    return h === "poly" || h === "rail" || h === "zm" || h === "zh" || h === "sy" || h === "records" || h === "crm" ? h : "zycg";
+    return h === "poly" || h === "rail" || h === "zm" || h === "zh" || h === "sy" || h === "records" || h === "crm" || h === "verify" ? h : "zycg";
   }
   var plat = platFromHash();
   var state = { page: 1, pageSize: 20, total: 0, filters: {}, items: [], loaded: false, picked: {}, availableDates: {}, dateBreakdown: {}, dateMonth: null, railSource: "", zycgSource: "", zmSource: "", zmCol: "", abandoned: {} };
@@ -80,7 +81,8 @@
     var isDocs = p === "docs";
     var isRecords = p === "records";
     var isCrm = p === "crm";
-    var noList = isPicker || isDocs || isRecords || isCrm;
+    var isVerify = p === "verify";
+    var noList = isPicker || isDocs || isRecords || isCrm || isVerify;
     $("filterbar").classList.toggle("hide", noList);
     if ($("rail-source-status")) $("rail-source-status").classList.toggle("hide", p !== "rail");
     if ($("zycg-source-status")) $("zycg-source-status").classList.toggle("hide", p !== "zycg");
@@ -93,6 +95,7 @@
     if ($("docsbox")) $("docsbox").classList.toggle("hide", !isDocs);
     if ($("recordsbox")) $("recordsbox").classList.toggle("hide", !isRecords);
     if ($("crmbox")) $("crmbox").classList.toggle("hide", !isCrm);
+    if ($("verifybox")) $("verifybox").classList.toggle("hide", !isVerify);
     $("list").classList.toggle("hide", noList);
     $("pager").classList.toggle("hide", noList);
     document.querySelector(".brand h1").textContent = isPicker
@@ -116,6 +119,11 @@
       $("st-active-lab").textContent = "我方中标";
       $("st-latest-lab").textContent = "中标率";
       winsStat.style.display = "none"; // 该视图 st-active 已是「我方中标」，避免双口径混淆
+    } else if (isVerify) {
+      $("st-total-lab").textContent = "可核验型号";
+      $("st-active-lab").textContent = "官网来源";
+      $("st-latest-lab").textContent = "核验方式";
+      winsStat.style.display = "none";
     } else if (isCrm) {
       $("st-total-lab").textContent = "档案总数";
       $("st-active-lab").textContent = "跟进中";
@@ -166,6 +174,12 @@
       $("result-count").textContent = "";
       $("upd-time").textContent = "";
       renderCrm();
+      return;
+    }
+    if (isVerify) {
+      $("result-count").textContent = "";
+      $("upd-time").textContent = "";
+      renderVerify();
       return;
     }
     loadStatus(); loadCategories(); loadList();
@@ -3620,6 +3634,21 @@
       });
     });
   }
+  // 官网核验选型 API（api/ai）：与 crmApi 同鉴权（x-crm-token），密钥只存服务端
+  function aiApi(action, body) {
+    var b = { action: action };
+    if (body) Object.keys(body).forEach(function (k) { b[k] = body[k]; });
+    var headers = { "Content-Type": "application/json" };
+    var t = crmToken();
+    if (t) headers["x-crm-token"] = t;
+    return fetch("api/ai", { method: "POST", headers: headers, body: JSON.stringify(b) }).then(function (r) {
+      if (r.status === 403) { crmSetToken(null); throw new Error("auth expired"); }
+      return r.json().then(function (d) {
+        if (!d || !d.ok) throw new Error((d && d.error) || "HTTP " + r.status);
+        return d;
+      });
+    });
+  }
   function crmStageCls(s) {
     return { "线索": "lead", "跟进中": "doing", "已投标": "bid", "中标": "won", "丢单": "lost" }[s] || "lead";
   }
@@ -3660,6 +3689,7 @@
     else if (v === "feed" && isAdmin) crmRenderFeed(box);
     else if (v === "members" && isAdmin) crmRenderMembers(box);
     else if (v === "passwd" && isAdmin) crmRenderPasswd(box);
+    else if (v === "aikey" && isAdmin) crmRenderAiKey(box);
     else if (v === "editor") {
       var rec = null;
       for (var i = 0; i < crmState.records.length; i++) {
@@ -3674,6 +3704,111 @@
     else if (v === "users") crmRenderUsers(box);
     else if (v === "trash") crmRenderTrash(box);
     else crmRenderList(box);
+  }
+
+  // ---------- 官网核验选型：找/取/判三层，参数来自真实官网原文，模型只比对不编造 ----------
+  function renderVerify() {
+    var box = $("verifybox");
+    if (!box) return;
+    // 未登录：引导去内部协作登录（核验需登录态，密钥在服务端）
+    if (!crmToken()) {
+      box.innerHTML = '<div class="verify-gate"><div class="verify-gate-card">' +
+        '<div class="verify-gate-title">官网核验选型 · 需登录内部协作</div>' +
+        '<div class="verify-gate-sub">型号参数取自真实抓取的官网规格页，由大模型逐条比对。' +
+        '为防止密钥被滥用刷量，本功能需登录内部协作后使用。</div>' +
+        '<button type="button" class="crm-btn primary" id="verify-login">去登录内部协作</button>' +
+        '</div></div>';
+      $("verify-login").addEventListener("click", function () { setPlatform("crm", true); });
+      $("st-total").textContent = "—"; $("st-active").textContent = "需登录"; $("st-latest").textContent = "官网原文 + 大模型";
+      return;
+    }
+    aiApi("key_status").then(function (d) {
+      if (plat !== "verify") return;
+      $("st-total").textContent = (d.registry || []).length;
+      $("st-active").textContent = d.configured ? "已配置密钥" : "待配置密钥";
+      $("st-latest").textContent = "官网原文 + 大模型";
+      var reg = d.registry || [];
+      var checks = reg.map(function (m) {
+        return '<label class="verify-model"><input type="checkbox" data-mid="' + esc(m.id) + '"' +
+          (m.source_type === "official" ? " checked" : "") + '>' +
+          '<span class="verify-model-name">' + esc(m.brand + " " + m.model) + "</span>" +
+          '<span class="verify-model-cpu">' + esc(m.cpu) + "</span>" +
+          '<a class="verify-model-link" href="' + esc(m.url) + '" target="_blank">官网</a></div>';
+      }).join("");
+      var keyNote = d.configured ? "" :
+        '<div class="verify-warn">管理员尚未配置 DeepSeek 密钥，暂无法核验。请到「内部协作 → 设置 → 模型密钥」配置。</div>';
+      var html = '<div class="verify-wrap">' +
+        '<div class="verify-head"><div class="verify-title">官网核验选型</div>' +
+        '<div class="verify-sub">粘贴采购需求 → 勾选型号 → 真打开官网规格页 → 大模型逐条比对。' +
+        '参数只来自官网原文，模型不编造；抓不到原文的标「未核验」。技术匹配 ≠ 能供货。</div></div>' +
+        keyNote +
+        '<div class="verify-form">' +
+        '<label class="verify-lab">采购需求文本<textarea id="verify-req" rows="7" placeholder="粘贴采购公告里的技术参数要求，例如：CPU 不低于八核、内存≥16GB、固态硬盘≥512GB、须支持银河麒麟桌面操作系统……"></textarea></label>' +
+        '<div class="verify-lab">选择要核验的型号（最多 4 个）</div>' +
+        '<div class="verify-models">' + checks + "</div>" +
+        '<div class="verify-actions"><button type="button" class="crm-btn primary" id="verify-run">开始核验</button>' +
+        '<span id="verify-st" class="crm-save-status"></span></div>' +
+        '<div class="verify-note">说明：每次核验会真实打开所选型号的官网规格页并调用大模型，耗时约 10~30 秒；' +
+        '按身份限速每小时 ' + 20 + ' 次。结论附官网原文出处，投标前仍须人工对照采购附件逐条复核。</div>' +
+        "</div>" +
+        '<div id="verify-result"></div>' +
+        "</div>";
+      box.innerHTML = html;
+      $("verify-run").addEventListener("click", function () {
+        var req = $("verify-req").value.trim();
+        var ids = [].slice.call(box.querySelectorAll("input[data-mid]:checked")).map(function (c) { return c.dataset.mid; });
+        var st = $("verify-st");
+        if (req.length < 10) { st.textContent = "请粘贴至少 10 个字的需求"; st.style.color = "#c0392b"; return; }
+        if (!ids.length) { st.textContent = "请至少勾选一个型号"; st.style.color = "#c0392b"; return; }
+        if (ids.length > 4) { st.textContent = "最多选 4 个型号"; st.style.color = "#c0392b"; return; }
+        st.textContent = "正在打开官网规格页并调用大模型比对…约 10~30 秒"; st.style.color = "";
+        $("verify-run").disabled = true;
+        aiApi("compare", { requirement: req, models: ids }).then(function (r) {
+          $("verify-run").disabled = false;
+          st.textContent = "核验完成"; st.style.color = "#27ae60";
+          renderVerifyResult(r);
+        }).catch(function (e) {
+          $("verify-run").disabled = false;
+          st.textContent = "核验失败：" + e.message; st.style.color = "#c0392b";
+        });
+      });
+    }).catch(function (e) {
+      box.innerHTML = '<div class="verify-wrap"><div class="verify-warn">加载失败：' + esc(e.message) + "</div></div>";
+    });
+  }
+
+  // 核验结果：逐型号逐条款，附官网原文证据与出处链接；未抓取/无法核验明确标注
+  function renderVerifyResult(r) {
+    var out = $("verify-result");
+    if (!out) return;
+    var vColor = { pass: "#27ae60", fail: "#c0392b", unknown: "#b9770e" };
+    var vText = { pass: "满足", fail: "不满足", unknown: "无法核验" };
+    var html = '<div class="verify-res-head">核验结果 · ' + esc(r.fetched_at || "").slice(0, 16).replace("T", " ") +
+      " · 大模型基于官网原文比对（结论仅供参，投标前须人工复核）</div>";
+    if (r.note) html += '<div class="verify-note">' + esc(r.note) + "</div>";
+    (r.models || []).forEach(function (m) {
+      var head = '<div class="verify-card-h"><span class="verify-card-name">' + esc(m.brand + " " + m.model) + "</span>" +
+        '<span class="verify-src ' + (m.source_type === "official" ? "official" : "third") + '">' +
+        (m.source_type === "official" ? "品牌官网" : "第三方来源") + "</span>" +
+        (m.fetched ? '<span class="verify-src ok">已抓取官网原文</span>' : '<span class="verify-src bad">未抓取：' + esc(m.fetch_error || "") + "</span>") +
+        '<a class="verify-model-link" href="' + esc(m.url) + '" target="_blank">打开官网规格页</a></div>';
+      if (!m.fetched) {
+        html += '<div class="verify-card">' + head +
+          '<div class="verify-note">该型号官网原文未抓取成功，全部条款判「无法核验」，不交给模型猜测。</div></div>';
+        return;
+      }
+      var rows = (m.verdicts || []).map(function (v) {
+        var cls = vColor[v.result] || vColor.unknown;
+        return '<tr><td class="verify-clause">' + esc(v.clause || "") + "</td>" +
+          '<td style="color:' + cls + ';font-weight:600">' + (vText[v.result] || "无法核验") + "</td>" +
+          '<td class="verify-evidence">' + esc(v.evidence || "官网原文未提及") + "</td></tr>";
+      }).join("");
+      html += '<div class="verify-card">' + head +
+        '<table class="verify-table"><thead><tr><th>技术条款</th><th>判定</th><th>官网原文证据</th></tr></thead>' +
+        "<tbody>" + rows + "</tbody></table></div>";
+    });
+    out.innerHTML = html;
+    out.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function renderCrm() {
@@ -3721,7 +3856,7 @@
       g.push({ k: "team", ico: "team", lb: "团队数据", sub: [["goals", "目标完成情况"], ["feed", "跟进动态"], ["members", "下属单页"]] });
     }
     var set = [["trash", "回收站"]];
-    if (isAdmin) set = set.concat([["users", "用户管理"], ["passwd", "修改主密码"]]);
+    if (isAdmin) set = set.concat([["users", "用户管理"], ["passwd", "修改主密码"], ["aikey", "模型密钥"]]);
     g.push({ k: "set", ico: "gear", lb: "设置", sub: set });
     return g;
   }
@@ -4441,6 +4576,61 @@
         st.textContent = "修改失败：" + e.message; st.style.color = "#c0392b";
         $("crm-apw-go").disabled = false;
       });
+    });
+  }
+
+  // ---- 模型密钥：DeepSeek key 只存服务端 KV，界面只显末四位，设置/检测仅主管理员 ----
+  function crmRenderAiKey(box) {
+    crmState.view = "aikey";
+    aiApi("key_status").then(function (d) {
+      if (plat !== "crm") return;
+      var meta = d.configured
+        ? '<div class="crm-kb-readonly">已配置：密钥末四位 <b>····' + esc(d.tail4) + "</b> · 模型 " + esc(d.model) +
+          " · 设置于 " + esc(d.set_at || "—") + "。密钥加密存于服务端，任何人（包括我）都无法在界面反查完整密钥。</div>"
+        : '<div class="crm-kb-readonly">尚未配置密钥。配置后「官网核验选型」才能调用大模型比对。</div>';
+      var reg = (d.registry || []).map(function (m) {
+        return '<div class="crm-user"><span class="crm-user-mail">' + esc(m.brand + " " + m.model) + "</span>" +
+          '<span class="crm-user-name">' + esc(m.cpu) + "</span>" +
+          '<span class="crm-user-name">' + (m.source_type === "official" ? "品牌官网" : "第三方") + "</span>" +
+          '<a class="crm-u-act ok" href="' + esc(m.url) + '" target="_blank">官网规格页</a></div>';
+      }).join("");
+      var html = '<div class="crm-view-head"><div><div class="crm-view-title">模型密钥</div>' +
+        '<div class="crm-view-sub">配置 DeepSeek 密钥 · 官网核验选型用 · 密钥只存服务端，界面只显末四位</div></div></div>' +
+        '<div class="crm-ed-card"><div class="crm-form">' + meta +
+        '<label>DeepSeek 密钥<input id="crm-aikey" type="password" maxlength="120" autocomplete="off" placeholder="粘贴密钥（不会回显）"></label>' +
+        '<label>接口地址（默认官方，兼容 OpenAI 格式可改）<input id="crm-aibase" type="text" maxlength="120" value="' + esc(d.base_url || "https://api.deepseek.com") + '"></label>' +
+        '<label>模型名（默认 deepseek-chat）<input id="crm-aimodel" type="text" maxlength="60" value="' + esc(d.model || "deepseek-chat") + '"></label>' +
+        '<div><button type="button" id="crm-aikey-save" class="crm-btn primary">保存密钥</button>' +
+        '<button type="button" id="crm-aikey-test" class="crm-btn">检测可用性</button>' +
+        '<span id="crm-aikey-st" class="crm-save-status"></span></div>' +
+        '<div class="crm-kb-readonly">安全说明：密钥提交后只存服务端 KV，前端与浏览器缓存均不留存；检测会真调一次大模型验证。' +
+        '官网核验需登录内部协作才能用，并按身份限速，避免密钥被滥用刷量。</div></div></div>' +
+        '<div class="crm-sec"><h4>已登记的官网规格页（' + (d.registry || []).length + '）</h4>' + reg +
+        '<div class="crm-kb-readonly">仅收录已实际抓取验证过的品牌官网页；第三方经销商页不登记为官网。新增品牌官网页需先验证可抓。</div></div>';
+      box.innerHTML = crmFrame("aikey", html);
+      crmBindFrame(box);
+      $("crm-aikey-save").addEventListener("click", function () {
+        var key = $("crm-aikey").value.trim(), st = $("crm-aikey-st");
+        if (key.length < 20) { st.textContent = "密钥长度不足"; st.style.color = "#c0392b"; return; }
+        st.textContent = "保存中…"; st.style.color = "";
+        aiApi("key_set", { key: key, base_url: $("crm-aibase").value.trim(), model: $("crm-aimodel").value.trim() })
+          .then(function (r) {
+            $("crm-aikey").value = "";
+            st.textContent = "已保存，末四位 ····" + r.tail4; st.style.color = "#27ae60";
+            crmRenderAiKey(box);
+          }).catch(function (e) { st.textContent = "保存失败：" + e.message; st.style.color = "#c0392b"; });
+      });
+      $("crm-aikey-test").addEventListener("click", function () {
+        var st = $("crm-aikey-st");
+        st.textContent = "检测中…"; st.style.color = "";
+        aiApi("key_test").then(function () {
+          st.textContent = "密钥可用 ✓"; st.style.color = "#27ae60";
+        }).catch(function (e) { st.textContent = "检测失败：" + e.message; st.style.color = "#c0392b"; });
+      });
+    }).catch(function (e) {
+      box.innerHTML = crmFrame("aikey", '<div class="crm-view-head"><div><div class="crm-view-title">模型密钥</div></div></div>' +
+        '<div class="crm-kb-readonly">加载失败：' + esc(e.message) + "</div>");
+      crmBindFrame(box);
     });
   }
 
