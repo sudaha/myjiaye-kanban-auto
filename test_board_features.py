@@ -296,7 +296,7 @@ T('frontend passes requirement text not element','aiApi("compare", { requirement
 T('frontend labels unverified vendor source','厂商站点·来源待确认' in app)
 # 全网结果自动入登记表复用（2026-12-29 用户要求：下次免搜索费）
 T('registry merges builtin and kv',('async function getRegistry' in ai) and ('BUILTIN_REGISTRY' in ai) and ('crm:ai_registry' in ai))
-T('all registry consumers use merged read',ai.count('await getRegistry(env)')==4 and 'REGISTRY.' not in ai.replace('BUILTIN_REGISTRY.',''))
+T('all registry consumers use merged read',ai.count('await getRegistry(env)')==5 and 'REGISTRY.' not in ai.replace('BUILTIN_REGISTRY.',''))
 T('web results auto-registered','async function saveDiscovered' in ai and 'await saveDiscovered(env, specs, identity)' in ai)
 T('only fetched vendor pages registered',("s.source_type === \"third\"" in ai) and ('if (!s.ok || !s.text || s.text.length < 80)' in ai))
 T('registry capped and deduped',('REG_MAX' in ai) and ('byUrl' in ai) and ('builtinUrls' in ai))
@@ -388,11 +388,11 @@ T('advisor action exists','action === "advisor"' in ai)
 T('advisor uses deepseek server-side web tools','tools: [{ type: "deepseek_web_search" }, { type: "deepseek_read_url" }]' in ai)
 T('advisor does not use json_object (server tools forbid it)',
   'response_format' not in ai.split('action === "advisor"')[1].split('action === "plan_items"')[0])
-T('advisor has role and working method','企业 IT 设备专业选型专家' in ai and '工作方法' in ai)
-T('advisor forbids fabricating specs','严禁凭记忆编造型号、参数或官网结论' in ai)
-T('advisor requires priority ranking with evidence','首选 / 次选 / 备选' in ai and '已核实的依据' in ai)
-T('advisor marks unpublicized metrics pending','待核实' in ai and '建议向厂商书面澄清' in ai)
-T('advisor identifies parameter source vendor','参数来源厂商' in ai)
+T('advisor has new senior role definition','高级技术选型专家' in ai and '核心工作职责' in ai and '工作原则' in ai)
+T('advisor forbids fabricating specs','不允许虚构型号、参数、配置及产品功能' in ai and '不允许将系列名称代替具体产品型号' in ai and '不允许将相似型号直接认定为同一型号' in ai)
+T('advisor requires priority ranking with evidence','首选 / 次选 / 备选' in ai and '已核实依据' in ai)
+T('advisor marks unpublicized metrics pending','待核实' in ai and '建议向厂商书面澄清' in ai and '完全满足' in ai and '不满足' in ai)
+T('advisor identifies parameter source vendor','参数来源厂商' in ai and '产品资料库' in ai)
 T('advisor demands honest no-match conclusion','没有逐条完全匹配的公开产品' in ai)
 T('advisor collects citations','msg.annotations' in ai and 'url_citation' in ai and 'sources: sources.slice(0, 30)' in ai)
 T('advisor rate limited per user','crm:ai_adv:' in ai and '本小时选型次数已达上限' in ai)
@@ -416,6 +416,18 @@ T('url keyword gate relaxed to avoid false kill','不再要求 URL 含 spec/prod
 T('ex declared outside ifelse to avoid ReferenceError',
   'let ex = { ok: false, queries: [], category: "", key_terms: [], usage: null, error: "" };' in ai
   and 'const ex = await dsExtractQueries' not in ai)
+
+# 新角色定位要点（2026-12-29 用户指定：高级技术选型专家）
+T('role covers six duties','采购需求分析' in ai and '产品型号精准匹配' in ai and '多品牌横向选型' in ai
+  and '技术参数逐项核对' in ai and '配置完整性检查' in ai and '产品资料库管理' in ai)
+T('role lists itemized spec checklist','交换容量' in ai and '包转发率' in ai and '无线协议及无线速率' in ai and 'RAID卡及存储控制器' in ai)
+T('role requires four-level verdicts','完全满足' in ai and '高于要求' in ai and '不满足' in ai and '暂无资料' in ai)
+T('role checks config completeness','光模块及配套线缆' in ai and '软件授权及必要许可' in ai and '安装导轨及相关附件' in ai)
+T('role has ten working principles','准确性第一，速度第二' in ai and '每次完成选型后，必须进行第二轮独立检查' in ai)
+T('role requires eight deliverables','用户需求关键参数汇总' in ai and '满足程度及不符合项' in ai and '选型结果的风险提示' in ai)
+T('role keeps honesty fallbacks','没有逐条完全匹配的公开产品' in ai and '建议向厂商书面澄清' in ai and '待核实' in ai)
+T('advisor injects product library from registry','产品资料库（此前核验已入库的厂商规格页' in ai and 'const lib = (await getRegistry(env))' in ai)
+T('role template literal closed','结果可复核。`;' in ai)
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))
