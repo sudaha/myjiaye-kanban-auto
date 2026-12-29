@@ -418,6 +418,42 @@ async function dsUploadFile(key, bytes, filename, purpose) {
   } finally { t.done(); }
 }
 
+// 从需求文本/附件（文档、图片）里提取检索词：品类 + 关键规格 + 文中出现的品牌型号。
+// 用户只上传附件、不填文字时，这一步让全网搜索有可用的查询词，而不是拿空串去搜。
+async function dsExtractQueries(key, requirement, atts) {
+  const fileIds = (atts && atts.file_ids) || [];
+  const images = (atts && atts.images) || [];
+  const blocks = [{ type: "text", text: "请阅读下面的采购需求（可能来自附件文档或截图）。" +
+    "提取用于搜索厂商官网规格页的检索词，最多 3 组，每组是一句可直接搜索的话。" +
+    "规则：①包含设备品类（如信创台式机/交换机/防火墙）②包含关键规格（如国产x86、16G、512G固态、麒麟系统）" +
+    "③若需求里出现具体品牌或型号，原样带上；不出现的不要编造。" +
+    "只输出 JSON：{\"queries\":[\"...\",\"...\"]}。需求如下：\n" + (requirement || "（正文为空，见附件）" ) }];
+  fileIds.forEach((id) => blocks.push({ type: "file", file_id: id }));
+  images.forEach((u) => blocks.push({ type: "image_url", image_url: { url: u } }));
+  const t = timeoutSignal(60000);
+  try {
+    const r = await fetch(DS_BASE + "/chat/completions", {
+      method: "POST", signal: t.signal,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ model: DS_MODEL,
+        messages: [{ role: "user", content: blocks.length > 1 ? blocks : blocks[0].text }],
+        temperature: 0, max_tokens: 1500, thinking: { type: "disabled" },
+        response_format: { type: "json_object" } }),
+    });
+    if (!r.ok) return { ok: false, error: "提取检索词失败 " + r.status, queries: [] };
+    const d = await r.json();
+    const c = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+    if (!c) return { ok: false, error: "提取检索词正文为空", queries: [] };
+    let p;
+    try { p = JSON.parse(c); }
+    catch (e) { const m = c.match(/\{[\s\S]*\}/); try { p = JSON.parse(m ? m[0] : ""); } catch (e2) { return { ok: false, error: "提取检索词输出无法解析", queries: [] }; } }
+    const qs = (p.queries || []).map((s) => String(s || "").trim()).filter(Boolean).slice(0, MAX_QUERIES);
+    return { ok: qs.length > 0, error: qs.length ? "" : "未能从需求中提取到检索词", queries: qs };
+  } catch (e) {
+    return { ok: false, error: (e && e.name === "AbortError") ? "提取检索词超时" : "提取检索词失败", queries: [] };
+  } finally { t.done(); }
+}
+
 // 调 DeepSeek 做条款抽取 + 逐条比对。只喂真实抓取的原文，要求 JSON 输出。
 async function deepseekCompare(key, requirement, specs, atts) {
   const sys = "你是采购选型核验助手。你只能依据下方提供的【官网规格原文】判断，严禁使用训练记忆补写任何参数。" +
@@ -450,7 +486,10 @@ async function deepseekCompare(key, requirement, specs, atts) {
     model: DS_MODEL,
     messages: [{ role: "system", content: sys }, { role: "user", content: userContent }],
     temperature: 0,
-    max_tokens: 3000,
+    max_tokens: 8000,
+    // v4-flash 默认开启思考模式，推理会吃掉 token 预算导致 content 为空
+    // （2026-12-29 实测「DeepSeek 未返回内容」根因）。条款抽取不需要深度搜索，显式关闭。
+    thinking: { type: "disabled" },
   };
   // 多模态请求不带 response_format（避免与图片/文档块冲突），改由提示词约束 JSON 并宽容解析
   if (!hasAtt) payload.response_format = { type: "json_object" };
@@ -477,8 +516,17 @@ async function deepseekCompare(key, requirement, specs, atts) {
   let data;
   try { data = await r.json(); }
   catch (e) { throw new Error("大模型返回非 JSON（上游可能返回了错误页）"); }
-  const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-  if (!content) throw new Error("DeepSeek 未返回内容");
+  const ch = (data && data.choices && data.choices[0]) || {};
+  const msg = ch.message || {};
+  const content = msg.content;
+  if (!content) {
+    // 把真实原因暴露出来，而不是只说「未返回内容」
+    const fr = ch.finish_reason || "未知";
+    const hasReasoning = !!msg.reasoning_content;
+    throw new Error("大模型正文为空（finish_reason=" + fr +
+      (hasReasoning ? "，推理占满了 token 预算" : "") +
+      (fr === "length" ? "，请减少附件页数或型号数" : "") + "）");
+  }
   // 宽容解析：多模态下模型可能包 ```json 代码块或前后带说明文字
   let parsed;
   try { parsed = JSON.parse(content); }
@@ -586,7 +634,28 @@ export async function onRequestPost(context) {
     const ds = await dsSearch(sKey, "华为擎云 W515 规格参数", 10, true);
     await env.ABANDONED.put(gKey, String(gUsed + 1), { expirationTtl: 3600 });
     const dsCands = pickWebCandidates(ds.results);
+    // 顺带验证「思考模式吃光 token 导致正文为空」的修复：关思考 + 提高预算后应拿到非空正文
+    let chatOk = false, chatFinish = "", chatErr = "", chatLen = 0;
+    const ct = timeoutSignal(30000);
+    try {
+      const cr = await fetch(DS_BASE + "/chat/completions", {
+        method: "POST", signal: ct.signal,
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + sKey },
+        body: JSON.stringify({ model: DS_MODEL,
+          messages: [{ role: "user", content: '只输出JSON：{"ok":true}' }],
+          temperature: 0, max_tokens: 200, thinking: { type: "disabled" },
+          response_format: { type: "json_object" } }),
+      });
+      chatOk = cr.ok;
+      const cd = await cr.json();
+      const cc = cd && cd.choices && cd.choices[0] || {};
+      chatFinish = cc.finish_reason || "";
+      chatLen = (cc.message && cc.message.content || "").length;
+      chatOk = chatOk && chatLen > 0;
+    } catch (e) { chatErr = (e && e.name) || "err"; }
+    finally { ct.done(); }
     return json({ ok: true, query: q, channels: out,
+      chat_ok: chatOk, chat_finish_reason: chatFinish, chat_content_len: chatLen, chat_error: chatErr,
       ds_search_ok: ds.ok, ds_search_error: ds.error, ds_result_count: ds.results.length,
       ds_urls: ds.results.slice(0, 10).map((x) => ({ url: x.url, authority: x.authority,
         score: x.score, has_content: !!(x.content && x.content.length > 80) })),
@@ -757,7 +826,24 @@ export async function onRequestPost(context) {
     if (used >= WEB_RL_LIMIT) return json({ ok: false, error: "本小时全网核验次数已达上限（" + WEB_RL_LIMIT + " 次），请稍后再试" });
     // 品牌/型号线索：用户给则按线索搜；不给则用需求文本前段作搜索词
     const hints = String(body.hints || "").split(/[,，;；\n]+/).map((s) => s.trim()).filter(Boolean).slice(0, MAX_QUERIES);
-    const queries = (hints.length ? hints : [requirement.slice(0, 60)]).map((h) => h + " 规格参数");
+    let queries = [];
+    let queryOrigin = "requirement-text";
+    if (hints.length) {
+      queries = hints.map((h) => h + " 规格参数");
+      queryOrigin = "user-hints";
+    } else {
+      // 不再要求用户另填线索：直接从需求文本/附件里提取检索词
+      const ex = await dsExtractQueries(key, requirement, atts);
+      if (ex.ok) { queries = ex.queries; queryOrigin = "extracted-from-requirement"; }
+      else {
+        const fallback = requirement.trim() ? requirement.slice(0, 60) : "";
+        const fallbackQuery = (fallback ? fallback + " 规格参数" : "");
+        if (!fallbackQuery) return json({ ok: false, error: "无法从需求或附件中提取检索词：" + ex.error +
+          "。请补充一句设备品类与关键规格（如：信创台式机 国产x86 16G 512G 麒麟）" });
+        queries = [fallbackQuery];
+        queryOrigin = "fallback-text";
+      }
+    }
     const searches = await Promise.all(queries.map((q) => dsSearch(key, q, 10, true)));
     const all = [];
     searches.forEach((s) => s.results.forEach((r) => all.push(r)));
@@ -793,7 +879,7 @@ export async function onRequestPost(context) {
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
     // 命中并已抓到正文的厂商页自动入登记表，下次走登记表模式即不再产生搜索/抓取费
     const regAdded = await saveDiscovered(env, specs, identity);
-    return json({ ok: true, mode: "web", queries, search_via: searchVia, registry_added: regAdded,
+    return json({ ok: true, mode: "web", queries, query_origin: queryOrigin, search_via: searchVia, registry_added: regAdded,
       searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })),
       candidates: cands.map((c) => ({ url: c.url, domain: c.domain, title: c.title, kind: c.kind })),
       clauses: result.clauses || [],

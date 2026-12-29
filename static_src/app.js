@@ -3741,10 +3741,9 @@
       '<em>任意品牌任意型号，现场搜索官网比对（按次计费）</em></label>' +
       "</div>" +
       '<div id="verify-web-box" class="hide">' +
-      '<label class="verify-lab">品牌/型号线索（可选，逗号分隔，最多 3 个）' +
-      '<input id="verify-hints" type="text" maxlength="200" placeholder="例如：清华同方 超翔TZ830，软通华方 超越E500，紫光 Unis R5"></label>' +
-      '<div class="verify-note">留空则按需求文本自动搜索。用的是 DeepSeek 官方 Search 接口，' +
-      '支持任意品牌；搜索结果按厂商官网优先排序，政府采购公告会被排除。</div></div>' +
+      '<div class="verify-note">直接用上面填的文字或上传的文档/截图去搜——系统会先读懂需求，' +
+      '自动提炼检索词（设备品类 + 关键规格 + 需求里出现的品牌型号），再搜厂商官网规格页。' +
+      '<b>不需要你再单独填型号线索</b>。结果按厂商官网优先排序，政府采购公告会被排除。</div></div>' +
       '<div id="verify-reg-box">' +
       '<div class="verify-lab">选择要核验的型号（最多 4 个）</div>' +
       '<div class="verify-models">' + checks + "</div></div>" +
@@ -3838,9 +3837,9 @@
       var hasAtt = verifyAtts.file_ids.length > 0 || verifyAtts.images.length > 0;
       if (text.length < 10 && !hasAtt) { st.textContent = "请粘贴需求或上传需求文档/截图"; st.style.color = "#c0392b"; return; }
       if (isWeb) {
-        st.textContent = "正在全网搜索厂商官网规格页并调用大模型比对…约 20~60 秒"; st.style.color = "";
+        st.textContent = "正在读懂需求 → 提炼检索词 → 搜厂商官网 → 逐条比对…约 30~90 秒"; st.style.color = "";
         run.disabled = true;
-        aiApi("web_compare", { requirement: text, hints: ($("verify-hints") || {}).value || "", file_ids: verifyAtts.file_ids, images: verifyAtts.images })
+        aiApi("web_compare", { requirement: text, file_ids: verifyAtts.file_ids, images: verifyAtts.images })
           .then(function (r) {
             run.disabled = false;
             st.textContent = "核验完成" + (r.registry_added ? "，已自动登记 " + r.registry_added + " 个型号（下次选登记表模式即免搜索费）" : "") +

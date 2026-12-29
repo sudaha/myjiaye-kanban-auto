@@ -269,10 +269,10 @@ T('frontend no longer blindly parses json','return r.text().then(function (txt)'
 # 业务失败不得用 5xx（平台会把 5xx 换成 HTML 错误页吃掉真因，2026-12-29 实测 502 故障）
 T('ai api never returns 5xx for business failure',', 502)' not in ai and ', 500)' not in ai and ', 503)' not in ai)
 T('net_probe exists for connectivity diagnosis','action === "net_probe"' in ai)
-T('net_probe uses no key and fixed target','net_probe' in ai and ai.split('action === "net_probe"')[1].split('if (!identity)')[0].count('Authorization')==0)
-T('net_probe always returns 200',ai.split('action === "net_probe"')[1].split('if (!identity)')[0].count('}, 5')==0)
+T('net_probe uses no key and fixed target','net_probe' in ai and ai.split('action === "net_probe"')[1].split('if (action ===')[0].count('Authorization')==0)
+T('net_probe always returns 200',ai.split('action === "net_probe"')[1].split('if (action ===')[0].count('}, 5')==0)
 T('spec_probe verifies official page reachability','action === "spec_probe"' in ai and 'Promise.all(registry.map(' in ai)
-T('spec_probe uses no key','action === "spec_probe"' in ai and ai.split('action === "spec_probe"')[1].split('if (!identity)')[0].count('Authorization')==0)
+T('spec_probe uses no key','action === "spec_probe"' in ai and ai.split('action === "spec_probe"')[1].split('if (action ===')[0].count('Authorization')==0)
 # 全网找型号（2026-12-29 用户要求不限登记表）：搜索层实测 Bing 可用、DDG 不可用
 T('web_compare exists and requires login','action === "web_compare"' in ai and 'if (!identity) return json({ ok: false, error: "forbidden" }, 403)' in ai)
 T('web_compare rate limited separately','WEB_RL_LIMIT' in ai and 'crm:ai_wrl:' in ai)
@@ -326,6 +326,15 @@ T('frontend upload handler exists','function bindVerifyUpload(' in app and 'read
 T('frontend marks paid attachments','按页计费' in app and '免费' in app)
 T('frontend can remove attachments','data-attdel' in app)
 T('attachment-only requirement allowed','!atts.file_ids.length && !atts.images.length' in ai)
+# 空正文根因修复 + 检索词自动提炼（2026-12-29 用户实测报错后）
+T('thinking disabled to avoid empty content','thinking: { type: "disabled" }' in ai and ai.count('thinking: { type: "disabled" }')==3)
+T('token budget raised','max_tokens: 8000' in ai)
+T('empty content reports finish_reason','finish_reason=' in ai and '推理占满了 token 预算' in ai)
+T('queries extracted from requirement or attachments','async function dsExtractQueries' in ai and 'queryOrigin = "extracted-from-requirement"' in ai)
+T('extraction reads attachments too','dsExtractQueries(key, requirement, atts)' in ai)
+T('no separate hints input in ui','verify-hints' not in app)
+T('ui states no extra hints needed','不需要你再单独填型号线索' in app)
+T('fallback explains what to supply','请补充一句设备品类与关键规格' in ai)
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))
