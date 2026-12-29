@@ -183,6 +183,19 @@ export async function onRequestPost(context) {
     }
   }
 
+  // 官网规格页可达性自检：固定取登记表内官网页，不带密钥、不需登录。
+  // 用于确认平台能否真抓到官网原文——若被反爬拦截，全部条款会判「无法核验」，
+  // 此时谈选型精准度没有意义，必须先暴露出来（2026-12-29）。
+  if (action === "spec_probe") {
+    const results = await Promise.all(REGISTRY.map(async (m) => {
+      const got = await fetchSpec(m.url);
+      return { id: m.id, brand: m.brand, model: m.model, url: m.url,
+        ok: got.ok, chars: got.ok ? got.text.length : 0, error: got.ok ? "" : got.error,
+        head: got.ok ? got.text.slice(0, 80) : "" };
+    }));
+    return json({ ok: true, results });
+  }
+
   if (!identity) return json({ ok: false, error: "forbidden" }, 403);
 
   // 设置密钥：仅主管理员

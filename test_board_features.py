@@ -271,6 +271,8 @@ T('ai api never returns 5xx for business failure',', 502)' not in ai and ', 500)
 T('net_probe exists for connectivity diagnosis','action === "net_probe"' in ai)
 T('net_probe uses no key and fixed target','net_probe' in ai and ai.split('action === "net_probe"')[1].split('if (!identity)')[0].count('Authorization')==0)
 T('net_probe always returns 200',ai.split('action === "net_probe"')[1].split('if (!identity)')[0].count('}, 5')==0)
+T('spec_probe verifies official page reachability','action === "spec_probe"' in ai and 'Promise.all(REGISTRY.map(' in ai)
+T('spec_probe uses no key','action === "spec_probe"' in ai and ai.split('action === "spec_probe"')[1].split('if (!identity)')[0].count('Authorization')==0)
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))
