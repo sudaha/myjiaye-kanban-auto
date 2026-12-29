@@ -483,6 +483,15 @@ T('year goal edit form and save','function yearGoalFormHtml' in app and 'yg-save
   and 'crmApi("year_goal_set"' in app)
 T('year goal edit button only for managers','crmState.yearGoalCanEdit' in app and 'id="yg-edit"' in app)
 T('year goal styles present','crm-yg-bar' in css and 'crm-yg-num' in css and 'crm-yg-table' in css)
+T('year goal uses lunar year from spring festival',
+  'var CNY_DATES' in app and '2026: "02-17"' in app and '2027: "02-06"' in app
+  and '春节（正月初一）→ 下一个春节前一天（除夕）' in app)
+T('lunar year helper computes range and progress',
+  'function cnyDate(' in app and 'function ygTimeInfo(' in app and 'function lunarLabel(' in app
+  and '农历年目标' in app and '农历年度 ' in app)
+T('lunar year unlisted year not guessed',
+  '表外年份不猜、不退回公历' in app and '春节日期未配置' in app)
+T('lunar year form label updated','农历年（春节起算）' in app)
 T('year goal table scrolls inside card on narrow screens',
   'crm-yg-tablewrap' in app and 'crm-yg-tablewrap' in css and '.crm-yg-table { min-width: 520px; }' in css)
 

@@ -4485,21 +4485,52 @@
     if (!b) return "—";
     return (Math.round((a / b) * 1000) / 10).toFixed(1) + "%";
   }
+  // 年度口径按农历：一个考核年 = 春节（正月初一）→ 下一个春节前一天（除夕），
+  // 不是 1/1~12/31。春节公历日期查表（来源：维基百科 Chinese New Year 日期表，
+  // 2025 年取自该条信息框，2026-2037 取自该条目的对照表），表外年份不猜、不退回公历。
+  var CNY_DATES = {
+    2025: "01-29", 2026: "02-17", 2027: "02-06", 2028: "01-26", 2029: "02-13",
+    2030: "02-03", 2031: "01-23", 2032: "02-11", 2033: "01-31", 2034: "02-19",
+    2035: "02-08", 2036: "01-28", 2037: "02-15",
+  };
+  var YG_GAN = "甲乙丙丁戊己庚辛壬癸";
+  var YG_ZHI = "子丑寅卯辰巳午未申酉戌亥";
+  var YG_SX = "鼠牛虎兔龙蛇马羊猴鸡狗猪";
+  function cnyDate(y) {
+    var s = CNY_DATES[Number(y)];
+    if (!s) return null;
+    var p = s.split("-");
+    return new Date(Number(y), Number(p[0]) - 1, Number(p[1]));
+  }
+  function lunarLabel(y) {
+    var n = Number(y) - 4;
+    return YG_GAN.charAt(((n % 10) + 10) % 10) + YG_ZHI.charAt(((n % 12) + 12) % 12) + " · " +
+      YG_SX.charAt(((n % 12) + 12) % 12) + "年";
+  }
+  function ygDateStr(d) {
+    return d.getFullYear() + "-" + (d.getMonth() + 1 < 10 ? "0" : "") + (d.getMonth() + 1) +
+      "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+  }
+  // 农历年区间与时间进度：day 从春节当天算第 1 天，left 为到除夕的剩余天数
   function ygTimeInfo(year) {
+    var start = cnyDate(year), next = cnyDate(Number(year) + 1);
+    if (!start || !next) return null;
+    var total = Math.round((next - start) / 86400000);
     var now = new Date();
-    var y = now.getFullYear();
-    var daysInYear = ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365;
-    var elapsed = Math.floor((now - new Date(y, 0, 1)) / 86400000) + 1;
-    if (Number(year) > y) return { pct: 0, day: 0, total: daysInYear, left: daysInYear, future: true };
-    if (Number(year) < y) return { pct: 100, timePct: 100, day: daysInYear, total: daysInYear, left: 0, past: true };
-    return {
-      pct: Math.round((elapsed / daysInYear) * 1000) / 10,
-      day: elapsed, total: daysInYear, left: Math.max(0, daysInYear - elapsed),
-    };
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var end = new Date(next.getTime() - 86400000);
+    var info = { start: ygDateStr(start), end: ygDateStr(end), total: total };
+    if (today < start) { info.pct = 0; info.day = 0; info.left = total; info.future = true; return info; }
+    if (today >= next) { info.pct = 100; info.day = total; info.left = 0; info.past = true; return info; }
+    var elapsed = Math.floor((today - start) / 86400000) + 1;
+    info.pct = Math.round((elapsed / total) * 1000) / 10;
+    info.day = elapsed;
+    info.left = total - elapsed;
+    return info;
   }
   function yearGoalCardHtml() {
     var g = crmState.yearGoal;
-    if (!g) return '<section class="crm-panel crm-yg"><h4>全年目标</h4><div class="crm-none">加载中…</div></section>';
+    if (!g) return '<section class="crm-panel crm-yg"><h4>农历年目标</h4><div class="crm-none">加载中…</div></section>';
     var teams = g.teams || [];
     var done = teams.reduce(function (s, t) { return s + (Number(t.done) || 0); }, 0);
     var target = Number(g.target) || 0;
@@ -4507,8 +4538,8 @@
     var ti = ygTimeInfo(g.year);
     var gap = Math.max(0, target - done);
     var barW = Math.min(100, rate);
-    var lead = Math.round((rate - ti.pct) * 10) / 10;
-    var daily = ti.left > 0 ? Math.ceil(gap / ti.left) : 0;
+    var lead = ti ? Math.round((rate - ti.pct) * 10) / 10 : 0;
+    var daily = ti && ti.left > 0 ? Math.ceil(gap / ti.left) : 0;
     var ranked = teams.slice().sort(function (a, b) { return (Number(b.done) || 0) - (Number(a.done) || 0); });
     var rows = ranked.map(function (t, i) {
       var tt = Number(t.target) || 0;
@@ -4522,16 +4553,23 @@
     var canEdit = !!crmState.yearGoalCanEdit;
     var upd = g.updated ? '<span class="crm-yg-upd">更新 ' + esc(g.updated) +
       (g.by ? " · " + esc(g.by === "admin" ? "管理员" : g.by) : "") + "</span>" : "";
-    return '<section class="crm-panel crm-yg"><h4>' + esc(String(g.year)) + " 全年目标" + upd +
+    var timeHtml = ti
+      ? '<div class="crm-yg-legend"><span>时间进度 ' + ti.pct + "%（第 " + ti.day + "/" + ti.total + " 天）</span>" +
+        "<span>进度差 " + (lead >= 0 ? "+" : "") + lead + " 个百分点</span>" +
+        "<span>剩余 " + ti.left + " 天</span>" +
+        "<span>日均需完成 " + (ti.left > 0 ? ygMoney(daily) : "已到除夕") + "</span></div>" +
+        '<div class="crm-yg-legend"><span>农历年度 ' + ti.start + " 春节 → " + ti.end + " 除夕</span>" +
+        "<span>共 " + ti.total + " 天</span><span>" + esc(lunarLabel(g.year)) + "</span></div>"
+      : '<div class="crm-yg-legend"><span>该农历年的春节日期未配置（' + esc(String(g.year)) +
+        "），时间进度与日均需完成暂不可算</span></div>";
+    return '<section class="crm-panel crm-yg"><h4>' + esc(String(g.year)) + " 农历年目标" + upd +
       (canEdit ? '<button type="button" class="crm-btn ghost crm-yg-edit" id="yg-edit">编辑目标</button>' : "") + "</h4>" +
       '<div class="crm-yg-main"><div class="crm-yg-num">' + ygMoney(done) + "</div>" +
       '<div class="crm-yg-sub">目标 ' + ygMoney(target) + " · 完成 <b>" + ygPct(done, target) + "</b></div>" +
-      '<div class="crm-yg-bar"><i style="width:' + barW + '%"></i><u style="left:' + Math.min(100, ti.pct) + '%"></u></div>' +
+      '<div class="crm-yg-bar"><i style="width:' + barW + '%"></i>' +
+      (ti ? '<u style="left:' + Math.min(100, ti.pct) + '%"></u>' : "") + "</div>" +
       '<div class="crm-yg-legend"><span>已完成 ' + ygMoney(done) + "</span><span>缺口 " + ygMoney(gap) + "</span>" +
-      "<span>时间进度 " + ti.pct + "%（第 " + ti.day + "/" + ti.total + " 天）</span>" +
-      "<span>进度差 " + (lead >= 0 ? "+" : "") + lead + " 个百分点</span></div>" +
-      '<div class="crm-yg-legend"><span>剩余 ' + ti.left + " 天</span><span>日均需完成 " +
-      (ti.left > 0 ? ygMoney(daily) : "已到年末") + "</span></div>" +
+      "<span>年度口径 农历（春节 → 除夕）</span></div>" + timeHtml +
       // 窄屏下 5 列表格会撑破卡片（375px 实测溢出 17.5px），故放进横向滚动容器
       '<div class="crm-yg-tablewrap"><table class="verify-table crm-yg-table"><thead><tr><th>组</th><th>已完成</th>' +
       "<th>占公司目标</th><th>占已完成</th><th>队目标 / 完成率</th></tr></thead><tbody>" +
@@ -4546,8 +4584,8 @@
         '<input class="crm-yg-in" data-ygteamtarget="' + i + '" value="' + (Number(t.target) || 0) + '" placeholder="队目标(元)，0=未设定" inputmode="numeric">' +
         '<button type="button" class="crm-btn ghost" data-ygdel="' + i + '">删除</button></div>';
     }).join("");
-    return '<section class="crm-panel crm-yg"><h4>编辑全年目标</h4>' +
-      '<div class="crm-yg-frow"><span class="crm-yg-flb">年度</span>' +
+    return '<section class="crm-panel crm-yg"><h4>编辑农历年目标</h4>' +
+      '<div class="crm-yg-frow"><span class="crm-yg-flb">农历年（春节起算）</span>' +
       '<input class="crm-yg-in" id="yg-year" value="' + (Number(g.year) || new Date().getFullYear()) + '" inputmode="numeric">' +
       '<span class="crm-yg-flb">公司目标(元)</span>' +
       '<input class="crm-yg-in" id="yg-target" value="' + (Number(g.target) || 0) + '" inputmode="numeric"></div>' +
@@ -4632,7 +4670,7 @@
       bindYearGoal(box);
     }).catch(function (e) {
       var w = $("crm-yg-wrap");
-      if (w) w.innerHTML = '<section class="crm-panel crm-yg"><h4>全年目标</h4>' +
+      if (w) w.innerHTML = '<section class="crm-panel crm-yg"><h4>农历年目标</h4>' +
         '<div class="crm-none">目标数据加载失败：' + esc(e.message) + "</div></section>";
     });
   }
