@@ -159,6 +159,30 @@ export async function onRequestPost(context) {
         id: m.id, brand: m.brand, model: m.model, cpu: m.cpu, url: m.url, source_type: m.source_type })) });
   }
 
+  // 连通性自检：固定目标、无参数、不带密钥，只回报平台到 DeepSeek 的可达性与上游状态。
+  // 用于区分「密钥无效/余额不足」与「Cloudflare 出站不通」；始终 200，避免被平台错误页替换。
+  if (action === "net_probe") {
+    const t = timeoutSignal(15000);
+    const started = Date.now();
+    try {
+      const r = await fetch(DS_BASE + "/chat/completions", {
+        method: "POST", signal: t.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: DS_MODEL, messages: [{ role: "user", content: "ping" }], max_tokens: 1 }),
+      });
+      const txt = await r.text().catch(() => "");
+      let isJson = false;
+      try { JSON.parse(txt); isJson = true; } catch (e) { }
+      return json({ ok: true, reachable: true, upstream_status: r.status, ms: Date.now() - started,
+        upstream_json: isJson, snippet: txt.slice(0, 160) });
+    } catch (e) {
+      return json({ ok: true, reachable: false, ms: Date.now() - started,
+        error_name: (e && e.name) || "", error: (e && e.message) || "网络错误" });
+    } finally {
+      t.done();
+    }
+  }
+
   if (!identity) return json({ ok: false, error: "forbidden" }, 403);
 
   // 设置密钥：仅主管理员
@@ -194,14 +218,15 @@ export async function onRequestPost(context) {
       if (!r.ok) {
         // 把上游真实状态与原文片段回传，便于区分密钥无效(401)、余额不足(402)与网络不通
         const txt = await r.text().catch(() => "");
-        return json({ ok: false, error: "DeepSeek 返回 " + r.status + (txt ? "：" + txt.slice(0, 160) : "") }, 502);
+        // 一律用 200 承载业务失败：平台会把 5xx 换成自己的 HTML 错误页，真实原因会被吃掉
+        return json({ ok: false, error: "DeepSeek 返回 " + r.status + (txt ? "：" + txt.slice(0, 160) : "") });
       }
       return json({ ok: true, available: true });
     } catch (e) {
       const msg = (e && e.name === "AbortError")
         ? "调用 DeepSeek 超时（20 秒）：服务器到该接口可能不通，或密钥/接口地址有误"
         : "检测失败：" + (e && e.message ? e.message : "网络错误");
-      return json({ ok: false, error: msg }, 502);
+      return json({ ok: false, error: msg });
     } finally {
       t.done();
     }
@@ -229,7 +254,7 @@ export async function onRequestPost(context) {
     }));
     let result;
     try { result = await deepseekCompare(key, requirement, specs); }
-    catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }, 502); }
+    catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
     return json({ ok: true, requirement: requirement.slice(0, 4000), clauses: result.clauses || [],
       models: (result.models || []).map((m) => {

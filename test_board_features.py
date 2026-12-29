@@ -266,6 +266,11 @@ T('key_test reports timeout distinctly','调用 DeepSeek 超时（20 秒）' in 
 T('spec fetch is parallel not serial','await Promise.all(chosen.map(' in ai and 'for (const m of chosen)' not in ai)
 T('frontend surfaces http status on html error',app.count('接口返回非 JSON（HTTP')==1 and '平台超时，出站调用挂住' in app)
 T('frontend no longer blindly parses json','return r.text().then(function (txt)' in app.split('function aiApi(')[1].split('function crmStageCls')[0])
+# 业务失败不得用 5xx（平台会把 5xx 换成 HTML 错误页吃掉真因，2026-12-29 实测 502 故障）
+T('ai api never returns 5xx for business failure',', 502)' not in ai and ', 500)' not in ai and ', 503)' not in ai)
+T('net_probe exists for connectivity diagnosis','action === "net_probe"' in ai)
+T('net_probe uses no key and fixed target','net_probe' in ai and ai.split('action === "net_probe"')[1].split('if (!identity)')[0].count('Authorization')==0)
+T('net_probe always returns 200',ai.split('action === "net_probe"')[1].split('if (!identity)')[0].count('}, 5')==0)
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))
