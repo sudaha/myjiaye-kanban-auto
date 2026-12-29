@@ -1,11 +1,46 @@
 {
- "updated_at": "2026-12-28 10:53",
+ "updated_at": "2026-12-29 10:54",
  "platform": "sy",
  "platform_name": "欣奕华采购",
  "token_source": "file",
- "hall_total": 95,
- "total": 95,
+ "hall_total": 96,
+ "total": 96,
  "items": [
+  {
+   "id": "925249817217867776",
+   "platform": "sy",
+   "title": "PR2026122400006-1台电脑采购",
+   "sourcing_no": "S202612280015",
+   "mode": "询报价",
+   "join_type": "邀请参与",
+   "purorg": "合肥欣奕华采购组织",
+   "cur_round": 1,
+   "source_url": "https://srm.imsineva.cn:7774/#/sourcing-hall/offer/925249817217867776",
+   "detail_ready": true,
+   "company": "合肥欣奕华智能机器股份有限公司",
+   "stage": "OFFER",
+   "stage_status": "GOING",
+   "end_time": "",
+   "end_ms": null,
+   "publish_date": "2026-12-28 12:52",
+   "pub_date": "2026-12-28",
+   "materials": [
+    {
+     "name": "笔记本电脑T14P",
+     "qty": 1.0,
+     "unit": "个",
+     "brand": "",
+     "model": "",
+     "cat": "办公设备",
+     "specs": "T14P-21RUA0 A2CD Ultra5-225H 32G 1TSSD 3K 120HZ WIN11/罗技鼠标",
+     "description": "T14P-21RUA0 A2CD Ultra5-225H 32G 1TSSD 3K 120HZ WIN11/罗技鼠标 无"
+    }
+   ],
+   "specs_len": 118,
+   "category": "笔记本",
+   "budget": null,
+   "is_end": 1
+  },
   {
    "id": "924200868084195328",
    "platform": "sy",
