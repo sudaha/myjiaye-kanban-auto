@@ -252,6 +252,13 @@ T('verify shows official vs third source',app.count('品牌官网')>=1 and '第�
 T('aikey config page admin only','["aikey", "模型密钥"]' in app and 'v === "aikey" && isAdmin' in app)
 T('aikey page exists','function crmRenderAiKey(' in app)
 T('aiApi helper exists','function aiApi(' in app and 'fetch("api/ai"' in app)
+# 选型必须在内部协作侧栏内可达（全屏应用会隐藏外层导航，2026-12-29 用户指出入口缺失）
+T('verify reachable inside crm sidebar','{ k: "pick", ico: "pick", lb: "选型", sub: [["verify", "官网核验选型"]] }' in app)
+T('crm verify dispatcher wired','else if (v === "verify") crmRenderVerify(box);' in app)
+T('crm verify renders inside crm frame','function crmRenderVerify(' in app and 'crmFrame("verify", verifyPanelHtml(d))' in app)
+T('verify panel shared by both entries','function verifyPanelHtml(' in app and 'function bindVerifyPanel(' in app and app.count('bindVerifyPanel(box);')==2)
+T('pick icon defined','pick: ' in app.split('var CRM_ICONS')[1].split('};')[0])
+T('verify available to all logged-in members','["verify", "官网核验选型"]' in app.split('function crmNavModel')[1].split('if (isAdmin)')[0])
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

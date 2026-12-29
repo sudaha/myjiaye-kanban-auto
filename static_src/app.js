@@ -3690,6 +3690,7 @@
     else if (v === "members" && isAdmin) crmRenderMembers(box);
     else if (v === "passwd" && isAdmin) crmRenderPasswd(box);
     else if (v === "aikey" && isAdmin) crmRenderAiKey(box);
+    else if (v === "verify") crmRenderVerify(box);
     else if (v === "editor") {
       var rec = null;
       for (var i = 0; i < crmState.records.length; i++) {
@@ -3727,53 +3728,76 @@
       $("st-total").textContent = (d.registry || []).length;
       $("st-active").textContent = d.configured ? "已配置密钥" : "待配置密钥";
       $("st-latest").textContent = "官网原文 + 大模型";
-      var reg = d.registry || [];
-      var checks = reg.map(function (m) {
-        return '<label class="verify-model"><input type="checkbox" data-mid="' + esc(m.id) + '"' +
-          (m.source_type === "official" ? " checked" : "") + '>' +
-          '<span class="verify-model-name">' + esc(m.brand + " " + m.model) + "</span>" +
-          '<span class="verify-model-cpu">' + esc(m.cpu) + "</span>" +
-          '<a class="verify-model-link" href="' + esc(m.url) + '" target="_blank">官网</a></div>';
-      }).join("");
-      var keyNote = d.configured ? "" :
-        '<div class="verify-warn">管理员尚未配置 DeepSeek 密钥，暂无法核验。请到「内部协作 → 设置 → 模型密钥」配置。</div>';
-      var html = '<div class="verify-wrap">' +
-        '<div class="verify-head"><div class="verify-title">官网核验选型</div>' +
-        '<div class="verify-sub">粘贴采购需求 → 勾选型号 → 真打开官网规格页 → 大模型逐条比对。' +
-        '参数只来自官网原文，模型不编造；抓不到原文的标「未核验」。技术匹配 ≠ 能供货。</div></div>' +
-        keyNote +
-        '<div class="verify-form">' +
-        '<label class="verify-lab">采购需求文本<textarea id="verify-req" rows="7" placeholder="粘贴采购公告里的技术参数要求，例如：CPU 不低于八核、内存≥16GB、固态硬盘≥512GB、须支持银河麒麟桌面操作系统……"></textarea></label>' +
-        '<div class="verify-lab">选择要核验的型号（最多 4 个）</div>' +
-        '<div class="verify-models">' + checks + "</div>" +
-        '<div class="verify-actions"><button type="button" class="crm-btn primary" id="verify-run">开始核验</button>' +
-        '<span id="verify-st" class="crm-save-status"></span></div>' +
-        '<div class="verify-note">说明：每次核验会真实打开所选型号的官网规格页并调用大模型，耗时约 10~30 秒；' +
-        '按身份限速每小时 ' + 20 + ' 次。结论附官网原文出处，投标前仍须人工对照采购附件逐条复核。</div>' +
-        "</div>" +
-        '<div id="verify-result"></div>' +
-        "</div>";
-      box.innerHTML = html;
-      $("verify-run").addEventListener("click", function () {
-        var req = $("verify-req").value.trim();
-        var ids = [].slice.call(box.querySelectorAll("input[data-mid]:checked")).map(function (c) { return c.dataset.mid; });
-        var st = $("verify-st");
-        if (req.length < 10) { st.textContent = "请粘贴至少 10 个字的需求"; st.style.color = "#c0392b"; return; }
-        if (!ids.length) { st.textContent = "请至少勾选一个型号"; st.style.color = "#c0392b"; return; }
-        if (ids.length > 4) { st.textContent = "最多选 4 个型号"; st.style.color = "#c0392b"; return; }
-        st.textContent = "正在打开官网规格页并调用大模型比对…约 10~30 秒"; st.style.color = "";
-        $("verify-run").disabled = true;
-        aiApi("compare", { requirement: req, models: ids }).then(function (r) {
-          $("verify-run").disabled = false;
-          st.textContent = "核验完成"; st.style.color = "#27ae60";
-          renderVerifyResult(r);
-        }).catch(function (e) {
-          $("verify-run").disabled = false;
-          st.textContent = "核验失败：" + e.message; st.style.color = "#c0392b";
-        });
-      });
+      box.innerHTML = verifyPanelHtml(d);
+      bindVerifyPanel(box);
     }).catch(function (e) {
       box.innerHTML = '<div class="verify-wrap"><div class="verify-warn">加载失败：' + esc(e.message) + "</div></div>";
+    });
+  }
+
+  // 核验面板 HTML：外部看板分区与内部协作侧栏共用同一套，避免两处口径漂移
+  function verifyPanelHtml(d) {
+    var checks = (d.registry || []).map(function (m) {
+      return '<label class="verify-model"><input type="checkbox" data-mid="' + esc(m.id) + '"' +
+        (m.source_type === "official" ? " checked" : "") + '>' +
+        '<span class="verify-model-name">' + esc(m.brand + " " + m.model) + "</span>" +
+        '<span class="verify-model-cpu">' + esc(m.cpu) + "</span>" +
+        '<a class="verify-model-link" href="' + esc(m.url) + '" target="_blank">官网</a></label>';
+    }).join("");
+    var keyNote = d.configured ? "" :
+      '<div class="verify-warn">管理员尚未配置 DeepSeek 密钥，暂无法核验。请到「设置 → 模型密钥」配置。</div>';
+    return '<div class="verify-wrap">' +
+      '<div class="verify-head"><div class="verify-title">官网核验选型</div>' +
+      '<div class="verify-sub">粘贴采购需求 → 勾选型号 → 真打开品牌官网规格页 → 大模型逐条比对。' +
+      '参数只来自官网原文，模型不编造；抓不到原文的标「未核验」。技术匹配 ≠ 能供货。</div></div>' +
+      keyNote +
+      '<div class="verify-form">' +
+      '<label class="verify-lab">采购需求文本<textarea id="verify-req" rows="7" placeholder="粘贴采购公告里的技术参数要求，例如：CPU 不低于八核、内存≥16GB、固态硬盘≥512GB、须支持银河麒麟桌面操作系统……"></textarea></label>' +
+      '<div class="verify-lab">选择要核验的型号（最多 4 个）</div>' +
+      '<div class="verify-models">' + checks + "</div>" +
+      '<div class="verify-actions"><button type="button" class="crm-btn primary" id="verify-run">开始核验</button>' +
+      '<span id="verify-st" class="crm-save-status"></span></div>' +
+      '<div class="verify-note">说明：每次核验会真实打开所选型号的官网规格页并调用大模型，耗时约 10~30 秒；' +
+      '按身份限速每小时 20 次。结论附官网原文出处，投标前仍须人工对照采购附件逐条复核。</div>' +
+      "</div>" +
+      '<div id="verify-result"></div>' +
+      "</div>";
+  }
+
+  function bindVerifyPanel(box) {
+    var run = $("verify-run");
+    if (!run) return;
+    run.addEventListener("click", function () {
+      var req = $("verify-req").value.trim();
+      var ids = [].slice.call(box.querySelectorAll("input[data-mid]:checked")).map(function (c) { return c.dataset.mid; });
+      var st = $("verify-st");
+      if (req.length < 10) { st.textContent = "请粘贴至少 10 个字的需求"; st.style.color = "#c0392b"; return; }
+      if (!ids.length) { st.textContent = "请至少勾选一个型号"; st.style.color = "#c0392b"; return; }
+      if (ids.length > 4) { st.textContent = "最多选 4 个型号"; st.style.color = "#c0392b"; return; }
+      st.textContent = "正在打开官网规格页并调用大模型比对…约 10~30 秒"; st.style.color = "";
+      run.disabled = true;
+      aiApi("compare", { requirement: req, models: ids }).then(function (r) {
+        run.disabled = false;
+        st.textContent = "核验完成"; st.style.color = "#27ae60";
+        renderVerifyResult(r);
+      }).catch(function (e) {
+        run.disabled = false;
+        st.textContent = "核验失败：" + e.message; st.style.color = "#c0392b";
+      });
+    });
+  }
+
+  // 内部协作侧栏「选型」：与外部入口共用面板，登录态已在全屏应用内建立
+  function crmRenderVerify(box) {
+    crmState.view = "verify";
+    aiApi("key_status").then(function (d) {
+      if (plat !== "crm") return;
+      box.innerHTML = crmFrame("verify", verifyPanelHtml(d));
+      crmBindFrame(box);
+      bindVerifyPanel(box);
+    }).catch(function (e) {
+      box.innerHTML = crmFrame("verify", '<div class="verify-warn">加载失败：' + esc(e.message) + "</div>");
+      crmBindFrame(box);
     });
   }
 
@@ -3843,13 +3867,15 @@
     docs: '<path d="M4.6 5.3A1.3 1.3 0 0 1 5.9 4H19v16H5.9a1.3 1.3 0 0 1-1.3-1.3z"/><path d="M8.6 4v16"/>',
     target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
     team: '<path d="M4 20V9.5"/><path d="M9.6 20V4"/><path d="M15.2 20v-6.8"/><path d="M21 20H3"/>',
-    gear: '<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/>'
+    gear: '<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/>',
+    pick: '<circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20.5 20.5"/><path d="M8 10.7l1.9 1.9 3.4-3.6"/>'
   };
   function crmNavModel(isAdmin) {
     var g = [
       { k: "home", ico: "home", lb: "工作台", sub: [["home", "工作台"]] },
       { k: "cust", ico: "cust", lb: "客户", sub: [["list", "客户列表"], ["suggest", "建档建议"], ["dup", "客户查重"]] },
       { k: "opp", ico: "target", lb: "商机", sub: [["opps", "商机列表"], ["opp_board", "商机看板"], ["opp_stats", "商机分析"]] },
+      { k: "pick", ico: "pick", lb: "选型", sub: [["verify", "官网核验选型"]] },
       { k: "docs", ico: "docs", lb: "资料", sub: [["kb_dingtalk", "知识库"], ["kb_private", "我的私有资料"]] }
     ];
     if (isAdmin) {
