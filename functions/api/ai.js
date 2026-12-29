@@ -312,14 +312,18 @@ function scoreCandidate(r) {
   try { const u = new URL(r.url); path = u.pathname + u.search; depth = u.pathname.split("/").filter(Boolean).length; }
   catch (e) { return -1; }
   if (IRRELEVANT.test(path)) return -1;              // 招聘/资讯/登录等无关栏目
-  // 内容信号分：必须至少命中一项，否则视为首页/栏目页（含 /cn/、/en/ 这类带语言前缀的首页）
-  let content = 0;
-  if (SPEC_HINT.test(path)) content += 4;
-  if (PRODUCT_HINT.test(path)) content += 3;
-  if (depth >= 3) content += 1;
-  if (depth >= 4) content += 1;
-  if (content === 0) return -1;
-  let s = content + (r.kind === "official" ? 2 : 0);
+  // 只拒真正的首页：无路径，或仅一个语言/通用段（/cn/、/en/、/index）。
+  // 不再要求 URL 含 spec/product 关键词——实测会把 /cn/nce-campus 这类真实规格页误杀
+  // （2026-12-29：URL 关键词门槛导致条目推荐数恒为 0）。质量由正文规格密度把关。
+  const segs = path.split("?")[0].split("/").filter(Boolean);
+  if (segs.length === 0) return -1;
+  if (segs.length === 1 && /^(cn|en|zh|us|global|index|home|main|products?|support)$/i.test(segs[0])) return -1;
+  let s = 0;
+  if (SPEC_HINT.test(path)) s += 4;
+  if (PRODUCT_HINT.test(path)) s += 3;
+  if (depth >= 3) s += 1;
+  if (depth >= 4) s += 1;
+  s += (r.kind === "official" ? 2 : 0);
   if (SPEC_HINT.test(r.title || "")) s += 2;
   if (PRODUCT_HINT.test(r.title || "")) s += 1;
   if (SPEC_HINT.test(r.title || "") && PRODUCT_HINT.test(r.title || "") && depth >= 3) s += 2;
@@ -562,6 +566,82 @@ async function dsExtractQueries(key, requirement, atts) {
   } catch (e) {
     return { ok: false, error: (e && e.name === "AbortError") ? "提取检索词超时" : "提取检索词失败", queries: [] };
   } finally { t.done(); }
+}
+
+// ===== 顾问式选型（2026-12-29 用户要求：按需求条目分组，给首选/次选/备选+具体型号+依据+待核实）=====
+// 与旧「条款×型号矩阵」的根本差别：以需求条目为单位找候选厂商产品，排序并标明已核实依据与差距，
+// 无公开数据的量化指标一律「待核实」，绝不编造；可识别参数是否照某厂商规格撰写。
+async function dsPlanItems(key, requirement, atts) {
+  const fileIds = (atts && atts.file_ids) || [];
+  const images = (atts && atts.images) || [];
+  const blocks = [{ type: "text", text:
+    "你是企业 IT 采购选型顾问。阅读采购需求（可能来自附件文档或截图），拆成独立采购条目。" +
+    "每个条目给：name（设备/软件品类名）、specs（关键规格数组，含量化阈值）、" +
+    "star（刚性★条款数组，没有就空数组）、queries（2 组可直接搜索厂商官网的检索词，含品类+关键规格）。" +
+    "另给 source_hint：若条款措辞与某厂商产品规格高度吻合，指出疑似参数来源厂商；判断不了就空字符串。" +
+    "只输出 JSON：{\"items\":[{\"name\":\"...\",\"specs\":[\"...\"],\"star\":[\"...\"],\"queries\":[\"...\"]}],\"source_hint\":\"...\"}" +
+    "\n\n采购需求：\n" + (requirement || "（正文为空，见附件）") }];
+  fileIds.forEach((id) => blocks.push({ type: "file", file_id: id }));
+  images.forEach((u) => blocks.push({ type: "image_url", image_url: { url: u } }));
+  const t = timeoutSignal(60000);
+  let r;
+  try {
+    r = await fetch(DS_BASE + "/chat/completions", { method: "POST", signal: t.signal,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ model: DS_MODEL, messages: [{ role: "user", content: blocks }],
+        temperature: 0, max_tokens: 3000, thinking: { type: "disabled" },
+        response_format: { type: "json_object" } }) });
+  } catch (e) { t.done(); throw new Error("拆解需求失败：" + ((e && e.name === "AbortError") ? "超时" : (e && e.message) || "网络错误")); }
+  t.done();
+  if (!r.ok) { const tx = await r.text().catch(() => ""); throw new Error("拆解需求失败：上游 " + r.status + (tx ? " " + tx.slice(0, 160) : "")); }
+  const d = await r.json();
+  const content = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "";
+  let p;
+  try { p = JSON.parse(content); }
+  catch (e) { const m = content.match(/\{[\s\S]*\}/); try { p = JSON.parse(m ? m[0] : ""); } catch (e2) { throw new Error("需求拆解结果无法解析"); } }
+  return { items: (p.items || []).slice(0, 8), source_hint: String(p.source_hint || ""), usage: d.usage || null };
+}
+
+// 对单个条目：基于真实抓取的候选页原文，产出优先级排序的厂商+型号推荐及依据/差距
+async function dsRankItem(key, item, specs) {
+  const usable = specs.filter((s) => s.ok && s.text && s.text.length >= 200);
+  const parts = ["条目：" + item.name + "\n关键规格：" + (item.specs || []).join("；") +
+    "\n刚性★条款：" + ((item.star || []).join("；") || "无")];
+  for (const s of usable) {
+    const kindLabel = s.source_type === "official" ? "已验证官网" : "厂商站点·来源待确认";
+    parts.push("\n【候选 " + s.id + " · " + s.brand + " · " + s.url + " · " + kindLabel + "】\n" +
+      s.text.slice(0, SPEC_CAP));
+  }
+  const sys = "你是企业 IT 采购选型顾问。只依据下面提供的候选页原文给出推荐，严禁凭记忆编造厂商、型号或参数。" +
+    "规则：①按满足程度排序，给出首选/次选/备选（最多 4 个候选，最多 3 个有依据的推荐）；" +
+    "②每个推荐必须写明具体厂商与产品型号（型号取自原文，没写型号就写系列名或「型号未公开」）；" +
+    "③verified 列出已被原文证实的规格点（每条≤30字，附原文短引用）；" +
+    "④pending 列出原文未提及或无公开数据的规格点，量化阈值无公开数据一律写「待核实」；" +
+    "⑤若所有候选都不能逐条满足，conclusion 必须写明「没有逐条完全匹配的公开产品」，" +
+    "并指出哪些指标需向厂商书面澄清；⑥★刚性条款单独判定，未证实不得算满足；" +
+    "⑦source_type 为待确认的站点，推荐时必须注明来源可信度较低。" +
+    "只输出 JSON：{\"candidates\":[{\"priority\":\"首选\",\"vendor\":\"...\",\"model\":\"...\",\"url\":\"...\"," +
+    "\"verified\":[\"...\"],\"pending\":[\"...\"],\"star_ok\":true,\"star_note\":\"...\"}]," +
+    "\"conclusion\":\"...\",\"clarify\":[\"需厂商书面确认的指标\"]}";
+  const t = timeoutSignal(60000);
+  let r;
+  try {
+    r = await fetch(DS_BASE + "/chat/completions", { method: "POST", signal: t.signal,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ model: DS_MODEL, messages: [
+        { role: "system", content: sys }, { role: "user", content: parts.join("\n") }],
+        temperature: 0, max_tokens: 4000, thinking: { type: "disabled" },
+        response_format: { type: "json_object" } }) });
+  } catch (e) { t.done(); throw new Error("条目核验失败：" + ((e && e.name === "AbortError") ? "超时" : (e && e.message) || "网络错误")); }
+  t.done();
+  if (!r.ok) { const tx = await r.text().catch(() => ""); throw new Error("条目核验失败：上游 " + r.status + (tx ? " " + tx.slice(0, 160) : "")); }
+  const d = await r.json();
+  const content = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "";
+  let p;
+  try { p = JSON.parse(content); }
+  catch (e) { const m = content.match(/\{[\s\S]*\}/); try { p = JSON.parse(m ? m[0] : ""); } catch (e2) { throw new Error("条目推荐结果无法解析"); } }
+  return { candidates: (p.candidates || []).slice(0, 4), conclusion: String(p.conclusion || ""),
+    clarify: (p.clarify || []).slice(0, 8), usage: d.usage || null };
 }
 
 // 调 DeepSeek 做条款抽取 + 逐条比对。只喂真实抓取的原文，要求 JSON 输出。
@@ -961,6 +1041,64 @@ export async function onRequestPost(context) {
     }
     return json({ ok: false, error: "暂不支持该格式：" + (ext || "未知") +
       "。支持 jpg/png/gif/webp、txt/md/csv/json、xls/xlsx、pdf/doc/docx/ppt/pptx" });
+  }
+
+  // 顾问式选型 第一步：把需求拆成采购条目（前端逐条目调用第二步，避免单请求超时）
+  if (action === "plan_items") {
+    const requirement = String(body.requirement || "").trim();
+    const atts = { file_ids: (body.file_ids || []).slice(0, UPLOAD_MAX_N), images: (body.images || []).slice(0, UPLOAD_MAX_N) };
+    if (requirement.length < 10 && !atts.file_ids.length && !atts.images.length)
+      return json({ ok: false, error: "请粘贴采购需求，或上传需求文档/截图" });
+    const key = await getKey(env);
+    if (!key) return json({ ok: false, error: "管理员尚未配置 DeepSeek 密钥，无法核验" });
+    const usage = newUsage();
+    try {
+      const p = await dsPlanItems(key, requirement, atts);
+      addUsage(usage, p.usage);
+      await logUsage(env, identity, "plan", usage, costOf(usage));
+      return json({ ok: true, items: p.items, source_hint: p.source_hint, cost: costOf(usage) });
+    } catch (e) { return json({ ok: false, error: e && e.message ? e.message : "拆解需求失败" }); }
+  }
+
+  // 顾问式选型 第二步：对单个条目搜厂商官网 → 抓原文 → 给优先级排序推荐
+  if (action === "verify_item") {
+    const item = body.item || {};
+    if (!item.name) return json({ ok: false, error: "缺少条目信息" });
+    const key = await getKey(env);
+    if (!key) return json({ ok: false, error: "管理员尚未配置 DeepSeek 密钥，无法核验" });
+    const rlKey = "crm:ai_irl:" + identity;
+    const used = Number(await env.ABANDONED.get(rlKey)) || 0;
+    if (used >= 40) return json({ ok: false, error: "本小时条目核验次数已达上限（40 次），请稍后再试" });
+    const usage = newUsage();
+    const qs = (item.queries || []).slice(0, 2);
+    if (!qs.length) return json({ ok: false, error: "该条目缺少检索词" });
+    const searches = await Promise.all(qs.map((q) => dsSearch(key, String(q), 10, true)));
+    usage.search_calls += searches.filter((s) => s.ok).length;
+    const all = [];
+    searches.forEach((s) => s.results.forEach((x) => all.push(x)));
+    const cands = pickWebCandidates(all, item.name, item.specs || []);
+    if (!cands.length) {
+      await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: 3600 });
+      return json({ ok: true, item: item.name, candidates: [], conclusion: "未找到可用的厂商规格页，建议补充该条目的品类与关键规格",
+        clarify: [], searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })), cost: costOf(usage) });
+    }
+    const specs = await Promise.all(cands.map(async (c, i) => {
+      let text = (c.content && c.content.length >= 80) ? c.content.slice(0, SPEC_CAP) : "";
+      if (!text) { const got = await dsFetch(key, c.url); if (got.ok) { text = got.text; usage.fetch_calls += 1; } }
+      return { id: "c" + i, brand: c.domain, model: (c.title || c.domain).slice(0, 60), url: c.url,
+        source_type: c.kind, ok: !!text, text, error: "" };
+    }));
+    try {
+      const rk = await dsRankItem(key, item, specs);
+      addUsage(usage, rk.usage);
+      await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: 3600 });
+      await logUsage(env, identity, "item", usage, costOf(usage));
+      // 命中的厂商页仍自动入登记表，下次走登记表模式免搜索/抓取费（沿用既有约定）
+      const regAdded = await saveDiscovered(env, specs, identity);
+      return json({ ok: true, item: item.name, candidates: rk.candidates, conclusion: rk.conclusion,
+        clarify: rk.clarify, searched: cands.length, pages_used: specs.filter((s) => s.ok).length,
+        registry_added: regAdded, cost: costOf(usage) });
+    } catch (e) { return json({ ok: false, error: e && e.message ? e.message : "条目核验失败" }); }
   }
 
   // 管理员用量看板：按天聚合 + 最近明细（仅主管理员）

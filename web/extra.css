@@ -941,4 +941,11 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
 .verify-cost-total b { color: #c0392b; font-size: 16px; }
 .verify-cost-total em { display: block; font-style: normal; font-size: 11.5px; color: #7a8a9c; margin-top: 5px; line-height: 1.6; }/* 管理员用量统计看板（2026-12-29） */
 .usage-bar { width: 100%; min-width: 60px; height: 8px; background: #eef2f7; border-radius: 5px; overflow: hidden; }
-.usage-bar i { display: block; height: 100%; background: linear-gradient(90deg,#2f6fed,#5b9bff); border-radius: 5px; }
+.usage-bar i { display: block; height: 100%; background: linear-gradient(90deg,#2f6fed,#5b9bff); border-radius: 5px; }/* 顾问式选型报告（2026-12-29：按条目分组 + 优先级推荐 + 已核实/待核实两列） */
+.adv-group { background: #fff; border: 1px solid #e3e8ef; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+.adv-h { font-size: 15px; font-weight: 700; color: #16324f; padding-bottom: 8px; border-bottom: 2px solid #2f6fed; margin-bottom: 10px; }
+.adv-concl { font-size: 13px; color: #c0392b; background: #fdf3f2; border-left: 3px solid #c0392b; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; line-height: 1.7; }
+.adv-ok { color: #1e7a45; font-size: 12.5px; line-height: 1.7; }
+.adv-pending { color: #b06a10; font-size: 12.5px; line-height: 1.7; }
+.adv-clarify { margin-top: 10px; font-size: 12.5px; color: #43566b; background: #f7f9fc; border-radius: 8px; padding: 8px 12px; line-height: 1.7; }
+.verify-actions { margin: 12px 0; }
