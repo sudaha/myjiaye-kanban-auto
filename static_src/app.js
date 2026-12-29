@@ -3889,7 +3889,22 @@
     var vColor = { pass: "#27ae60", fail: "#c0392b", unknown: "#b9770e" };
     var vText = { pass: "满足", fail: "不满足", unknown: "无法核验" };
     var html = '<div class="verify-res-head">核验结果 · ' + esc(r.fetched_at || "").slice(0, 16).replace("T", " ") +
-      " · 大模型基于官网原文比对（结论仅供参，投标前须人工复核）</div>";
+      " · 用量与费用见下（结论仅供参，投标前须人工复核）</div>";
+    if (r.cost) {
+      var c = r.cost;
+      html += '<div class="verify-cost">' +
+        '<div class="verify-cost-h">本次用量与费用估算 · ' + esc(c.period || "") + '</div>' +
+        '<div class="verify-cost-row"><span>输入 token</span><b>' + (c.token_in || 0) + '</b>' +
+        '<span>（缓存命中 ' + (c.cached || 0) + '）</span></div>' +
+        '<div class="verify-cost-row"><span>输出 token</span><b>' + (c.token_out || 0) + '</b></div>' +
+        '<div class="verify-cost-row"><span>模型调用 / 搜索 / 抓取</span><b>' + (c.model_calls || 0) + ' / ' +
+        (c.search_calls || 0) + ' / ' + (c.fetch_calls || 0) + ' 次</b></div>' +
+        '<div class="verify-cost-row"><span>token 费</span><b>¥' + (c.token_cost_yuan || 0) + '</b></div>' +
+        '<div class="verify-cost-row"><span>搜索/抓取费</span><b>¥' + (c.api_cost_yuan || 0) + '</b></div>' +
+        '<div class="verify-cost-total">合计约 <b>¥' + (c.total_yuan || 0) + '</b>' +
+        '<em>' + esc(c.note || "") + '</em></div>' +
+        "</div>";
+    }
     if (r.note) html += '<div class="verify-note">' + esc(r.note) + "</div>";
     (r.models || []).forEach(function (m) {
       var head = '<div class="verify-card-h"><span class="verify-card-name">' + esc(m.brand + " " + m.model) + "</span>" +

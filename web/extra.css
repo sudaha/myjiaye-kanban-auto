@@ -932,4 +932,11 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
 .verify-att { display: flex; align-items: center; gap: 10px; background: #f7f9fc; border: 1px solid #e3e8ef;
   border-radius: 9px; padding: 8px 12px; font-size: 13px; margin-top: 6px; }
 .verify-att span:first-child { font-weight: 600; color: #16324f; word-break: break-all; }
-.verify-att button { margin-left: auto; }
+.verify-att button { margin-left: auto; }/* 用量与费用估算面板（2026-12-29，价格取自官方价格页） */
+.verify-cost { background: #fff; border: 1px solid #e3e8ef; border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+.verify-cost-h { font-size: 13.5px; font-weight: 700; color: #16324f; margin-bottom: 8px; }
+.verify-cost-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #43566b; padding: 3px 0; }
+.verify-cost-row b { color: #16324f; }
+.verify-cost-total { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #dbe3ec; font-size: 14px; color: #16324f; }
+.verify-cost-total b { color: #c0392b; font-size: 16px; }
+.verify-cost-total em { display: block; font-style: normal; font-size: 11.5px; color: #7a8a9c; margin-top: 5px; line-height: 1.6; }

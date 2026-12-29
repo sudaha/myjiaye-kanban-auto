@@ -386,6 +386,53 @@ function timeoutSignal(ms) {
   return { signal: ctl.signal, done: () => clearTimeout(timer) };
 }
 
+// ===== 用量与费用估算（价格取自官方价格页 2026-12-29，单位：元/百万 token）=====
+// deepseek-flash：输入未命中缓存 空闲1/高峰2；输入命中缓存 空闲0.02/高峰0.04；输出 空闲4/高峰8
+// Search/Fetch：¥5/1000 次成功请求；文件解析/OCR：¥1.5/1000 页
+// 高峰时段：北京时间工作日 9:00-12:00、14:00-18:00（法定节假日未纳入判断，故为估算）
+const PRICE_IN_MISS = { off: 1, peak: 2 };
+const PRICE_IN_HIT = { off: 0.02, peak: 0.04 };
+const PRICE_OUT = { off: 4, peak: 8 };
+const PRICE_SEARCH = 5 / 1000;
+const PRICE_FETCH = 5 / 1000;
+const PRICE_PARSE_PAGE = 1.5 / 1000;
+
+function isPeakNow() {
+  const bj = new Date(Date.now() + 8 * 3600 * 1000);
+  const day = bj.getUTCDay();            // 0=周日
+  const h = bj.getUTCHours();
+  return day >= 1 && day <= 5 && ((h >= 9 && h < 12) || (h >= 14 && h < 18));
+}
+function newUsage() {
+  return { prompt_tokens: 0, completion_tokens: 0, cached_tokens: 0, model_calls: 0,
+    search_calls: 0, fetch_calls: 0 };
+}
+function addUsage(u, x) {
+  if (!x) return;
+  u.prompt_tokens += Number(x.prompt_tokens || 0);
+  u.completion_tokens += Number(x.completion_tokens || 0);
+  u.cached_tokens += Number(x.prompt_cache_hit_tokens || x.cached_tokens || 0);
+  u.model_calls += 1;
+}
+// 返回估算金额（元），并区分 token 费与按次费；PDF/Word 解析页数无法从接口得知，单列提示
+function costOf(u, paidPagesKnown) {
+  const k = isPeakNow() ? "peak" : "off";
+  const miss = Math.max(0, u.prompt_tokens - u.cached_tokens);
+  const inCost = (miss * PRICE_IN_MISS[k] + u.cached_tokens * PRICE_IN_HIT[k]) / 1e6;
+  const outCost = (u.completion_tokens * PRICE_OUT[k]) / 1e6;
+  const apiCost = u.search_calls * PRICE_SEARCH + u.fetch_calls * PRICE_FETCH;
+  const total = inCost + outCost + apiCost;
+  return {
+    period: k === "peak" ? "高峰时段" : "空闲时段",
+    token_in: u.prompt_tokens, token_out: u.completion_tokens, cached: u.cached_tokens,
+    model_calls: u.model_calls, search_calls: u.search_calls, fetch_calls: u.fetch_calls,
+    token_cost_yuan: Number((inCost + outCost).toFixed(6)),
+    api_cost_yuan: Number(apiCost.toFixed(6)),
+    total_yuan: Number(total.toFixed(6)),
+    note: "按官方价格页估算；未含 PDF/Word 上传解析费（¥1.5/1000页，页数由文件大小与排版决定）；法定节假日未纳入高峰判断",
+  };
+}
+
 function b64ToBytes(b64) {
   const bin = atob(b64);
   const arr = new Uint8Array(bin.length);
@@ -448,7 +495,7 @@ async function dsExtractQueries(key, requirement, atts) {
     try { p = JSON.parse(c); }
     catch (e) { const m = c.match(/\{[\s\S]*\}/); try { p = JSON.parse(m ? m[0] : ""); } catch (e2) { return { ok: false, error: "提取检索词输出无法解析", queries: [] }; } }
     const qs = (p.queries || []).map((s) => String(s || "").trim()).filter(Boolean).slice(0, MAX_QUERIES);
-    return { ok: qs.length > 0, error: qs.length ? "" : "未能从需求中提取到检索词", queries: qs };
+    return { ok: qs.length > 0, error: qs.length ? "" : "未能从需求中提取到检索词", queries: qs, usage: d.usage || null };
   } catch (e) {
     return { ok: false, error: (e && e.name === "AbortError") ? "提取检索词超时" : "提取检索词失败", queries: [] };
   } finally { t.done(); }
@@ -460,6 +507,8 @@ async function deepseekCompare(key, requirement, specs, atts) {
     "官网原文没有写的参数，一律判 unknown（无法核验），绝不猜测。" +
     "你的任务：1) 从采购需求里抽取结构化技术条款（指标名、比较符、阈值、是否星号项）；" +
     "2) 对每个型号逐条判断 满足/不满足/无法核验，并引用官网原文片段作为证据。" +
+    "证据要求：evidence 必须是官网原文的简短引用，每条不超过 30 字；官网未提及就写空字符串。" +
+    "条款最多 12 条，只保留与设备规格相关的硬指标；note 不超过 60 字。" +
     "输出严格 JSON，格式：{\"clauses\":[{\"name\":\"指标\",\"op\":\">=\",\"value\":\"阈值\",\"star\":false}]," +
     "\"models\":[{\"id\":\"型号id\",\"verdicts\":[{\"clause\":\"指标\",\"result\":\"pass|fail|unknown\",\"evidence\":\"官网原文片段\"}]}]," +
     "\"note\":\"一句话总体说明\"}。result 只能是 pass/fail/unknown。";
@@ -491,8 +540,10 @@ async function deepseekCompare(key, requirement, specs, atts) {
     // （2026-12-29 实测「DeepSeek 未返回内容」根因）。条款抽取不需要深度搜索，显式关闭。
     thinking: { type: "disabled" },
   };
-  // 多模态请求不带 response_format（避免与图片/文档块冲突），改由提示词约束 JSON 并宽容解析
-  if (!hasAtt) payload.response_format = { type: "json_object" };
+  // 官方价格页明确 deepseek-flash 支持 Json Output；此前为多模态去掉该参数是过度保守，
+  // 导致模型自由输出散文/被截断而解析失败（2026-12-29 实测）。
+  // 注：json_object 的 400 限制只针对「声明了服务端联网工具」的请求，本接口未声明这类工具。
+  payload.response_format = { type: "json_object" };
   const t = timeoutSignal(60000);
   let r;
   try {
@@ -535,9 +586,12 @@ async function deepseekCompare(key, requirement, specs, atts) {
     const brace = content.match(/\{[\s\S]*\}/);
     const raw = fence ? fence[1] : (brace ? brace[0] : "");
     try { parsed = JSON.parse(raw); }
-    catch (e2) { throw new Error("大模型输出无法解析为 JSON（已尝试去代码块）"); }
+    catch (e2) {
+      throw new Error("大模型输出无法解析为 JSON（finish_reason=" + (ch.finish_reason || "未知") +
+        "，输出 " + content.length + " 字，原始片段：" + content.slice(0, 180) + "）");
+    }
   }
-  return parsed;
+  return { parsed, usage: data.usage || null, finish_reason: ch.finish_reason || "" };
 }
 
 export async function onRequestPost(context) {
@@ -663,6 +717,45 @@ export async function onRequestPost(context) {
         authority: c.authority, score: c.score })) });
   }
 
+  // 计量探针：用真实需求跑一次登记表模式核验，回报真实 token 与费用（用户要求实测）
+  // 固定样本、每小时上限 6 次，避免被刷；登记表模式不产生搜索费，故成本可控
+  if (action === "cost_probe") {
+    const gKey = "crm:ai_cost_rl";
+    const gUsed = Number(await env.ABANDONED.get(gKey)) || 0;
+    if (gUsed >= 6) return json({ ok: true, limited: true, note: "计量探针本小时已达上限" });
+    const key = await getKey(env);
+    if (!key) return json({ ok: true, configured: false, note: "尚未配置密钥" });
+    const usage = newUsage();
+    const sample = "采购信创台式机：CPU 须为国产 x86 架构、不低于八核；内存≥16GB；固态硬盘≥512GB；" +
+      "须支持银河麒麟桌面操作系统；须提供 HDMI 与 VGA 双显示接口；★须通过安全可靠测评。";
+    let ex = { ok: false, queries: [], usage: null };
+    let specs = [];
+    try {
+    const exr = await dsExtractQueries(key, sample, { file_ids: [], images: [] });
+    ex = exr; addUsage(usage, ex.usage);
+        const registry = await getRegistry(env);
+    const chosen = registry.filter((m) => ["hw-w515", "ln-m630z", "sf-xc-af"].indexOf(m.id) >= 0);
+    specs = await Promise.all(chosen.map(async (m) => {
+      const got = await fetchSpec(m.url);
+      return { id: m.id, brand: m.brand, model: m.model, url: m.url,
+        source_type: m.source_type, ok: got.ok, text: got.ok ? got.text : "", error: got.ok ? "" : got.error };
+    }));
+    } catch (e) {
+      return json({ ok: true, probe_error: (e && e.message) || "探针异常",
+        stack_head: (e && e.stack ? String(e.stack).split("\n")[0] : ""), usage, cost: costOf(usage) });
+    }
+    let cmp = null, cmpErr = "";
+    try { cmp = await deepseekCompare(key, sample, specs, { file_ids: [], images: [] }); addUsage(usage, cmp.usage); }
+    catch (e) { cmpErr = e && e.message ? e.message : "比对失败"; }
+    await env.ABANDONED.put(gKey, String(gUsed + 1), { expirationTtl: 3600 });
+    const cost = costOf(usage);
+    return json({ ok: true, sample_models: chosen.length, fetched_ok: specs.filter((s) => s.ok).length,
+      extract_ok: ex.ok, extract_queries: ex.queries, extract_error: ex.error,
+      compare_error: cmpErr, clauses: (cmp && cmp.parsed.clauses || []).length,
+      model_verdicts: (cmp && cmp.parsed.models || []).length,
+      usage, cost, cost_note: cost.note });
+  }
+
   if (!identity) return json({ ok: false, error: "forbidden" }, 403);
 
   // 设置密钥：仅主管理员
@@ -722,6 +815,7 @@ export async function onRequestPost(context) {
   if (action === "compare") {
     const requirement = String(body.requirement || "").trim();
     const atts = { file_ids: (body.file_ids || []).slice(0, UPLOAD_MAX_N), images: (body.images || []).slice(0, UPLOAD_MAX_N) };
+    const usage = newUsage();
     if (requirement.length < 10 && !atts.file_ids.length && !atts.images.length)
       return json({ ok: false, error: "请粘贴采购需求，或上传需求文档/截图" }, 400);
     const ids = Array.isArray(body.models) ? body.models.slice(0, MAX_MODELS) : [];
@@ -751,10 +845,10 @@ export async function onRequestPost(context) {
         used_cache: usedCache, cached_at: usedCache ? (m.cached_at || "") : "" };
     }));
     let result;
-    try { result = await deepseekCompare(key, requirement, specs, atts); }
+    try { const cmp = await deepseekCompare(key, requirement, specs, atts); result = cmp.parsed; addUsage(usage, cmp.usage); }
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
-    return json({ ok: true, requirement: requirement.slice(0, 4000), clauses: result.clauses || [],
+    return json({ ok: true, requirement: requirement.slice(0, 4000), clauses: result.clauses || [], usage: usage, cost: costOf(usage),
       models: (result.models || []).map((m) => {
         const reg = registry.find((x) => x.id === m.id) || {};
         const sp = specs.find((x) => x.id === m.id) || {};
@@ -817,6 +911,7 @@ export async function onRequestPost(context) {
   if (action === "web_compare") {
     const requirement = String(body.requirement || "").trim();
     const atts = { file_ids: (body.file_ids || []).slice(0, UPLOAD_MAX_N), images: (body.images || []).slice(0, UPLOAD_MAX_N) };
+    const usage = newUsage();
     if (requirement.length < 10 && !atts.file_ids.length && !atts.images.length)
       return json({ ok: false, error: "请粘贴采购需求，或上传需求文档/截图" });
     const key = await getKey(env);
@@ -833,7 +928,7 @@ export async function onRequestPost(context) {
       queryOrigin = "user-hints";
     } else {
       // 不再要求用户另填线索：直接从需求文本/附件里提取检索词
-      const ex = await dsExtractQueries(key, requirement, atts);
+      const ex = await dsExtractQueries(key, requirement, atts); addUsage(usage, ex.usage);
       if (ex.ok) { queries = ex.queries; queryOrigin = "extracted-from-requirement"; }
       else {
         const fallback = requirement.trim() ? requirement.slice(0, 60) : "";
@@ -845,6 +940,7 @@ export async function onRequestPost(context) {
       }
     }
     const searches = await Promise.all(queries.map((q) => dsSearch(key, q, 10, true)));
+    usage.search_calls += searches.filter((s) => s.ok).length;
     const all = [];
     searches.forEach((s) => s.results.forEach((r) => all.push(r)));
     let cands = pickWebCandidates(all);
@@ -865,7 +961,7 @@ export async function onRequestPost(context) {
       let text = (c.content && c.content.length >= 80) ? c.content.slice(0, SPEC_CAP) : "";
       let err = "";
       if (!text) {
-        const got = await dsFetch(key, c.url);
+        const got = await dsFetch(key, c.url); if (got.ok) usage.fetch_calls += 1;
         if (got.ok) text = got.text; else err = got.error;
       }
       const label = (c.title || c.domain || "").slice(0, 60);
@@ -874,7 +970,7 @@ export async function onRequestPost(context) {
         authority: c.authority, score: c.score };
     }));
     let result;
-    try { result = await deepseekCompare(key, requirement, specs, atts); }
+    try { const cmp = await deepseekCompare(key, requirement, specs, atts); result = cmp.parsed; addUsage(usage, cmp.usage); }
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
     // 命中并已抓到正文的厂商页自动入登记表，下次走登记表模式即不再产生搜索/抓取费
@@ -882,7 +978,7 @@ export async function onRequestPost(context) {
     return json({ ok: true, mode: "web", queries, query_origin: queryOrigin, search_via: searchVia, registry_added: regAdded,
       searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })),
       candidates: cands.map((c) => ({ url: c.url, domain: c.domain, title: c.title, kind: c.kind })),
-      clauses: result.clauses || [],
+      clauses: result.clauses || [], usage: usage, cost: costOf(usage),
       models: (result.models || []).map((m) => {
         const sp = specs.find((x) => x.id === m.id) || {};
         return { id: m.id, brand: sp.brand || "", model: sp.model || "", url: sp.url || "",
