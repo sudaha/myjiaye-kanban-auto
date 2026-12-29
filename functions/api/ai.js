@@ -11,7 +11,14 @@
 //   crm:ai_meta       -> {tail4, model, base_url, set_at, set_by}（可下发，不含密钥）
 //   crm:ai_rl:<id>    -> 限速计数（TTL 1 小时）
 const DS_BASE = "https://api.deepseek.com";
-const DS_MODEL = "deepseek-chat";
+// deepseek-flash 原生多模态（图片理解）且支持 Files 引用，官方文档已核实（2026-12-29）
+const DS_MODEL = "deepseek-flash";
+const UPLOAD_MAX = 10 * 1024 * 1024;   // 单文件 10MB（base64 后约 13MB，留足平台余量）
+const UPLOAD_MAX_N = 4;                // 单次最多 4 个附件
+const IMG_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+// 纯文本/表格类：purpose=user_data，官方明确不计费；PDF/Word/PPT 按页计费
+const FREE_PARSE_EXT = ["txt", "md", "csv", "json", "xls", "xlsx", "epub", "mobi"];
+const DOC_PARSE_EXT = ["pdf", "doc", "docx", "ppt", "pptx"];
 const MAX_MODELS = 4;          // 单次最多核验型号数，控制耗时与 token
 const SPEC_CAP = 6000;         // 每个官网页抽取文本上限（字符）
 const RL_LIMIT = 20;           // 每身份每小时核验次数上限
@@ -379,8 +386,40 @@ function timeoutSignal(ms) {
   return { signal: ctl.signal, done: () => clearTimeout(timer) };
 }
 
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
+function extOf(name) { return String(name || "").split(".").pop().toLowerCase(); }
+
+// 上传附件到 DeepSeek Files API：purpose 必须在 file 之前（官方硬要求）。
+// 表格/纯文本用 user_data（免费转 Markdown）；PDF/Word/PPT 用 text_recognition（按页计费）。
+async function dsUploadFile(key, bytes, filename, purpose) {
+  const t = timeoutSignal(75000);
+  try {
+    const fd = new FormData();
+    fd.append("purpose", purpose);
+    fd.append("file", new Blob([bytes], { type: "application/octet-stream" }), filename);
+    const r = await fetch(DS_BASE + "/files", {
+      method: "POST", signal: t.signal, body: fd,
+      headers: { "Authorization": "Bearer " + key },
+    });
+    if (!r.ok) {
+      const txt = await r.text().catch(() => "");
+      return { ok: false, error: "文件解析接口返回 " + r.status + (txt ? "：" + txt.slice(0, 160) : "") };
+    }
+    const d = await r.json();
+    if (!d.id) return { ok: false, error: "文件解析未返回 file_id" };
+    return { ok: true, file_id: d.id, bytes: d.bytes, filename: d.filename };
+  } catch (e) {
+    return { ok: false, error: (e && e.name === "AbortError") ? "文件解析超时（75 秒），请换小文件或拆分" : "文件上传失败：" + ((e && e.message) || "") };
+  } finally { t.done(); }
+}
+
 // 调 DeepSeek 做条款抽取 + 逐条比对。只喂真实抓取的原文，要求 JSON 输出。
-async function deepseekCompare(key, requirement, specs) {
+async function deepseekCompare(key, requirement, specs, atts) {
   const sys = "你是采购选型核验助手。你只能依据下方提供的【官网规格原文】判断，严禁使用训练记忆补写任何参数。" +
     "官网原文没有写的参数，一律判 unknown（无法核验），绝不猜测。" +
     "你的任务：1) 从采购需求里抽取结构化技术条款（指标名、比较符、阈值、是否星号项）；" +
@@ -395,20 +434,34 @@ async function deepseekCompare(key, requirement, specs) {
     userParts.push("\n【型号 " + s.id + " · " + s.brand + " " + s.model + " · " + kindLabel + " · " + s.url + "】\n" +
       (s.ok ? s.text : "（抓取失败：" + s.error + "，该型号全部条款判 unknown）"));
   });
-  const t = timeoutSignal(45000);
+  // 有附件时用多模态块数组：文档以 file_id 引用，图片内联 data URL（官方 vision 契约）
+  const fileIds = (atts && atts.file_ids) || [];
+  const images = (atts && atts.images) || [];
+  const hasAtt = fileIds.length > 0 || images.length > 0;
+  let userContent = userParts.join("\n");
+  if (hasAtt) {
+    userContent = [{ type: "text", text: userParts.join("\n") }];
+    fileIds.forEach((id) => userContent.push({ type: "file", file_id: id }));
+    images.forEach((u) => userContent.push({ type: "image_url", image_url: { url: u } }));
+    // 采购需求也可能整段在附件里，提示模型一并读取
+    userContent[0].text += "\n\n【 uploaded 附件】上述采购需求可能部分或全部来自上传的附件（文档/图片），请一并阅读并抽取条款。";
+  }
+  const payload = {
+    model: DS_MODEL,
+    messages: [{ role: "system", content: sys }, { role: "user", content: userContent }],
+    temperature: 0,
+    max_tokens: 3000,
+  };
+  // 多模态请求不带 response_format（避免与图片/文档块冲突），改由提示词约束 JSON 并宽容解析
+  if (!hasAtt) payload.response_format = { type: "json_object" };
+  const t = timeoutSignal(60000);
   let r;
   try {
     r = await fetch(DS_BASE + "/chat/completions", {
       method: "POST",
       signal: t.signal,
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({
-        model: DS_MODEL,
-        messages: [{ role: "system", content: sys }, { role: "user", content: userParts.join("\n") }],
-        temperature: 0,
-        response_format: { type: "json_object" },
-        max_tokens: 3000,
-      }),
+      body: JSON.stringify(payload),
     });
   } catch (e) {
     t.done();
@@ -426,8 +479,16 @@ async function deepseekCompare(key, requirement, specs) {
   catch (e) { throw new Error("大模型返回非 JSON（上游可能返回了错误页）"); }
   const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (!content) throw new Error("DeepSeek 未返回内容");
+  // 宽容解析：多模态下模型可能包 ```json 代码块或前后带说明文字
   let parsed;
-  try { parsed = JSON.parse(content); } catch (e) { throw new Error("DeepSeek 输出非 JSON"); }
+  try { parsed = JSON.parse(content); }
+  catch (e) {
+    const fence = content.match(/```(?:json)?\s*([\s\S]*?)```/);
+    const brace = content.match(/\{[\s\S]*\}/);
+    const raw = fence ? fence[1] : (brace ? brace[0] : "");
+    try { parsed = JSON.parse(raw); }
+    catch (e2) { throw new Error("大模型输出无法解析为 JSON（已尝试去代码块）"); }
+  }
   return parsed;
 }
 
@@ -591,7 +652,9 @@ export async function onRequestPost(context) {
   // 官网核验：登录即可用，限速防滥用
   if (action === "compare") {
     const requirement = String(body.requirement || "").trim();
-    if (requirement.length < 10) return json({ ok: false, error: "请粘贴至少 10 个字的采购需求" }, 400);
+    const atts = { file_ids: (body.file_ids || []).slice(0, UPLOAD_MAX_N), images: (body.images || []).slice(0, UPLOAD_MAX_N) };
+    if (requirement.length < 10 && !atts.file_ids.length && !atts.images.length)
+      return json({ ok: false, error: "请粘贴采购需求，或上传需求文档/截图" }, 400);
     const ids = Array.isArray(body.models) ? body.models.slice(0, MAX_MODELS) : [];
     if (!ids.length) return json({ ok: false, error: "请至少选择一个型号" }, 400);
     const rlKey = "crm:ai_rl:" + identity;
@@ -619,7 +682,7 @@ export async function onRequestPost(context) {
         used_cache: usedCache, cached_at: usedCache ? (m.cached_at || "") : "" };
     }));
     let result;
-    try { result = await deepseekCompare(key, requirement, specs); }
+    try { result = await deepseekCompare(key, requirement, specs, atts); }
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
     return json({ ok: true, requirement: requirement.slice(0, 4000), clauses: result.clauses || [],
@@ -632,6 +695,41 @@ export async function onRequestPost(context) {
           verdicts: m.verdicts || [] };
       }),
       note: result.note || "", fetched_at: new Date().toISOString() });
+  }
+
+  // 附件上传：文本/表格 → 免费解析或本地直读；PDF/Word/PPT → 按页计费；图片 → 内联给多模态模型
+  if (action === "upload") {
+    const key = await getKey(env);
+    if (!key) return json({ ok: false, error: "管理员尚未配置 DeepSeek 密钥，无法解析附件" });
+    const filename = String(body.filename || "").slice(0, 200);
+    const mime = String(body.mime || "").toLowerCase();
+    const b64 = String(body.data_b64 || "");
+    if (!b64) return json({ ok: false, error: "缺少文件内容" });
+    const bytes = b64ToBytes(b64);
+    if (bytes.length > UPLOAD_MAX) return json({ ok: false, error: "单文件超过 10MB 上限，请压缩或拆分" });
+    const ext = extOf(filename);
+    // 图片：不上传，直接回内联 data URL，交由多模态模型识别
+    if (IMG_TYPES.indexOf(mime) >= 0 || ["jpg", "jpeg", "png", "gif", "webp"].indexOf(ext) >= 0) {
+      const m = IMG_TYPES.indexOf(mime) >= 0 ? mime : "image/" + (ext === "jpg" ? "jpeg" : ext);
+      return json({ ok: true, kind: "image", data_url: "data:" + m + ";base64," + b64,
+        filename, paid: false });
+    }
+    // 纯文本类：本地解码直读，零成本
+    if (["txt", "md", "csv", "json"].indexOf(ext) >= 0) {
+      let text = "";
+      try { text = new TextDecoder("utf-8").decode(bytes); }
+      catch (e) { return json({ ok: false, error: "文本解码失败，请另存为 UTF-8" }); }
+      return json({ ok: true, kind: "text", text: text.slice(0, 200000), filename, paid: false });
+      }
+    const purpose = FREE_PARSE_EXT.indexOf(ext) >= 0 ? "user_data" : "text_recognition";
+    if (FREE_PARSE_EXT.indexOf(ext) >= 0 || DOC_PARSE_EXT.indexOf(ext) >= 0) {
+      const up = await dsUploadFile(key, bytes, filename, purpose);
+      if (!up.ok) return json({ ok: false, error: up.error });
+      return json({ ok: true, kind: "file_id", file_id: up.file_id, filename,
+        paid: purpose === "text_recognition", purpose });
+    }
+    return json({ ok: false, error: "暂不支持该格式：" + (ext || "未知") +
+      "。支持 jpg/png/gif/webp、txt/md/csv/json、xls/xlsx、pdf/doc/docx/ppt/pptx" });
   }
 
   // 管理员删除误收的登记条目（内置条目不可删，只能删全网发现的）
@@ -649,7 +747,9 @@ export async function onRequestPost(context) {
   // 全网核验：任意品牌任意型号，现场搜索 → 筛厂商页 → 抓原文 → 大模型逐条比对
   if (action === "web_compare") {
     const requirement = String(body.requirement || "").trim();
-    if (requirement.length < 10) return json({ ok: false, error: "请粘贴至少 10 个字的采购需求" });
+    const atts = { file_ids: (body.file_ids || []).slice(0, UPLOAD_MAX_N), images: (body.images || []).slice(0, UPLOAD_MAX_N) };
+    if (requirement.length < 10 && !atts.file_ids.length && !atts.images.length)
+      return json({ ok: false, error: "请粘贴采购需求，或上传需求文档/截图" });
     const key = await getKey(env);
     if (!key) return json({ ok: false, error: "管理员尚未配置 DeepSeek 密钥，无法核验" });
     const rlKey = "crm:ai_wrl:" + identity;
@@ -688,7 +788,7 @@ export async function onRequestPost(context) {
         authority: c.authority, score: c.score };
     }));
     let result;
-    try { result = await deepseekCompare(key, requirement, specs); }
+    try { result = await deepseekCompare(key, requirement, specs, atts); }
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
     await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
     // 命中并已抓到正文的厂商页自动入登记表，下次走登记表模式即不再产生搜索/抓取费

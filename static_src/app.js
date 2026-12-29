@@ -12,15 +12,14 @@
     docs: { name: "商务单证", sub: "报价单 / 货物签收单 · 整块粘贴信息，一键生成下载", hint: "选择报价单或货物签收单，整块粘贴信息后生成正式文件；支持 PDF / Word / Excel 三种版本（数据不上传）" },
     picker: { name: "选型助手", sub: "基于央采卖场真实成交记录建库 · 需求一键选型 + 成交价参考", hint: "粘贴需求文本或挑一条公告，按品类/CPU/品牌匹配机型库（含真实成交价带）" },
     records: { name: "参与投标记录", sub: "参与项目档案留存 · 中标率分析 · 竞品型号价格查漏补缺", hint: "点央采/保利卡片上的「参与」自动归档；此处按发布标书时间与品类分类，长期积累不删除" },
-    crm: { name: "内部协作", sub: "客户/项目档案 · 销售进程跟进 · 资料附件 · 云端同步（二级密码区）", hint: "内部资料区：进入需二级密码；档案、跟进记录、附件全设备云端同步" },
-    verify: { name: "官网核验选型", sub: "粘贴采购需求 · 真打开品牌官网规格页 · 大模型逐条比对（需登录内部协作）", hint: "型号参数来自真实抓取的官网原文，大模型只做阅读比对、不编造；抓不到原文的标「未核验」；技术匹配不等于能供货" }
+    crm: { name: "内部协作", sub: "客户/项目档案 · 销售进程跟进 · 资料附件 · 云端同步（二级密码区）", hint: "内部资料区：进入需二级密码；档案、跟进记录、附件全设备云端同步" }
   };
   function platFromHash() {
     var h = (location.hash || "").replace("#", "");
     // bid（招标公告·新源）2026-11-17 应用户要求暂时下线，#bid 回退到央采
     // 选型助手（picker）与商务单证（docs）2026-12-17 应用户要求下线：选型判定不准，
     // 单证页不再使用。代码与数据保留在库里，旧链接 #picker / #docs 一律回退到央采。
-    return h === "poly" || h === "rail" || h === "zm" || h === "zh" || h === "sy" || h === "records" || h === "crm" || h === "verify" ? h : "zycg";
+    return h === "poly" || h === "rail" || h === "zm" || h === "zh" || h === "sy" || h === "records" || h === "crm" ? h : "zycg";
   }
   var plat = platFromHash();
   var state = { page: 1, pageSize: 20, total: 0, filters: {}, items: [], loaded: false, picked: {}, availableDates: {}, dateBreakdown: {}, dateMonth: null, railSource: "", zycgSource: "", zmSource: "", zmCol: "", abandoned: {} };
@@ -81,8 +80,7 @@
     var isDocs = p === "docs";
     var isRecords = p === "records";
     var isCrm = p === "crm";
-    var isVerify = p === "verify";
-    var noList = isPicker || isDocs || isRecords || isCrm || isVerify;
+    var noList = isPicker || isDocs || isRecords || isCrm;
     $("filterbar").classList.toggle("hide", noList);
     if ($("rail-source-status")) $("rail-source-status").classList.toggle("hide", p !== "rail");
     if ($("zycg-source-status")) $("zycg-source-status").classList.toggle("hide", p !== "zycg");
@@ -95,7 +93,7 @@
     if ($("docsbox")) $("docsbox").classList.toggle("hide", !isDocs);
     if ($("recordsbox")) $("recordsbox").classList.toggle("hide", !isRecords);
     if ($("crmbox")) $("crmbox").classList.toggle("hide", !isCrm);
-    if ($("verifybox")) $("verifybox").classList.toggle("hide", !isVerify);
+
     $("list").classList.toggle("hide", noList);
     $("pager").classList.toggle("hide", noList);
     document.querySelector(".brand h1").textContent = isPicker
@@ -119,11 +117,6 @@
       $("st-active-lab").textContent = "我方中标";
       $("st-latest-lab").textContent = "中标率";
       winsStat.style.display = "none"; // 该视图 st-active 已是「我方中标」，避免双口径混淆
-    } else if (isVerify) {
-      $("st-total-lab").textContent = "可核验型号";
-      $("st-active-lab").textContent = "官网来源";
-      $("st-latest-lab").textContent = "核验方式";
-      winsStat.style.display = "none";
     } else if (isCrm) {
       $("st-total-lab").textContent = "档案总数";
       $("st-active-lab").textContent = "跟进中";
@@ -174,12 +167,6 @@
       $("result-count").textContent = "";
       $("upd-time").textContent = "";
       renderCrm();
-      return;
-    }
-    if (isVerify) {
-      $("result-count").textContent = "";
-      $("upd-time").textContent = "";
-      renderVerify();
       return;
     }
     loadStatus(); loadCategories(); loadList();
@@ -3717,35 +3704,11 @@
     else crmRenderList(box);
   }
 
-  // ---------- 官网核验选型：找/取/判三层，参数来自真实官网原文，模型只比对不编造 ----------
-  function renderVerify() {
-    var box = $("verifybox");
-    if (!box) return;
-    // 未登录：引导去内部协作登录（核验需登录态，密钥在服务端）
-    if (!crmToken()) {
-      box.innerHTML = '<div class="verify-gate"><div class="verify-gate-card">' +
-        '<div class="verify-gate-title">官网核验选型 · 需登录内部协作</div>' +
-        '<div class="verify-gate-sub">型号参数取自真实抓取的官网规格页，由大模型逐条比对。' +
-        '为防止密钥被滥用刷量，本功能需登录内部协作后使用。</div>' +
-        '<button type="button" class="crm-btn primary" id="verify-login">去登录内部协作</button>' +
-        '</div></div>';
-      $("verify-login").addEventListener("click", function () { setPlatform("crm", true); });
-      $("st-total").textContent = "—"; $("st-active").textContent = "需登录"; $("st-latest").textContent = "官网原文 + 大模型";
-      return;
-    }
-    aiApi("key_status").then(function (d) {
-      if (plat !== "verify") return;
-      $("st-total").textContent = (d.registry || []).length;
-      $("st-active").textContent = d.configured ? "已配置密钥" : "待配置密钥";
-      $("st-latest").textContent = "官网原文 + 大模型";
-      box.innerHTML = verifyPanelHtml(d);
-      bindVerifyPanel(box);
-    }).catch(function (e) {
-      box.innerHTML = '<div class="verify-wrap"><div class="verify-warn">加载失败：' + esc(e.message) + "</div></div>";
-    });
-  }
+  // ---------- 官网核验选型：只在内部协作侧栏内提供 ----------
+  // 2026-12-29 用户要求：外层公开看板不得出现选型入口，避免任何能过访问门的人都能用、产生费用。
+  // 外层导航按钮、#verify 路由、verifybox 容器与外层渲染函数已全部移除，仅保留侧栏入口。
 
-  // 核验面板 HTML：外部看板分区与内部协作侧栏共用同一套，避免两处口径漂移
+  // 核验面板 HTML：内部协作侧栏专用
   function verifyPanelHtml(d) {
     var checks = (d.registry || []).map(function (m) {
       return '<label class="verify-model"><input type="checkbox" data-mid="' + esc(m.id) + '"' +
@@ -3764,6 +3727,12 @@
       keyNote +
       '<div class="verify-form">' +
       '<label class="verify-lab">采购需求文本<textarea id="verify-req" rows="7" placeholder="粘贴采购公告里的技术参数要求，例如：CPU 不低于八核、内存≥16GB、固态硬盘≥512GB、须支持银河麒麟桌面操作系统……"></textarea></label>' +
+      '<div class="verify-lab">或上传需求附件（最多 4 个，单个 ≤10MB）</div>' +
+      '<div class="verify-upload">' +
+      '<input type="file" id="verify-files" multiple accept=".txt,.md,.csv,.json,.xls,.xlsx,.pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp">' +
+      '<div class="verify-note">支持 jpg/png/gif/webp 图片、txt/md/csv/json 文本、xls/xlsx 表格、pdf/doc/docx/ppt/pptx 文档。' +
+      '图片走模型视觉识别；Excel/文本解析免费；<b>PDF/Word/PPT 按页计费</b>，上传即产生解析费，请留意。</div>' +
+      '<div id="verify-att-list"></div></div>' +
       '<div class="verify-lab">核验方式</div>' +
       '<div class="verify-modes">' +
       '<label class="verify-mode"><input type="radio" name="vmode" value="reg" checked><span>登记表型号</span>' +
@@ -3788,9 +3757,70 @@
       "</div>";
   }
 
+  // 附件状态：每次渲染面板重置，避免上一次的文件串到下一次核验
+  var verifyAtts = { file_ids: [], images: [], items: [] };
+  function renderVerifyAtts() {
+    var el = $("verify-att-list");
+    if (!el) return;
+    el.innerHTML = verifyAtts.items.map(function (a, i) {
+      return '<div class="verify-att"><span>' + esc(a.name) + "</span>" +
+        '<span class="verify-src ' + (a.paid ? "bad" : "ok") + '">' + (a.paid ? "按页计费" : "免费" + (a.kind === "text" ? "·已并入文本" : "")) + "</span>" +
+        '<button type="button" class="crm-u-act no" data-attdel="' + i + '">移除</button></div>';
+    }).join("");
+    el.querySelectorAll("button[data-attdel]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = Number(b.dataset.attdel);
+        var a = verifyAtts.items[i];
+        if (a.kind === "file_id") verifyAtts.file_ids = verifyAtts.file_ids.filter(function (x) { return x !== a.ref; });
+        if (a.kind === "image") verifyAtts.images = verifyAtts.images.filter(function (x) { return x !== a.ref; });
+        verifyAtts.items.splice(i, 1);
+        renderVerifyAtts();
+      });
+    });
+  }
+  function bindVerifyUpload(box) {
+    var inp = $("verify-files");
+    if (!inp) return;
+    verifyAtts = { file_ids: [], images: [], items: [] };
+    renderVerifyAtts();
+    inp.addEventListener("change", function () {
+      var files = [].slice.call(inp.files || []);
+      var st = $("verify-st");
+      files.forEach(function (f) {
+        if (verifyAtts.items.length >= 4) { if (st) { st.textContent = "最多 4 个附件"; st.style.color = "#c0392b"; } return; }
+        if (f.size > 10 * 1024 * 1024) { if (st) { st.textContent = f.name + " 超过 10MB，已跳过"; st.style.color = "#c0392b"; } return; }
+        var rd = new FileReader();
+        rd.onload = function () {
+          var b64 = String(rd.result).split(",")[1] || "";
+          aiApi("upload", { filename: f.name, mime: f.type, data_b64: b64 })
+            .then(function (r) {
+              if (r.kind === "text") {
+                var ta = $("verify-req");
+                if (ta) { ta.value = (ta.value ? ta.value + "\n\n" : "") + r.text; }
+                verifyAtts.items.push({ name: f.name, kind: "text", paid: false });
+              } else if (r.kind === "image") {
+                verifyAtts.images.push(r.data_url);
+                verifyAtts.items.push({ name: f.name, kind: "image", paid: false, ref: r.data_url });
+              } else {
+                verifyAtts.file_ids.push(r.file_id);
+                verifyAtts.items.push({ name: f.name, kind: "file_id", paid: r.paid, ref: r.file_id });
+              }
+              renderVerifyAtts();
+              if (st) { st.textContent = "已解析 " + verifyAtts.items.length + " 个附件"; st.style.color = "#27ae60"; }
+            }).catch(function (e) {
+              if (st) { st.textContent = f.name + " 解析失败：" + e.message; st.style.color = "#c0392b"; }
+            });
+        };
+        rd.readAsDataURL(f);
+      });
+      inp.value = "";
+    });
+  }
+
   function bindVerifyPanel(box) {
     var run = $("verify-run");
     if (!run) return;
+    bindVerifyUpload(box);
     box.querySelectorAll("input[name=vmode]").forEach(function (rd) {
       rd.addEventListener("change", function () {
         var web = box.querySelector("input[name=vmode]:checked").value === "web";
@@ -3805,11 +3835,12 @@
       var modeEl = box.querySelector("input[name=vmode]:checked");
       var isWeb = modeEl && modeEl.value === "web";
       var st = $("verify-st");
-      if (text.length < 10) { st.textContent = "请粘贴至少 10 个字的需求"; st.style.color = "#c0392b"; return; }
+      var hasAtt = verifyAtts.file_ids.length > 0 || verifyAtts.images.length > 0;
+      if (text.length < 10 && !hasAtt) { st.textContent = "请粘贴需求或上传需求文档/截图"; st.style.color = "#c0392b"; return; }
       if (isWeb) {
         st.textContent = "正在全网搜索厂商官网规格页并调用大模型比对…约 20~60 秒"; st.style.color = "";
         run.disabled = true;
-        aiApi("web_compare", { requirement: text, hints: ($("verify-hints") || {}).value || "" })
+        aiApi("web_compare", { requirement: text, hints: ($("verify-hints") || {}).value || "", file_ids: verifyAtts.file_ids, images: verifyAtts.images })
           .then(function (r) {
             run.disabled = false;
             st.textContent = "核验完成" + (r.registry_added ? "，已自动登记 " + r.registry_added + " 个型号（下次选登记表模式即免搜索费）" : "") +
@@ -3827,7 +3858,7 @@
       if (ids.length > 4) { st.textContent = "最多选 4 个型号"; st.style.color = "#c0392b"; return; }
       st.textContent = "不产生搜索费用，正在抓官网页并比对…"; st.style.color = "";
       run.disabled = true;
-      aiApi("compare", { requirement: text, models: ids }).then(function (r) {
+      aiApi("compare", { requirement: text, models: ids, file_ids: verifyAtts.file_ids, images: verifyAtts.images }).then(function (r) {
         run.disabled = false;
         st.textContent = "核验完成"; st.style.color = "#27ae60";
         renderVerifyResult(r);

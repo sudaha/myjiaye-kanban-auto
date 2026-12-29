@@ -926,4 +926,10 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
 .verify-mode em { font-style: normal; font-size: 12px; color: #7a8a9c; line-height: 1.5; }
 #verify-web-box input[type=text] { width: 100%; box-sizing: border-box; border: 1px solid #cfd8e3;
   border-radius: 10px; padding: 10px 12px; font-size: 13px; font-family: inherit; }
-#verify-web-box input[type=text]:focus { outline: none; border-color: #2f6fed; box-shadow: 0 0 0 3px rgba(47,111,237,.12); }
+#verify-web-box input[type=text]:focus { outline: none; border-color: #2f6fed; box-shadow: 0 0 0 3px rgba(47,111,237,.12); }/* 需求附件上传（2026-12-29：图片/文本/表格/文档） */
+.verify-upload { display: flex; flex-direction: column; gap: 8px; }
+.verify-upload input[type=file] { font-size: 13px; color: #43566b; }
+.verify-att { display: flex; align-items: center; gap: 10px; background: #f7f9fc; border: 1px solid #e3e8ef;
+  border-radius: 9px; padding: 8px 12px; font-size: 13px; margin-top: 6px; }
+.verify-att span:first-child { font-weight: 600; color: #16324f; word-break: break-all; }
+.verify-att button { margin-left: auto; }
