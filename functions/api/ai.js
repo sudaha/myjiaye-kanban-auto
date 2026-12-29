@@ -26,6 +26,12 @@ const REGISTRY = [
     url: "https://qingyun.huawei.com/qingyun/desktops/qingyun-w585x/specs/", source_type: "official" },
   { id: "ln-m630z", brand: "联想", model: "开天 M630Z", cpu: "兆芯 KX-U6780A（x86）",
     url: "https://www.lenovo.com.cn/wiki/product-1049016.html", source_type: "official" },
+  { id: "h3c-switch", brand: "新华三", model: "千兆交换机（24口）", cpu: "—",
+    url: "https://www.h3c.com/cn/d_202008/1321045_473262_0.htm", source_type: "official" },
+  { id: "sf-xc-af", brand: "深信服", model: "信创下一代防火墙 AF", cpu: "飞腾/兆芯 + 麒麟",
+    url: "https://www.sangfor.com.cn/xc-sangfor-security/xc-af", source_type: "official" },
+  { id: "sf-ngfw", brand: "深信服", model: "下一代防火墙 AF", cpu: "—",
+    url: "https://www.sangfor.com.cn/sangfor-security/ngfw", source_type: "official" },
 ];
 
 function json(obj, status) {
@@ -65,7 +71,18 @@ function htmlToText(html) {
   return t.trim().slice(0, SPEC_CAP);
 }
 
+// 官网偶发不稳（实测同一页两次探测分别 200 与 530/超时），故失败重试一次再判未核验
 async function fetchSpec(url) {
+  let last = { ok: false, error: "未抓取" };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    last = await fetchSpecOnce(url);
+    if (last.ok) return last;
+    if (attempt === 0) await new Promise((r) => setTimeout(r, 1200));
+  }
+  return last;
+}
+
+async function fetchSpecOnce(url) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 12000);
   try {
@@ -83,6 +100,144 @@ async function fetchSpec(url) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ===== 全网找型号（2026-12-29 用户要求：不限登记表，任意品牌任意型号上网比对）=====
+// 实测（search_probe）：bing-global/bing-cn 从 Cloudflare 可用（200，~140ms）；
+// duckduckgo html 超时、lite 返回 202 挑战，故搜索层用 Bing。
+// 已实际抓取验证过的厂商官网域（其余域名一律标「待确认」，绝不冒充官网）
+const VERIFIED_OFFICIAL = ["qingyun.huawei.com", "huawei.com", "lenovo.com.cn", "h3c.com", "sangfor.com.cn"];
+// 第三方经销/资讯/百科域：默认排除，避免把经销商参数当官方规格
+const THIRD_PARTY = ["zol.com.cn", "jd.com", "taobao.com", "tmall.com", "suning.com", "1688.com",
+  "pconline.com.cn", "yesky.com", "it168.com", "baidu.com", "zhihu.com", "csdn.net", "bilibili.com",
+  "youtube.com", "wikipedia.org", "sohu.com", "163.com", "qq.com", "sina.com", "aliexpress",
+  "amazon.", "alibaba.com", "made-in-china", "hc360.com", "gys.cn", "china.cn", "cnblogs", "douyin"];
+const MAX_QUERIES = 3;      // 单次最多搜索词数
+const MAX_PAGES = 6;        // 单次最多抓取候选页数
+const WEB_RL_LIMIT = 10;    // 全网模式每小时次数（比登记表模式重）
+
+// Bing 结果解析：优先取 b_algo 自然结果；Bing 常把外链包成 /ck/a?...u=a1<base64url>
+function parseBing(html) {
+  const out = [];
+  const seen = new Set();
+  const blocks = html.match(/<li class="b_algo"[\s\S]*?<\/li>/g) || [];
+  for (const b of blocks) {
+    const m = b.match(/<h2[^>]*>\s*<a[^>]+href="([^"]+)"/);
+    if (!m) continue;
+    // HTML 里 & 被转义成 &amp;，不还原就匹配不到 u= 参数，跳转链接解不开
+    let href = m[1].replace(/&amp;/g, "&");
+    let domain = "";
+    if (href.indexOf("bing.com/ck/") >= 0) {
+      const u = href.match(/[?&]u=a1([^&]+)/);
+      if (u) {
+        try {
+          const b64 = u[1].replace(/-/g, "+").replace(/_/g, "/");
+          const pad = b64 + "=".repeat((4 - b64.length % 4) % 4);
+          domain = atob(pad);
+        } catch (e) { domain = ""; }
+      }
+    }
+    // 跳转没解开就丢弃：绝不能把 bing.com 包装链接当成来源页
+    const url = domain || href;
+    if (!/^https?:\/\//.test(url)) continue;
+    if (hostOf(url).indexOf("bing.com") >= 0) continue;
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const tm = b.match(/<h2[^>]*>\s*<a[^>]*>([\s\S]*?)<\/a>/);
+    const title = tm ? tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) : "";
+    out.push({ url, title, domain: hostOf(url) });
+  }
+  return out;
+}
+function hostOf(u) {
+  try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
+}
+function classifySource(domain) {
+  if (!domain) return "unknown";
+  const d = domain.toLowerCase();
+  if (VERIFIED_OFFICIAL.some((v) => d === v || d.endsWith("." + v))) return "official";
+  if (THIRD_PARTY.some((v) => d.indexOf(v) >= 0)) return "third";
+  return "待确认";
+}
+
+// 中文查询优先中文站：实测全球站对中文型号查询只返回品牌首页，规格页压根不在结果里
+async function bingSearch(query) {
+  const hosts = ["https://cn.bing.com/search?q=", "https://www.bing.com/search?q="];
+  const merged = [];
+  const seen = new Set();
+  let lastErr = "";
+  for (const h of hosts) {
+    const t = timeoutSignal(12000);
+    let html = "";
+    try {
+      const r = await fetch(h + encodeURIComponent(query), { signal: t.signal, headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+        "Accept-Language": "zh-CN,zh;q=0.9" } });
+      if (!r.ok) { lastErr = "搜索返回 " + r.status; continue; }
+      html = await r.text();
+    } catch (e) {
+      lastErr = (e && e.name === "AbortError") ? "搜索超时" : "搜索失败";
+      continue;
+    } finally { t.done(); }
+    const results = parseBing(html);
+    for (const x of results) {
+      if (seen.has(x.url)) continue;
+      seen.add(x.url);
+      merged.push(x);
+    }
+    if (merged.length >= 8) break;   // 中文站够用就不打全球站，省时间
+    const extra = results.length ? "" : "未解析到自然结果";
+    if (extra) lastErr = extra;
+  }
+  return { ok: merged.length > 0, error: merged.length ? "" : lastErr, results: merged };
+}
+
+// 候选筛选：实测教训——Bing 前排多为品牌首页，按域名去重只留第一条会把真正的规格页挤掉，
+// 甚至混入招聘页。改为按 URL/标题特征打分：排除首页与无关栏目，规格/产品页优先，同域名最多 2 条。
+const IRRELEVANT = /(career|recruit|job|news|blog|about|contact|login|register|search|help|support\/index|forum|bbs|download\/index)/i;
+const SPEC_HINT = /(spec|param|规格|参数|peizhi|config)/i;
+const PRODUCT_HINT = /(product|pd\/|detail|wiki|goods|item|desktop|laptop|server|switch|router|firewall)/i;
+function scoreCandidate(r) {
+  let path = "", depth = 0;
+  try { const u = new URL(r.url); path = u.pathname + u.search; depth = u.pathname.split("/").filter(Boolean).length; }
+  catch (e) { return -1; }
+  if (IRRELEVANT.test(path)) return -1;              // 招聘/资讯/登录等无关栏目
+  // 内容信号分：必须至少命中一项，否则视为首页/栏目页（含 /cn/、/en/ 这类带语言前缀的首页）
+  let content = 0;
+  if (SPEC_HINT.test(path)) content += 4;
+  if (PRODUCT_HINT.test(path)) content += 3;
+  if (depth >= 3) content += 1;
+  if (depth >= 4) content += 1;
+  if (content === 0) return -1;
+  let s = content + (r.kind === "official" ? 2 : 0);
+  if (SPEC_HINT.test(r.title || "")) s += 2;
+  if (PRODUCT_HINT.test(r.title || "")) s += 1;
+  if (SPEC_HINT.test(r.title || "") && PRODUCT_HINT.test(r.title || "") && depth >= 3) s += 2;
+  return s;
+}
+function pickCandidates(all) {
+  const scored = [];
+  const seen = new Set();
+  for (const r of all) {
+    const kind = classifySource(r.domain);
+    if (kind === "third" || kind === "unknown") continue;
+    if (seen.has(r.url)) continue;
+    seen.add(r.url);
+    const cand = { ...r, kind };
+    const sc = scoreCandidate(cand);
+    if (sc < 0) continue;
+    scored.push(cand);
+  }
+  scored.sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
+  const perDomain = new Map();
+  const out = [];
+  for (const c of scored) {
+    const n = perDomain.get(c.domain) || 0;
+    if (n >= 2) continue;               // 同域名最多 2 条，保证品牌覆盖面
+    out.push(c);
+    perDomain.set(c.domain, n + 1);
+  }
+  return out.slice(0, MAX_PAGES);
 }
 
 // 出站调用统一超时：无超时的 fetch 一旦挂住会拖到 Cloudflare 上限并返回 HTML 错误页，
@@ -104,7 +259,9 @@ async function deepseekCompare(key, requirement, specs) {
     "\"note\":\"一句话总体说明\"}。result 只能是 pass/fail/unknown。";
   const userParts = ["【采购需求】\n" + requirement.slice(0, 4000)];
   specs.forEach((s) => {
-    userParts.push("\n【型号 " + s.id + " · " + s.brand + " " + s.model + " · 官网 " + s.url + "】\n" +
+    const kindLabel = s.source_type === "official" ? "已验证官网" :
+      (s.source_type === "third" ? "第三方来源（可信度较低）" : "厂商站点·来源待确认");
+    userParts.push("\n【型号 " + s.id + " · " + s.brand + " " + s.model + " · " + kindLabel + " · " + s.url + "】\n" +
       (s.ok ? s.text : "（抓取失败：" + s.error + "，该型号全部条款判 unknown）"));
   });
   const t = timeoutSignal(45000);
@@ -196,6 +353,43 @@ export async function onRequestPost(context) {
     return json({ ok: true, results });
   }
 
+  // 搜索通道自检：固定查询词，逐个试可用的免密钥搜索入口，回报哪条能返回结果。
+  // 决定「任意品牌任意型号现场上网找」是否可行——这是找/取/判三层的「找」。
+  if (action === "search_probe") {
+    const q = "华为擎云 W515 规格参数 官网";
+    const enc = encodeURIComponent(q);
+    const candidates = [
+      { name: "ddg-html", url: "https://html.duckduckgo.com/html/?q=" + enc },
+      { name: "ddg-lite", url: "https://lite.duckduckgo.com/lite/?q=" + enc },
+      { name: "bing-cn", url: "https://cn.bing.com/search?q=" + enc },
+      { name: "bing-global", url: "https://www.bing.com/search?q=" + enc },
+    ];
+    const out = [];
+    for (const c of candidates) {
+      const t = timeoutSignal(12000);
+      const started = Date.now();
+      try {
+        const r = await fetch(c.url, { signal: t.signal, headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+          "Accept-Language": "zh-CN,zh;q=0.9" } });
+        const txt = await r.text();
+        const links = (txt.match(/https?:\/\/[^\s"'<>]+/g) || []).length;
+        out.push({ name: c.name, status: r.status, ms: Date.now() - started,
+          bytes: txt.length, links, usable: r.ok && txt.length > 2000 && links > 5 });
+      } catch (e) {
+        out.push({ name: c.name, status: 0, ms: Date.now() - started, bytes: 0, links: 0,
+          usable: false, error: (e && e.name) || "err" });
+      } finally { t.done(); }
+    }
+    // 同时回报解析器实际抓到的候选，用于验证解析正确（不只是"能连通"）
+    const parsed = await bingSearch(q);
+    const cands = pickCandidates(parsed.results);
+    return json({ ok: true, query: q, channels: out,
+      parsed_count: parsed.results.length, parsed_ok: parsed.ok, parsed_error: parsed.error,
+      parsed_urls: parsed.results.slice(0, 10).map((x) => x.url),
+      candidates: cands.map((c) => ({ url: c.url, domain: c.domain, title: c.title, kind: c.kind })) });
+  }
+
   if (!identity) return json({ ok: false, error: "forbidden" }, 403);
 
   // 设置密钥：仅主管理员
@@ -281,6 +475,46 @@ export async function onRequestPost(context) {
         const sp = specs.find((x) => x.id === m.id) || {};
         return { id: m.id, brand: reg.brand || "", model: reg.model || "", url: reg.url || "",
           source_type: reg.source_type || "", fetched: !!sp.ok, fetch_error: sp.error || "",
+          verdicts: m.verdicts || [] };
+      }),
+      note: result.note || "", fetched_at: new Date().toISOString() });
+  }
+
+  // 全网核验：任意品牌任意型号，现场搜索 → 筛厂商页 → 抓原文 → 大模型逐条比对
+  if (action === "web_compare") {
+    const requirement = String(body.requirement || "").trim();
+    if (requirement.length < 10) return json({ ok: false, error: "请粘贴至少 10 个字的采购需求" });
+    const key = await getKey(env);
+    if (!key) return json({ ok: false, error: "管理员尚未配置 DeepSeek 密钥，无法核验" });
+    const rlKey = "crm:ai_wrl:" + identity;
+    const used = Number(await env.ABANDONED.get(rlKey)) || 0;
+    if (used >= WEB_RL_LIMIT) return json({ ok: false, error: "本小时全网核验次数已达上限（" + WEB_RL_LIMIT + " 次），请稍后再试" });
+    // 品牌/型号线索：用户给则按线索搜；不给则用需求文本前段作搜索词
+    const hints = String(body.hints || "").split(/[,，;；\n]+/).map((s) => s.trim()).filter(Boolean).slice(0, MAX_QUERIES);
+    const queries = (hints.length ? hints : [requirement.slice(0, 60)]).map((h) => h + " 规格参数 官网");
+    const searches = await Promise.all(queries.map((q) => bingSearch(q)));
+    const all = [];
+    searches.forEach((s) => s.results.forEach((r) => all.push(r)));
+    const cands = pickCandidates(all);
+    if (!cands.length) return json({ ok: false, error: "未找到可用的厂商规格页（结果多为第三方经销商页），请补充品牌/型号线索" });
+    const specs = await Promise.all(cands.map(async (c, i) => {
+      const got = await fetchSpec(c.url);
+      const label = (c.title || c.domain || "").slice(0, 60);
+      return { id: "web" + i, brand: c.domain, model: label, url: c.url,
+        source_type: c.kind, ok: got.ok, text: got.ok ? got.text : "", error: got.ok ? "" : got.error };
+    }));
+    let result;
+    try { result = await deepseekCompare(key, requirement, specs); }
+    catch (e) { return json({ ok: false, error: e && e.message ? e.message : "核验失败" }); }
+    await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: RL_TTL });
+    return json({ ok: true, mode: "web", queries,
+      searches: searches.map((s) => ({ ok: s.ok, error: s.error, count: s.results.length })),
+      candidates: cands.map((c) => ({ url: c.url, domain: c.domain, title: c.title, kind: c.kind })),
+      clauses: result.clauses || [],
+      models: (result.models || []).map((m) => {
+        const sp = specs.find((x) => x.id === m.id) || {};
+        return { id: m.id, brand: sp.brand || "", model: sp.model || "", url: sp.url || "",
+          source_type: sp.source_type || "", fetched: !!sp.ok, fetch_error: sp.error || "",
           verdicts: m.verdicts || [] };
       }),
       note: result.note || "", fetched_at: new Date().toISOString() });
