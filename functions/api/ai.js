@@ -571,6 +571,44 @@ async function dsExtractQueries(key, requirement, atts) {
 // ===== 顾问式选型（2026-12-29 用户要求：按需求条目分组，给首选/次选/备选+具体型号+依据+待核实）=====
 // 与旧「条款×型号矩阵」的根本差别：以需求条目为单位找候选厂商产品，排序并标明已核实依据与差距，
 // 无公开数据的量化指标一律「待核实」，绝不编造；可识别参数是否照某厂商规格撰写。
+// 模型 JSON 输出统一解析：直解 → 去代码块/取大括号 → 一次修复重试 → 仍失败则报真因。
+// 大附件拆条目时输出易超 token 被截断（2026-12-29 实测「需求拆解结果无法解析」），
+// 修复重试只回传坏输出让模型整理成严格 JSON，不重读附件，成本很低。
+async function parseModelJson(key, content, ch, label) {
+  const tryParse = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
+  let p = tryParse(content);
+  if (p) return p;
+  const fence = content.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const brace = content.match(/\{[\s\S]*\}/);
+  const raw = fence ? fence[1] : (brace ? brace[0] : "");
+  p = tryParse(raw);
+  if (p) return p;
+  const fr = (ch && ch.finish_reason) || "未知";
+  if (content && content.length > 20) {
+    const t = timeoutSignal(40000);
+    try {
+      const r = await fetch(DS_BASE + "/chat/completions", { method: "POST", signal: t.signal,
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+        body: JSON.stringify({ model: DS_MODEL,
+          messages: [{ role: "user", content: "把下面内容整理成严格合法的 JSON，只输出 JSON，" +
+            "不要任何解释或代码块。若内容被截断，补全成合法 JSON 且保留已有信息，丢弃明显残缺的最后一项。" +
+            "\n\n内容：\n" + content.slice(0, 12000) }],
+          temperature: 0, max_tokens: 6000, thinking: { type: "disabled" },
+          response_format: { type: "json_object" } }) });
+      t.done();
+      if (r.ok) {
+        const d = await r.json();
+        const c2 = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "";
+        const p2 = tryParse(c2);
+        if (p2) return p2;
+      }
+    } catch (e) { /* 修复重试失败则落到下面报真因 */ }
+    t.done();
+  }
+  throw new Error(label + "无法解析为 JSON（finish_reason=" + fr +
+    "，输出 " + (content || "").length + " 字，原始片段：" + (content || "").slice(0, 180) + "）");
+}
+
 async function dsPlanItems(key, requirement, atts) {
   const fileIds = (atts && atts.file_ids) || [];
   const images = (atts && atts.images) || [];
@@ -578,7 +616,7 @@ async function dsPlanItems(key, requirement, atts) {
     "你是企业 IT 采购选型顾问。阅读采购需求（可能来自附件文档或截图），拆成独立采购条目。" +
     "每个条目给：name（设备/软件品类名）、specs（关键规格数组，含量化阈值）、" +
     "star（刚性★条款数组，没有就空数组）、queries（2 组可直接搜索厂商官网的检索词，含品类+关键规格）。" +
-    "另给 source_hint：若条款措辞与某厂商产品规格高度吻合，指出疑似参数来源厂商；判断不了就空字符串。" +
+    "另给 source_hint：若条款措辞与某厂商产品规格高度吻合，指出疑似参数来源厂商；判断不了就空字符串。" + "输出务必精简：最多 6 个条目，每条目 specs 最多 6 条、每条≤25字，queries 恰好 2 组、每组≤30字。" +
     "只输出 JSON：{\"items\":[{\"name\":\"...\",\"specs\":[\"...\"],\"star\":[\"...\"],\"queries\":[\"...\"]}],\"source_hint\":\"...\"}" +
     "\n\n采购需求：\n" + (requirement || "（正文为空，见附件）") }];
   fileIds.forEach((id) => blocks.push({ type: "file", file_id: id }));
@@ -589,17 +627,15 @@ async function dsPlanItems(key, requirement, atts) {
     r = await fetch(DS_BASE + "/chat/completions", { method: "POST", signal: t.signal,
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
       body: JSON.stringify({ model: DS_MODEL, messages: [{ role: "user", content: blocks }],
-        temperature: 0, max_tokens: 3000, thinking: { type: "disabled" },
+        temperature: 0, max_tokens: 8000, thinking: { type: "disabled" },
         response_format: { type: "json_object" } }) });
   } catch (e) { t.done(); throw new Error("拆解需求失败：" + ((e && e.name === "AbortError") ? "超时" : (e && e.message) || "网络错误")); }
   t.done();
   if (!r.ok) { const tx = await r.text().catch(() => ""); throw new Error("拆解需求失败：上游 " + r.status + (tx ? " " + tx.slice(0, 160) : "")); }
   const d = await r.json();
   const content = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "";
-  let p;
-  try { p = JSON.parse(content); }
-  catch (e) { const m = content.match(/\{[\s\S]*\}/); try { p = JSON.parse(m ? m[0] : ""); } catch (e2) { throw new Error("需求拆解结果无法解析"); } }
-  return { items: (p.items || []).slice(0, 8), source_hint: String(p.source_hint || ""), usage: d.usage || null };
+  const p = await parseModelJson(key, content, (d.choices && d.choices[0]) || {}, "需求拆解结果");
+  return { items: (p.items || []).slice(0, 6), source_hint: String(p.source_hint || ""), usage: d.usage || null };
 }
 
 // 对单个条目：基于真实抓取的候选页原文，产出优先级排序的厂商+型号推荐及依据/差距
@@ -630,16 +666,14 @@ async function dsRankItem(key, item, specs) {
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
       body: JSON.stringify({ model: DS_MODEL, messages: [
         { role: "system", content: sys }, { role: "user", content: parts.join("\n") }],
-        temperature: 0, max_tokens: 4000, thinking: { type: "disabled" },
+        temperature: 0, max_tokens: 6000, thinking: { type: "disabled" },
         response_format: { type: "json_object" } }) });
   } catch (e) { t.done(); throw new Error("条目核验失败：" + ((e && e.name === "AbortError") ? "超时" : (e && e.message) || "网络错误")); }
   t.done();
   if (!r.ok) { const tx = await r.text().catch(() => ""); throw new Error("条目核验失败：上游 " + r.status + (tx ? " " + tx.slice(0, 160) : "")); }
   const d = await r.json();
   const content = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "";
-  let p;
-  try { p = JSON.parse(content); }
-  catch (e) { const m = content.match(/\{[\s\S]*\}/); try { p = JSON.parse(m ? m[0] : ""); } catch (e2) { throw new Error("条目推荐结果无法解析"); } }
+  const p = await parseModelJson(key, content, (d.choices && d.choices[0]) || {}, "条目推荐结果");
   return { candidates: (p.candidates || []).slice(0, 4), conclusion: String(p.conclusion || ""),
     clarify: (p.clarify || []).slice(0, 8), usage: d.usage || null };
 }
