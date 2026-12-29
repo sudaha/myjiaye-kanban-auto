@@ -948,4 +948,18 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
 .adv-ok { color: #1e7a45; font-size: 12.5px; line-height: 1.7; }
 .adv-pending { color: #b06a10; font-size: 12.5px; line-height: 1.7; }
 .adv-clarify { margin-top: 10px; font-size: 12.5px; color: #43566b; background: #f7f9fc; border-radius: 8px; padding: 8px 12px; line-height: 1.7; }
-.verify-actions { margin: 12px 0; }
+.verify-actions { margin: 12px 0; }/* 内嵌选型智能体报告渲染（2026-12-29） */
+.adv-report { background: #fff; border: 1px solid #e3e8ef; border-radius: 12px; padding: 18px 22px; margin-bottom: 14px; line-height: 1.85; font-size: 13.5px; color: #22384f; }
+.adv-report h3 { font-size: 16px; color: #16324f; margin: 20px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #2f6fed; }
+.adv-report h4 { font-size: 14.5px; color: #16324f; margin: 16px 0 8px; }
+.adv-report h5, .adv-report h6 { font-size: 13.5px; color: #2f6fed; margin: 14px 0 6px; }
+.adv-report p { margin: 8px 0; }
+.adv-report ul { margin: 8px 0 8px 20px; }
+.adv-report li { margin: 4px 0; }
+.adv-report code { background: #eef2f7; border-radius: 4px; padding: 1px 5px; font-size: 12.5px; }
+.adv-report a { color: #2f6fed; }
+.adv-report table.verify-table { margin: 10px 0; font-size: 12.5px; }
+.adv-sources { background: #f7f9fc; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; font-size: 12.5px; }
+.adv-sources-h { font-weight: 700; color: #16324f; margin-bottom: 6px; }
+.adv-sources ul { margin: 0 0 0 18px; }
+.adv-sources li { margin: 3px 0; word-break: break-all; }

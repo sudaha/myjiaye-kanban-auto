@@ -3742,9 +3742,9 @@
       '<em>任意品牌任意型号，现场搜索官网比对（按次计费）</em></label>' +
       "</div>" +
       '<div id="verify-web-box" class="hide">' +
-      '<div class="verify-note">直接用上面填的文字或上传的文档/截图去搜——系统会先读懂需求，' +
-      '自动提炼检索词（设备品类 + 关键规格 + 需求里出现的品牌型号），再搜厂商官网规格页。' +
-      '<b>不需要你再单独填型号线索</b>。结果按厂商官网优先排序，政府采购公告会被排除。</div></div>' +
+      '<div class="verify-note">这里内嵌了一个<b>选型智能体</b>（带角色定位）。你把文字、文档或截图传上来，' +
+      '它自己判断要不要联网、自己去查厂商官网、自己写结论——按采购条目给【首选/次选/备选+具体厂商型号】、' +
+      '已核实依据、待核实差距、★刚性条款判定，以及建议向厂商澄清的清单。</div></div>' +
       '<div id="verify-reg-box">' +
       '<div class="verify-lab">选择要核验的型号（最多 4 个）</div>' +
       '<div class="verify-models">' + checks + "</div></div>" +
@@ -3873,163 +3873,105 @@
   }
 
   // 核验结果：逐型号逐条款，附官网原文证据与出处链接；未抓取/无法核验明确标注
-  // ===== 顾问式选型：按需求条目分组，给优先级排序的厂商+型号推荐 =====
-  var advisoryState = { plan: null, results: [], cost: 0 };
+  // ===== 内嵌选型智能体：一次调用产出 Markdown 报告（不经手工流水线）=====
+  // 渲染前先整体转义，再按 Markdown 规则还原有限标签，避免模型输出注入。
+  function mdToHtml(md) {
+    var s = esc(String(md || ""));
+    var lines = s.split(/\r?\n/);
+    var out = [], inUl = false, inTable = false;
+    function closeBlocks() {
+      if (inUl) { out.push("</ul>"); inUl = false; }
+      if (inTable) { out.push("</tbody></table>"); inTable = false; }
+    }
+    function fmt(t) {
+      return t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+    }
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i].trim();
+      if (!ln) { closeBlocks(); continue; }
+      var hm = ln.match(/^(#{1,6})\s+(.*)$/);
+      if (hm) { closeBlocks(); out.push("<h" + (hm[1].length + 2) + ">" + fmt(hm[2]) + "</h" + (hm[1].length + 2) + ">"); continue; }
+      if (/^\|/.test(ln) && /\|/.test(ln.slice(1))) {
+        var cells = ln.replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return c.trim(); });
+        if (/^[\s|:-]+$/.test(ln)) continue;                  // 分隔行
+        if (!inTable) { closeBlocks(); inTable = true; out.push('<table class="verify-table"><tbody>'); }
+        out.push("<tr>" + cells.map(function (c) { return "<td>" + fmt(c) + "</td>"; }).join("") + "</tr>");
+        continue;
+      }
+      if (/^[-*•]\s+/.test(ln)) {
+        if (!inUl) { closeBlocks(); inUl = true; out.push("<ul>"); }
+        out.push("<li>" + fmt(ln.replace(/^[-*•]\s+/, "")) + "</li>"); continue;
+      }
+      closeBlocks();
+      out.push("<p>" + fmt(ln) + "</p>");
+    }
+    closeBlocks();
+    return out.join("");
+  }
+
+  var advisorState = { report: "", sources: [], cost: null };
   function runAdvisory(text, st, run) {
     run.disabled = true; st.style.color = "";
-    st.textContent = "正在拆解采购条目…";
-    advisoryState = { plan: null, results: [], cost: 0 };
-    aiApi("plan_items", { requirement: text, file_ids: verifyAtts.file_ids, images: verifyAtts.images })
-      .then(function (p) {
-        advisoryState.plan = p;
-        advisoryState.cost += (p.cost && p.cost.total_yuan) || 0;
-        var items = p.items || [];
-        if (!items.length) {
-          run.disabled = false;
-          st.textContent = "未能拆出采购条目，请补充设备品类与关键规格"; st.style.color = "#c0392b";
-          return;
-        }
+    st.textContent = "选型智能体正在联网核实与分析…约 30~100 秒";
+    advisorState = { report: "", sources: [], cost: null };
+    aiApi("advisor", { requirement: text, file_ids: verifyAtts.file_ids, images: verifyAtts.images })
+      .then(function (r) {
+        run.disabled = false;
+        advisorState.report = r.report || "";
+        advisorState.sources = r.sources || [];
+        advisorState.cost = r.cost || null;
+        st.textContent = "选型完成" + (r.cost ? "，本次约 ¥" + r.cost.total_yuan : "");
+        st.style.color = "#27ae60";
         renderAdvisory();
-        var i = 0;
-        (function next() {
-          if (i >= items.length) {
-            run.disabled = false;
-            st.textContent = "选型完成：共 " + items.length + " 个条目，累计约 ¥" + advisoryState.cost.toFixed(4) +
-              (advisoryState.registered ? "，已自动登记 " + advisoryState.registered + " 个型号（下次登记表模式免搜索费）" : "");
-            st.style.color = "#27ae60";
-            renderAdvisory();
-            return;
-          }
-          var it = items[i];
-          st.textContent = "正在核验 " + (i + 1) + "/" + items.length + "：" + it.name + "…";
-          aiApi("verify_item", { item: it }).then(function (r) {
-            advisoryState.cost += (r.cost && r.cost.total_yuan) || 0;
-            advisoryState.registered = (advisoryState.registered || 0) + (r.registry_added || 0);
-            advisoryState.results.push(r);
-          }).catch(function (e) {
-            advisoryState.results.push({ item: it.name, candidates: [], conclusion: "核验失败：" + e.message, clarify: [] });
-          }).then(function () { i++; renderAdvisory(); next(); });
-        })();
       }).catch(function (e) {
         run.disabled = false;
-        st.textContent = "拆解需求失败：" + e.message; st.style.color = "#c0392b";
+        st.textContent = "选型失败：" + e.message; st.style.color = "#c0392b";
       });
   }
 
   function renderAdvisory() {
     var out = $("verify-result");
     if (!out) return;
-    var p = advisoryState.plan || {}, res = advisoryState.results || [];
-    var html = '<div class="verify-res-head">选型报告 · 按采购条目分组 · 推荐依据均来自真实抓取的厂商页原文' +
-      '（结论仅供参考，投标前须人工复核）</div>';
-    if (p.source_hint) {
-      html += '<div class="verify-warn">参数溯源提示：' + esc(p.source_hint) +
-        '（若成立，可解释为何主流网络厂商找不到对应型号）</div>';
+    if (!advisorState.report) { out.innerHTML = ""; return; }
+    var html = '<div class="verify-res-head">选型报告 · 内嵌智能体联网核实产出（结论仅供参考，投标前须人工复核）</div>';
+    if (advisorState.cost) {
+      var c = advisorState.cost;
+      html += '<div class="verify-cost"><div class="verify-cost-row"><span>本次用量</span><b>输入 ' +
+        (c.token_in || 0) + ' / 输出 ' + (c.token_out || 0) + ' token' + '</b></div>' +
+        '<div class="verify-cost-row"><span>搜索 / 读链接</span><b>' + (c.search_calls || 0) + ' / ' +
+        (c.fetch_calls || 0) + ' 次</b></div>' +
+        '<div class="verify-cost-total">合计约 <b>¥' + (c.total_yuan || 0) + '</b><em>' + esc(c.note || "") + '</em></div></div>';
     }
-    html += '<div class="verify-cost"><div class="verify-cost-h">累计费用估算约 <b>¥' +
-      advisoryState.cost.toFixed(4) + '</b>（含拆条目与逐条目搜索/比对）</div></div>';
-    if (!res.length) {
-      html += '<div class="verify-note">条目已拆出，正在逐条目搜厂商官网…</div>';
+    html += '<div class="adv-report">' + mdToHtml(advisorState.report) + "</div>";
+    if (advisorState.sources && advisorState.sources.length) {
+      html += '<div class="adv-sources"><div class="adv-sources-h">参考来源（' + advisorState.sources.length + '）</div><ul>' +
+        advisorState.sources.map(function (s) {
+          return '<li><a href="' + esc(s.url) + '" target="_blank">' + esc(s.title || s.url) + "</a></li>";
+        }).join("") + "</ul></div>";
     }
-    res.forEach(function (r) {
-      var cs = r.candidates || [];
-      html += '<div class="adv-group"><div class="adv-h">' + esc(r.item || "") + '</div>';
-      if (r.conclusion) html += '<div class="adv-concl">' + esc(r.conclusion) + '</div>';
-      if (!cs.length) {
-        html += '<div class="verify-note">未找到可用厂商规格页。</div>';
-      } else {
-        html += '<table class="verify-table"><thead><tr><th>优先级</th><th>厂商 / 型号</th>' +
-          '<th>已核实依据</th><th>待核实 / 差距</th><th>★刚性条款</th><th>来源</th></tr></thead><tbody>';
-        cs.forEach(function (c) {
-          html += '<tr><td><b>' + esc(c.priority || "") + '</b></td>' +
-            '<td>' + esc(c.vendor || "") + " " + esc(c.model || "") +
-            (c.url ? ' <a href="' + esc(c.url) + '" target="_blank">官网</a>' : "") + "</td>" +
-            '<td class="adv-ok">' + (c.verified || []).map(esc).join("<br>") + "</td>" +
-            '<td class="adv-pending">' + ((c.pending || []).length ? (c.pending || []).map(esc).join("<br>") : "—") + "</td>" +
-            '<td>' + (c.star_ok ? '<span class="verify-src ok">已证实</span>' :
-              '<span class="verify-src bad">' + esc(c.star_note || "未证实") + "</span>") + "</td>" +
-            '<td>' + (c.source_type === "official" ? "品牌官网" : "厂商站点·待确认") + "</td></tr>";
-        });
-        html += "</tbody></table>";
-      }
-      if ((r.clarify || []).length) {
-        html += '<div class="adv-clarify">建议向厂商书面澄清：' + (r.clarify || []).map(esc).join("；") + "</div>";
-      }
-      html += "</div>";
-    });
-    if (res.length) {
-      html += '<div class="verify-actions"><button type="button" class="crm-btn" id="adv-export">' +
-        '导出 Excel 选型总表</button></div>';
-    }
+    html += '<div class="verify-actions">' +
+      '<button type="button" class="crm-btn" id="adv-copy">复制报告正文</button> ' +
+      '<button type="button" class="crm-btn ghost" id="adv-download">下载报告 (.md)</button></div>';
     out.innerHTML = html;
-    var ex = $("adv-export");
-    if (ex) ex.addEventListener("click", exportAdvisoryXlsx);
-  }
-
-  // 导出真 xlsx：用站点已加载的 JSZip 写 OOXML（与 parseXlsx 同一套约定，不引新依赖）
-  function xmlEsc(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  function exportAdvisoryXlsx() {
-    if (typeof JSZip === "undefined") { alert("导出组件未加载，请强刷页面后重试"); return; }
-    var p = advisoryState.plan || {}, res = advisoryState.results || [];
-    var rows = [["采购条目", "优先级", "厂商", "型号", "已核实依据", "待核实/差距", "★刚性条款", "来源可信度", "官网链接", "条目结论", "建议澄清"]];
-    res.forEach(function (r) {
-      var cs = r.candidates || [];
-      if (!cs.length) {
-        rows.push([r.item || "", "", "", "未找到可用厂商规格页", "", "", "", "", "", r.conclusion || "", ""]);
-        return;
-      }
-      cs.forEach(function (c) {
-        rows.push([r.item || "", c.priority || "", c.vendor || "", c.model || "",
-          (c.verified || []).join("；"), (c.pending || []).join("；"),
-          c.star_ok ? "已证实" : (c.star_note || "未证实"),
-          c.source_type === "official" ? "品牌官网" : "厂商站点·待确认",
-          c.url || "", r.conclusion || "", (r.clarify || []).join("；")]);
-      });
+    var cp = $("adv-copy");
+    if (cp) cp.addEventListener("click", function () {
+      try {
+        navigator.clipboard.writeText(advisorState.report);
+        cp.textContent = "已复制 ✓";
+        setTimeout(function () { cp.textContent = "复制报告正文"; }, 2000);
+      } catch (e) { alert("复制失败，请手动选择正文"); }
     });
-    if (p.source_hint) rows.push(["参数溯源提示", "", "", p.source_hint, "", "", "", "", "", "", ""]);
-    var colLetter = function (n) { return String.fromCharCode(65 + n); };
-    var sheetRows = rows.map(function (row, ri) {
-      return '<row r="' + (ri + 1) + '">' + row.map(function (v, ci) {
-        return '<c r="' + colLetter(ci) + (ri + 1) + '" t="inlineStr"><is><t xml:space="preserve">' +
-          xmlEsc(v) + "</t></is></c>";
-      }).join("") + "</row>";
-    }).join("");
-    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      '<sheetData>' + sheetRows + "</sheetData></worksheet>";
-    var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
-      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-      '<sheets><sheet name="选型总表" sheetId="1" r:id="rId1"/></sheets></workbook>';
-    var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
-    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
-    var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
-      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
-      '<Default Extension="xml" ContentType="application/xml"/>' +
-      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
-    var zip = new JSZip();
-    zip.file("[Content_Types].xml", ct);
-    zip.file("_rels/.rels", rootRels);
-    zip.file("xl/workbook.xml", wb);
-    zip.file("xl/_rels/workbook.xml.rels", wbRels);
-    zip.file("xl/worksheets/sheet1.xml", sheet);
-    zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })
-      .then(function (blob) {
-        var a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "选型总表_" + new Date().toISOString().slice(0, 10) + ".xlsx";
-        a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-      }).catch(function (e) { alert("导出失败：" + e.message); });
+    var dl = $("adv-download");
+    if (dl) dl.addEventListener("click", function () {
+      var blob = new Blob([advisorState.report], { type: "text/markdown;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "选型报告_" + new Date().toISOString().slice(0, 10) + ".md";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    });
   }
 
   function renderVerifyResult(r) {

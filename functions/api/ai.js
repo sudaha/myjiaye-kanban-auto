@@ -1077,6 +1077,89 @@ export async function onRequestPost(context) {
       "。支持 jpg/png/gif/webp、txt/md/csv/json、xls/xlsx、pdf/doc/docx/ppt/pptx" });
   }
 
+  // ===== 内嵌选型智能体（2026-12-29 用户要求：不要手工流水线，要一个带角色定位的智能体）=====
+  // 用 DeepSeek 官方「服务端联网工具」：deepseek_web_search 自动联网搜索、
+  // deepseek_read_url 自动读链接（含 PDF），是否联网由模型自己判断、搜索与抓取都在服务端完成。
+  // 官方硬约束：声明服务端工具时 response_format 必须是 text，不能传 json_object → 直接产出报告正文。
+  if (action === "advisor") {
+    const requirement = String(body.requirement || "").trim();
+    const atts = { file_ids: (body.file_ids || []).slice(0, UPLOAD_MAX_N), images: (body.images || []).slice(0, UPLOAD_MAX_N) };
+    if (requirement.length < 10 && !atts.file_ids.length && !atts.images.length)
+      return json({ ok: false, error: "请粘贴采购需求，或上传需求文档/截图" });
+    const key = await getKey(env);
+    if (!key) return json({ ok: false, error: "管理员尚未配置 DeepSeek 密钥，无法核验" });
+    const rlKey = "crm:ai_adv:" + identity;
+    const used = Number(await env.ABANDONED.get(rlKey)) || 0;
+    if (used >= 12) return json({ ok: false, error: "本小时选型次数已达上限（12 次），请稍后再试" });
+    const usage = newUsage();
+    const sys = "你是企业 IT 设备专业选型专家，服务一家做信创/国产化投标的系统集成商。" +
+      "根据用户给的采购需求（文件、截图或文字），联网核实并给出可直接用于投标决策的选型结论。\n\n" +
+      "工作方法：\n" +
+      "1. 先判断需求里包含几类独立的采购条目（如网络控制器、VPN客户端、网络策略管理软件、可观测与加速软件），逐条处理。\n" +
+      "2. 每个条目都要联网检索厂商官方资料（优先厂商官网，其次权威渠道），排除经销商页与百科摘要。\n" +
+      "3. 给出【首选 / 次选 / 备选】排序，每个候选必须写明：具体厂商与产品型号、已核实的依据（官网证据）、待核实或差距项。\n" +
+      "4. 刚性条款（通常标★）单独判定；官网没写就写「待核实」，绝不能推断成满足。\n" +
+      "5. 量化指标（如纳管数量、并发数、吞吐量）厂商未公开的，一律写「待核实」，并列入「建议向厂商书面澄清」清单。\n" +
+      "6. 如果所有候选都不能逐条满足，必须明确写出「没有逐条完全匹配的公开产品」，并说明原因。\n" +
+      "7. 若能识别出招标条款是照某厂商产品规格撰写的，明确指出该「参数来源厂商」，并把招标条款逐条对应到它的官方资料——这往往能解释为何主流厂商找不到对应型号。\n" +
+      "8. 结尾给出「下一步建议」。\n\n" +
+      "严禁凭记忆编造型号、参数或官网结论；没有检索到证据的，就写没查到。\n" +
+      "格式要求：用 Markdown；每个条目一个三级标题；候选用表格（列：优先级 / 厂商与型号 / 已核实依据 / 待核实·差距）；" +
+      "结论与澄清项用列表；全文控制在 2000 字以内，只写有信息量的内容。";
+    const blocks = [{ type: "text", text: requirement ? ("采购需求如下：\n\n" + requirement) : "采购需求见附件，请完整读取后作答。" }];
+    atts.file_ids.forEach((id) => blocks.push({ type: "file", file_id: id }));
+    atts.images.forEach((u) => blocks.push({ type: "image_url", image_url: { url: u } }));
+    const t = timeoutSignal(110000);
+    let r;
+    try {
+      r = await fetch(DS_BASE + "/chat/completions", { method: "POST", signal: t.signal,
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+        body: JSON.stringify({ model: DS_MODEL,
+          messages: [{ role: "system", content: sys }, { role: "user", content: blocks }],
+          tools: [{ type: "deepseek_web_search" }, { type: "deepseek_read_url" }],
+          temperature: 0, max_tokens: 8000, thinking: { type: "disabled" } }) });
+    } catch (e) {
+      t.done();
+      return json({ ok: false, error: "选型智能体调用失败：" + ((e && e.name === "AbortError") ? "超时（110 秒）" : (e && e.message) || "网络错误") });
+    }
+    t.done();
+    if (!r.ok) {
+      const tx = await r.text().catch(() => "");
+      return json({ ok: false, error: "DeepSeek 返回 " + r.status + (tx ? "：" + tx.slice(0, 200) : "") });
+    }
+    let d;
+    try { d = await r.json(); } catch (e) { return json({ ok: false, error: "上游返回非 JSON" }); }
+    if (d.error) return json({ ok: false, error: "DeepSeek 错误：" + (d.error.message || JSON.stringify(d.error)).slice(0, 200) });
+    const ch = (d.choices && d.choices[0]) || {};
+    const msg = ch.message || {};
+    const content = msg.content || "";
+    addUsage(usage, d.usage);
+    const tcalls = msg.server_tool_calls || [];
+    usage.search_calls += tcalls.filter((x) => x && x.type === "web_search" || (x && x.type === "search")).length;
+    // 来源引用：message.annotations 的 url_citation
+    const sources = [];
+    (msg.annotations || []).forEach((a) => {
+      const c = (a && (a.url_citation || a)) || {};
+      if (c.url && !sources.some((s) => s.url === c.url)) sources.push({ url: c.url, title: c.title || "" });
+    });
+    tcalls.forEach((x) => {
+      ((x && x.calls) || []).forEach((c2) => {
+        (((c2 && c2.sources) || [])).forEach((s2) => {
+          const u = s2 && (s2.url || (s2.page && s2.page.url));
+          if (u && !sources.some((s) => s.url === u)) sources.push({ url: u, title: (s2.page && s2.page.title) || s2.title || "" });
+        });
+      });
+    });
+    if (!content) {
+      return json({ ok: false, error: "智能体未返回正文（finish_reason=" + (ch.finish_reason || "未知") + "）" });
+    }
+    await env.ABANDONED.put(rlKey, String(used + 1), { expirationTtl: 3600 });
+    await logUsage(env, identity, "advisor", usage, costOf(usage));
+    return json({ ok: true, report: content, sources: sources.slice(0, 30),
+      tool_calls: tcalls.length, finish_reason: ch.finish_reason || "",
+      cost: costOf(usage), usage: usage, at: new Date().toISOString() });
+  }
+
   // 顾问式选型 第一步：把需求拆成采购条目（前端逐条目调用第二步，避免单请求超时）
   if (action === "plan_items") {
     const requirement = String(body.requirement || "").trim();
