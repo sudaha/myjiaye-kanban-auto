@@ -58,7 +58,8 @@ T('cadence text restored for live platforms','每天 9/13/17/22 点自动更新'
 
 # ---- 中国中化电子招投标平台（第五分区：只列公告与截止提醒，不参与选型）----
 zhd=os.path.join(DIST,'data','zh')
-T('zh nav button with badge','data-plat="zh">中化招投标<span class="badge-n" id="n-zh">' in html)
+_zhb=html.split('data-plat="zh"',1)
+T('zh nav button with badge',len(_zhb)==2 and '中化招投标' in _zhb[1][:400] and 'id="n-zh"' in _zhb[1][:400])
 T('zh platform meta declared','zh: { name: "中化招投标"' in app)
 T('zh hash route enabled','h === "zh"' in app)
 T('zh detail renderer wired','data/zh/detail/' in app and 'detailZh(d)' in app)
@@ -94,7 +95,8 @@ if os.path.isdir(zhd):
 
 # ---- 合肥欣奕华 SRM 寻源大厅（公开分区，但不显示我方投标结果）----
 sysrc=open(os.path.join(ROOT,'sineva_fetcher.py'),encoding='utf-8').read()
-T('sy nav button with badge','data-plat="sy">欣奕华采购<span class="badge-n" id="n-sy">' in html)
+_syb=html.split('data-plat="sy"',1)
+T('sy nav button with badge',len(_syb)==2 and '欣奕华采购' in _syb[1][:400] and 'id="n-sy"' in _syb[1][:400])
 T('sy platform meta declared','sy: { name: "欣奕华采购"' in app)
 T('sy hash route enabled','h === "sy"' in app)
 T('sy detail renderer wired','data/sy/detail/' in app and 'detailSy(d)' in app)
@@ -494,6 +496,21 @@ T('lunar year unlisted year not guessed',
 T('lunar year form label updated','农历年（春节起算）' in app)
 T('year goal table scrolls inside card on narrow screens',
   'crm-yg-tablewrap' in app and 'crm-yg-tablewrap' in css and '.crm-yg-table { min-width: 520px; }' in css)
+
+# 竖版布局（2026-12-29 按 GPT 排版建议：导航由顶部横排改为左侧竖排）
+blue=open(os.path.join(DIST,'blue.css'),encoding='utf-8').read()
+T('nav restructured into left vertical rail',
+  '<div class="shell">' in html and '<nav class="plats" id="plats">' in html
+  and 'side-group' in html and '采购平台' in html and '业务管理' in html)
+T('all eight sections sit in the rail',
+  all('data-plat="%s"' % p in html for p in ["zycg","rail","zm","poly","zh","sy","records","crm"])
+  and html.index('data-plat="crm"') < html.index('<div class="maincol">'))
+T('rail keeps every id and badge the app binds',
+  all('id="n-%s"' % p in html for p in ["zycg","rail","zm","poly","zh","sy","records"])
+  and 'id="plat-hint"' in html and 'id="foot-note"' in html and html.count('id="foot-note"')==1)
+T('vertical layout css present','.shell { display: flex' in blue and 'flex-direction: column' in blue)
+T('narrow screens fall back to horizontal scroll nav',
+  '@media (max-width: 760px)' in blue and 'flex-direction: row' in blue and 'overflow-x: auto' in blue)
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

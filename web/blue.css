@@ -155,3 +155,49 @@ table.items th { background: var(--light); }
 .crm-cal-cell.today { border-color: #235fe0; color: #1b4fc4; }
 .crm-cal-cell.sel { background: #eaf2ff; border-color: #235fe0; }
 .crm-cal-dot { background: #235fe0; }
+/* 7. 竖版布局（GPT 排版建议：导航从顶部横排改为左侧竖排） */
+.shell { display: flex; align-items: flex-start; min-height: 100vh; }
+.plats {
+  flex: 0 0 218px; width: 218px; position: sticky; top: 0; height: 100vh;
+  overflow-y: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 16px 12px 12px; background: #fff; border-right: 1px solid var(--line);
+}
+.side-brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.side-brand .logo { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+.side-name { font-weight: 700; font-size: 15px; color: var(--ink); letter-spacing: .02em; }
+.side-name small { display: block; margin-top: 3px; font-size: 9.5px; letter-spacing: .14em; color: var(--muted); font-weight: 400; }
+.side-group { font-size: 11px; color: var(--muted); padding: 10px 6px 2px; letter-spacing: .08em; }
+.plats .plat {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  padding: 9px 10px; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; font-size: 13.5px; color: var(--ink-2); cursor: pointer;
+}
+.plats .plat svg { flex: 0 0 auto; color: var(--muted); }
+.plats .plat:hover { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+.plats .plat:hover svg { color: var(--brand); }
+.plats .plat.on { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; }
+.plats .plat.on svg { color: #cfe6ff; }
+.plats .plat .badge-n { margin-left: auto; background: var(--bg); color: var(--ink-2); }
+.plats .plat.on .badge-n { background: rgba(255,255,255,.22); color: #fff; }
+.plats .plat-hint { font-size: 12px; color: var(--muted); padding: 10px 6px 0; line-height: 1.7; margin-left: 0; }
+.maincol { flex: 1 1 auto; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
+.maincol .top { background: linear-gradient(135deg, #ffffff 0%, #f6f9ff 100%); }
+/* 纵向 flex 里 .wrap 的 margin:auto 会按内容收缩宽度（窄屏被内部内容撑破），显式 width:100% 锁回容器宽度 */
+.maincol > .wrap { width: 100%; min-width: 0; }
+.maincol > * { min-width: 0; }
+/* 窄屏：竖栏回落为顶部横向滚动导航，避免 8 个入口在小屏放不下 */
+@media (max-width: 760px) {
+  .shell { display: block; }
+  .plats {
+    position: sticky; top: 0; z-index: 80; width: auto; height: auto;
+    flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    border-right: none; border-bottom: 1px solid var(--line);
+    padding: 8px; gap: 6px; background: #fff;
+  }
+  .side-brand, .side-group, .plats .plat-hint { display: none; }
+  .plats .plat { width: auto; white-space: nowrap; padding: 8px 12px; border: 1px solid var(--line); }
+  .plats .plat.on { border-color: var(--brand); }
+  .maincol { min-height: auto; display: block; }
+  .maincol > .wrap { width: auto; max-width: none; }
+}
