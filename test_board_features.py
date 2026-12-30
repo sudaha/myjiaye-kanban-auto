@@ -36,6 +36,7 @@ T('official notice route verified string','https://mkt.zycg.gov.cn/mall-view/inf
 T('no plaintext http mall link remains','http://mkt.zycg.gov.cn' not in app)
 # 工作台装修（Jiaye-Workspace.zip）：双环 + 英雄区 + 团队排名，保留原农历/权限/编辑接线
 T('workbench uses package wb shell','class="wb"' in app and 'class="hello flex"' in app and 'class="pair"' in app)
+T('workbench top intro removed','日程、待跟进与团队概况' not in app and 'crmFrame("home", html)' in app)
 T('workbench goal hero with dual ring','class="hero"' in app and 'class="dial"' in app and
   'aria-label="业绩和时间进度双环"' in app and 'pathLength="100"' in app and 'class="mesh"' in app)
 T('goal ring uses unrounded ratios and guards zero','var rawRate = target ? done / target : 0;' in app and
@@ -504,7 +505,7 @@ T('year goal edit restricted to master admin','can_edit: identity === "admin"' i
   'crmState.yearGoalCanEdit && crmRole() === "admin"' in app)
 T('collab sidebar follows package aside spec','.crm-side { width: 214px; background: #101f39;' in css and
   '.crm-rail-item.on { background: #2568ee;' in css and 'flex-direction: row; align-items: center;' in css and
-  '.crm-side-bname' in app and '@media (max-width: 940px)' in css)
+  'class="crm-side-bname"' in app and '@media (max-width: 940px)' in css)
 T('year goal styles present','crm-yg-bar' in css and 'crm-yg-num' in css and 'crm-yg-table' in css)
 T('year goal uses lunar year from spring festival',
   'var CNY_DATES' in app and '2026: "02-17"' in app and '2027: "02-06"' in app

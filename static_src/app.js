@@ -4851,8 +4851,8 @@
           '<span class="crm-feed-txt">' + esc(f.text) + "</span></div>";
       }).join("") : '<div class="crm-none">还没有跟进记录</div>') +
       "</section></div></div>";
-    box.innerHTML = crmFrame("home", '<div class="crm-view-head"><div><div class="crm-view-title">工作台</div>' +
-      '<div class="crm-view-sub">日程、待跟进与团队概况 · 跟进时间在各档案「下次跟进」里设定</div></div></div>' + html);
+    // 工作台顶端标题与说明按用户要求移除（2026-12-30），直接从问候行开始
+    box.innerHTML = crmFrame("home", html);
     crmBindFrame(box);
     crmLoadYearGoal(box);
     box.querySelectorAll("[data-cal]").forEach(function (b) {
