@@ -3514,6 +3514,60 @@
   document.querySelectorAll(".plat").forEach(function (b) {
     b.addEventListener("click", function () { setPlatform(b.dataset.plat, true); });
   });
+
+  // 侧栏折叠（方案D）：默认瘦身 214px，可收成 64px 图标条；记忆在 localStorage。
+  // 折叠态靠 CSS :hover::after 读 data-label 出浮层，这里只负责补标签与状态。
+  var SIDE_KEY = "jiaye_side_collapsed";
+  function sideApply(on) {
+    document.body.classList.toggle("side-collapsed", on);
+    if (typeof sideSyncTitles === "function") sideSyncTitles();
+    if (on) { var st = document.querySelector(".side-tip"); if (st) st.classList.remove("on"); }
+    var t = $("side-toggle");
+    if (t) {
+      t.setAttribute("aria-expanded", on ? "false" : "true");
+      t.setAttribute("aria-label", on ? "展开侧栏" : "收起侧栏");
+      t.title = on ? "展开侧栏" : "收起侧栏";
+    }
+  }
+  // 浮层单例挂 body：侧栏 overflow-x:hidden 会裁掉子元素伪元素，必须脱离滚动容器
+  var sideTip = document.createElement("div");
+  sideTip.className = "side-tip";
+  document.body.appendChild(sideTip);
+  function sideTipHide() { sideTip.classList.remove("on"); }
+  document.querySelectorAll(".plat").forEach(function (b) {
+    var lab = b.querySelector(".plat-label");
+    if (lab) {
+      var txt = (lab.textContent || "").trim();
+      b.setAttribute("data-label", txt);
+      b.addEventListener("mouseenter", function () {
+        if (!document.body.classList.contains("side-collapsed")) return;
+        var r = b.getBoundingClientRect();
+        sideTip.textContent = txt;
+        sideTip.style.left = (r.right + 8) + "px";
+        sideTip.style.top = (r.top + r.height / 2) + "px";
+        sideTip.style.transform = "translateY(-50%)";
+        sideTip.classList.add("on");
+      });
+      b.addEventListener("mouseleave", sideTipHide);
+    }
+  });
+  // 折叠态不再需要原生 title（避免与浮层重复），展开态保留原生提示
+  function sideSyncTitles() {
+    var on = document.body.classList.contains("side-collapsed");
+    document.querySelectorAll(".plat").forEach(function (b) {
+      if (on) b.removeAttribute("title");
+      else if (b.dataset.label) b.title = b.dataset.label;
+    });
+  }
+  try { sideApply(localStorage.getItem(SIDE_KEY) === "1"); } catch (e) { sideApply(false); }
+  var sideToggle = $("side-toggle");
+  if (sideToggle) {
+    sideToggle.addEventListener("click", function () {
+      var on = !document.body.classList.contains("side-collapsed");
+      sideApply(on);
+      try { localStorage.setItem(SIDE_KEY, on ? "1" : "0"); } catch (e) {}
+    });
+  }
   window.addEventListener("hashchange", function () {
     var p = platFromHash();
     if (p !== plat) setPlatform(p, false);
