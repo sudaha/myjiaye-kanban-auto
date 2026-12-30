@@ -58,7 +58,8 @@ T('cadence text restored for live platforms','每天 9/13/17/22 点自动更新'
 
 # ---- 中国中化电子招投标平台（第五分区：只列公告与截止提醒，不参与选型）----
 zhd=os.path.join(DIST,'data','zh')
-T('zh nav button with badge','data-plat="zh">中化招投标<span class="badge-n" id="n-zh">' in html)
+_zhb=html.split('data-plat="zh"',1)
+T('zh nav button with badge',len(_zhb)==2 and '中化招投标' in _zhb[1][:400] and 'id="n-zh"' in _zhb[1][:400])
 T('zh platform meta declared','zh: { name: "中化招投标"' in app)
 T('zh hash route enabled','h === "zh"' in app)
 T('zh detail renderer wired','data/zh/detail/' in app and 'detailZh(d)' in app)
@@ -94,7 +95,8 @@ if os.path.isdir(zhd):
 
 # ---- 合肥欣奕华 SRM 寻源大厅（公开分区，但不显示我方投标结果）----
 sysrc=open(os.path.join(ROOT,'sineva_fetcher.py'),encoding='utf-8').read()
-T('sy nav button with badge','data-plat="sy">欣奕华采购<span class="badge-n" id="n-sy">' in html)
+_syb=html.split('data-plat="sy"',1)
+T('sy nav button with badge',len(_syb)==2 and '欣奕华采购' in _syb[1][:400] and 'id="n-sy"' in _syb[1][:400])
 T('sy platform meta declared','sy: { name: "欣奕华采购"' in app)
 T('sy hash route enabled','h === "sy"' in app)
 T('sy detail renderer wired','data/sy/detail/' in app and 'detailSy(d)' in app)
@@ -494,6 +496,60 @@ T('lunar year unlisted year not guessed',
 T('lunar year form label updated','农历年（春节起算）' in app)
 T('year goal table scrolls inside card on narrow screens',
   'crm-yg-tablewrap' in app and 'crm-yg-tablewrap' in css and '.crm-yg-table { min-width: 520px; }' in css)
+
+# 竖版布局（2026-12-29 按 GPT 排版建议：导航由顶部横排改为左侧竖排）
+blue=open(os.path.join(DIST,'blue.css'),encoding='utf-8').read()
+T('nav restructured into left vertical rail',
+  '<div class="shell">' in html and '<nav class="plats" id="plats">' in html
+  and 'side-group' in html and '采购平台' in html and '业务管理' in html)
+T('all eight sections sit in the rail',
+  all('data-plat="%s"' % p in html for p in ["zycg","rail","zm","poly","zh","sy","records","crm"])
+  and html.index('data-plat="crm"') < html.index('<div class="maincol">'))
+T('rail keeps every id and badge the app binds',
+  all('id="n-%s"' % p in html for p in ["zycg","rail","zm","poly","zh","sy","records"])
+  and 'id="plat-hint"' in html and 'id="foot-note"' in html and html.count('id="foot-note"')==1)
+T('vertical layout css present','.shell { display: flex' in blue and 'flex-direction: column' in blue)
+T('narrow screens fall back to horizontal scroll nav',
+  '@media (max-width: 760px)' in blue and 'flex-direction: row' in blue and 'overflow-x: auto' in blue)
+
+# 图2/图3 对齐（2026-12-30：侧栏加宽加深、满宽统计横幅带机房图、登录页 JY 矢量标识，规格取自设计包）
+T('rail uses package dark palette and wider clamp',
+  '#101f39' in blue and '#2568ee' in blue and 'clamp(300px, 17vw, 330px)' in blue)
+T('stats moved into full-width gradient banner with hall image',
+  'class="summary"' in html and 'class="rackmark"' in html
+  and 'url("/hall.jpg")' in blue and 'linear-gradient(115deg, #102c67, #2062df 68%)' in blue)
+T('banner keeps every stat id and label the app binds',
+  all(('id="st-%s"' % k) in html for k in ['total','active','latest','wins'])
+  and all(('id="st-%s-lab"' % k) in html for k in ['total','active','latest','wins'])
+  and 'class="brand page-head"' in html and 'class="sub"' in html)
+T('gate logo is the package JY vector mark',
+  'class="gate-logo" width="43"' in html and 'M3 8h23v19L16 37H2l7-8h8V16H3Z' in html
+  and '#74cbff' in html)
+T('top bar shows crumb and date per prototype',
+  'class="crumb"' in html and 'id="top-date"' in html and 'class="top-avatar"' in html)
+T('rail is fixed full-height so long dialogs never expose light background',
+  'position: fixed; inset: 0 auto 0 0' in blue and 'margin-left: clamp(300px, 17vw, 330px)' in blue)
+T('rail type scale per user red-box instructions',
+  '.side-name { font-weight: 700; font-size: 26px' in blue
+  and 'font-size: 16px; color: #bac9e1' in blue
+  and '.side-group { font-size: 16px' in blue
+  and '.page-head h1 { font-size: 25px' in blue
+  and '.summary .stat .num { display: block; margin-top: 5px; font-size: 33px' in blue)
+T('rail spacing widened for even rhythm',
+  'gap: 6px' in blue and 'padding: 26px 16px 12px' in blue and 'padding: 14px 14px; margin: 6px 0' in blue)
+T('gate apply note fits one line and shifts down one line',
+  '内部协作账号：进入看板后在「内部协作」提交申请' in html
+  and '#gate .muted-note { color: #7b8ba1; margin-top: 25px; }' in blue)
+T('crm login uses team package two-column template',
+  'class="teamLogin"' in app and 'class="teamBox"' in app and 'class="teamLeft"' in app
+  and 'class="teamRight"' in app and 'url(\'/hall.jpg\')' in blue)
+T('crm login keeps every original id and wires new quiet buttons',
+  all(('id="crm-%s"' % k) in app for k in ['li-email','li-pw','li-go','li-reg','li-fg','fg-email','fg-send','fg-code','fg-pw','fg-go','fg-back','reg-name','reg-email','reg-pw','reg-go','reg-back','pw-err'])
+  and 'id="crm-li-home"' in app and 'id="crm-li-eye"' in app
+  and '$("crm-li-home").addEventListener' in app and '$("crm-li-eye").addEventListener' in app)
+T('crm full-screen still hides board banner and page head',
+  'body.crm-app-on .summary' in open(os.path.join(ROOT,'web','extra.css'),encoding='utf-8').read()
+  and 'body.crm-app-on .page-head' in open(os.path.join(ROOT,'web','extra.css'),encoding='utf-8').read())
 
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

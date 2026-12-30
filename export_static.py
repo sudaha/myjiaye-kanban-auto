@@ -53,6 +53,8 @@ def build_index_html():
         html = f.read()
     html = html.replace('href="/style.css"', 'href="style.css?v=%s"' % stamp)
     html = html.replace('href="/extra.css"', 'href="extra.css?v=%s"' % stamp)
+    # 经典蓝主题覆盖层：同样打版本号，避免边缘缓存沿用改版前的样式
+    html = html.replace('href="/blue.css"', 'href="blue.css?v=%s"' % stamp)
     html = html.replace('src="/app.js"', 'src="app.js?v=%s"' % stamp)
     for js in ("jszip.min.js", "docs.js", "docs_v3.js"):
         html = html.replace('src="/%s"' % js, 'src="%s?v=%s"' % (js, stamp))
@@ -969,10 +971,14 @@ def main():
     # Cloudflare Pages 缓存策略：HTML/数据不长缓存，PDF 长缓存
     with open(os.path.join(out, "_headers"), "w", encoding="utf-8", newline="\n") as f:
         f.write(HEADERS)
-    for name in ("style.css", "extra.css"):
+    for name in ("style.css", "extra.css", "blue.css"):
         src = os.path.join(WEB, name)
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(out, name))
+    # 登录首屏背景（设计包原图转码压缩，视觉一致，原图另存备份）
+    hall = os.path.join(WEB, "hall.jpg")
+    if os.path.isfile(hall):
+        shutil.copy2(hall, os.path.join(out, "hall.jpg"))
     shutil.copy2(os.path.join(STATIC_SRC, "app.js"), os.path.join(out, "app.js"))
     # Pages Functions（放弃项目云端同步 API），KV 绑定见仓库根 wrangler.json
     fn_dir = os.path.join(BASE, "functions")

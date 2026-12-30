@@ -4259,35 +4259,73 @@
 
   function renderCrmLogin(box, msg) {
     crmAppOn(true);
+    // 登录页视觉按 Jiaye-Team-Login.zip/team.css 移植：宽屏居中双栏、窄屏上下排列；
+    // 全部 id 与原有校验/审批/申请/找回/会话逻辑保持不变，仅换外壳与图标。
+    function tg(d) {
+      return '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+    }
+    var GLYPH_USER = "M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0";
+    var GLYPH_LOCK = "M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3";
+    var GLYPH_EYE = "M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0";
     box.innerHTML =
-      '<div class="crm-login-wrap"><div class="crm-login-card">' +
-      '<div class="crm-login-brand"><img src="/jiaye_logo.jpg" alt="">佳业 · 内部协作区</div>' +
-      '<p class="crm-login-sub">本区存放内部客户档案、销售进程与资料附件。<br><span class="crm-pw-tip">使用前请点击蓝色字体提交账号申请。</span>请使用管理员审批的账号登录。<br>密码输错可直接重试，不限次数、不锁定。</p>' +
+      '<div class="teamLogin">' +
+      '<div class="topTeam"><div class="wordmark">' +
+      '<svg width="40" height="40" viewBox="0 0 44 44" role="img" aria-label="佳业科技"><path fill="#ffffff" d="M3 8h23v19L16 37H2l7-8h8V16H3Z"/><path fill="#74cbff" d="M30 8h11L29 23V8ZM29 26l12-14v12L29 38z"/></svg>' +
+      '<div>佳业科技<small>JIAYE TECHNOLOGY</small></div></div>' +
+      '<button class="quiet" id="crm-li-home" type="button">← 返回采购看板</button></div>' +
+      '<div class="teamBox"><div class="teamLeft">' +
+      '<div><small>JIAYE　/　WORKSPACE</small><h1>佳业 · 内部协作区</h1>' +
+      '<p>管理客户档案，跟进销售进程，<br>与团队共享项目资料和附件。</p></div>' +
+      '<div class="values">团结<span>协作</span><span>共赢</span><span>创新</span><span>坚韧</span></div>' +
+      '</div><div class="teamRight">' +
       '<div id="crm-login-pane">' +
-      '<input type="email" id="crm-li-email" placeholder="邮箱" autocomplete="username">' +
+      '<h2>员工登录</h2><p>请使用管理员审批通过的账号登录。</p>' +
+      '<label for="crm-li-email">账号</label>' +
+      '<div class="teamField">' + tg(GLYPH_USER) +
+      '<input type="email" id="crm-li-email" placeholder="邮箱" autocomplete="username"></div>' +
+      '<label for="crm-li-pw">密码</label>' +
+      '<div class="teamField">' + tg(GLYPH_LOCK) +
       '<input type="password" id="crm-li-pw" placeholder="密码" autocomplete="current-password">' +
-      '<button id="crm-li-go" class="crm-btn primary crm-btn-block" type="button">登录</button>' +
-      '<div class="crm-li-link"><a id="crm-li-reg" href="javascript:void 0">没有账号？申请使用账号</a>' +
-      '<a id="crm-li-fg" href="javascript:void 0" style="margin-left:22px">忘记密码？</a></div>' +
+      '<button type="button" class="quiet" id="crm-li-eye" aria-label="显示密码">' + tg(GLYPH_EYE) + '</button></div>' +
+      '<button id="crm-li-go" class="submitTeam" type="button">登录内部协作区</button>' +
+      '<div class="rowTeam"><button class="quiet" id="crm-li-reg" type="button">没有账号？申请使用账号</button>' +
+      '<button class="quiet" id="crm-li-fg" type="button">忘记密码？</button></div>' +
+      '<div class="teamNote">本区存放内部客户档案、销售进程与资料附件。<br>使用前请点击蓝色字体提交账号申请。请使用管理员审批的账号登录。<br>密码输错可直接重试，不限次数、不锁定。</div>' +
       "</div>" +
       '<div id="crm-forgot-pane" class="hide">' +
-      '<input type="email" id="crm-fg-email" placeholder="注册时使用的邮箱" maxlength="80">' +
-      '<button id="crm-fg-send" class="crm-btn primary crm-btn-block" type="button">发送验证码</button>' +
-      '<input type="text" id="crm-fg-code" placeholder="6 位验证码" maxlength="6">' +
-      '<input type="password" id="crm-fg-pw" placeholder="新密码（至少 8 位）" maxlength="64">' +
-      '<button id="crm-fg-go" class="crm-btn primary crm-btn-block" type="button">确认重置</button>' +
+      '<h2>忘记密码</h2><p>佳业内部协作区</p>' +
+      '<label for="crm-fg-email">注册邮箱</label>' +
+      '<div class="teamField">' + tg(GLYPH_USER) +
+      '<input type="email" id="crm-fg-email" placeholder="注册时使用的邮箱" maxlength="80"></div>' +
+      '<button id="crm-fg-send" class="submitTeam" type="button">发送验证码</button>' +
+      '<label for="crm-fg-code">验证码</label>' +
+      '<div class="teamField">' + tg(GLYPH_LOCK) +
+      '<input type="text" id="crm-fg-code" placeholder="6 位验证码" maxlength="6"></div>' +
+      '<label for="crm-fg-pw">新密码</label>' +
+      '<div class="teamField">' + tg(GLYPH_LOCK) +
+      '<input type="password" id="crm-fg-pw" placeholder="新密码（至少 8 位）" maxlength="64"></div>' +
+      '<button id="crm-fg-go" class="submitTeam" type="button">确认重置</button>' +
       '<div id="crm-fg-status" class="crm-file-status"></div>' +
-      '<div class="crm-li-link"><a id="crm-fg-back" href="javascript:void 0">返回登录</a></div>' +
+      '<div class="rowTeam"><button class="quiet" id="crm-fg-back" type="button">返回登录</button></div>' +
       "</div>" +
       '<div id="crm-reg-pane" class="hide">' +
-      '<input type="text" id="crm-reg-name" placeholder="真实姓名（必填）" maxlength="20" required>' +
-      '<input type="email" id="crm-reg-email" placeholder="邮箱（作为登录账号）" maxlength="80">' +
-      '<input type="password" id="crm-reg-pw" placeholder="设置密码（至少 8 位）" maxlength="64">' +
-      '<button id="crm-reg-go" class="crm-btn primary crm-btn-block" type="button">提交申请</button>' +
-      '<div class="crm-li-link"><a id="crm-reg-back" href="javascript:void 0">已有账号，返回登录</a></div>' +
+      '<h2>申请使用账号</h2><p>管理员审批通过后即可登录。</p>' +
+      '<label for="crm-reg-name">真实姓名</label>' +
+      '<div class="teamField">' + tg(GLYPH_USER) +
+      '<input type="text" id="crm-reg-name" placeholder="真实姓名（必填）" maxlength="20" required></div>' +
+      '<label for="crm-reg-email">邮箱</label>' +
+      '<div class="teamField">' + tg(GLYPH_USER) +
+      '<input type="email" id="crm-reg-email" placeholder="邮箱（作为登录账号）" maxlength="80"></div>' +
+      '<label for="crm-reg-pw">设置密码</label>' +
+      '<div class="teamField">' + tg(GLYPH_LOCK) +
+      '<input type="password" id="crm-reg-pw" placeholder="设置密码（至少 8 位）" maxlength="64"></div>' +
+      '<button id="crm-reg-go" class="submitTeam" type="button">提交申请</button>' +
+      '<div class="rowTeam"><button class="quiet" id="crm-reg-back" type="button">已有账号，返回登录</button></div>' +
       "</div>" +
       '<div id="crm-pw-err" class="crm-pw-err hide"></div>' +
-      "</div></div>";
+      "</div></div>" +
+      '<div class="bottomTeam"><span>佳业采购雷达　/　内部协作</span><span>内部系统</span></div>' +
+      "</div>";
 
     function showErr(m) {
       var el = $("crm-pw-err");
@@ -4326,10 +4364,17 @@
         renderCrm();
       }).catch(function (e) {
         showErr(errText(e.message));
-        if (btn) { btn.disabled = false; delete btn.dataset.busy; btn.textContent = "登录"; }
+        if (btn) { btn.disabled = false; delete btn.dataset.busy; btn.textContent = "登录内部协作区"; }
       });
     }
     $("crm-li-go").addEventListener("click", doLogin);
+    // 包内模板的「返回采购看板」与「显示密码」：接回原有退出全屏 / 切换明文能力
+    $("crm-li-home").addEventListener("click", function () { setPlatform("zycg", true); });
+    $("crm-li-eye").addEventListener("click", function () {
+      var f = $("crm-li-pw");
+      f.type = f.type === "password" ? "text" : "password";
+      this.setAttribute("aria-label", f.type === "password" ? "显示密码" : "隐藏密码");
+    });
     $("crm-li-pw").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
     $("crm-li-email").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
     $("crm-li-reg").addEventListener("click", function () {
