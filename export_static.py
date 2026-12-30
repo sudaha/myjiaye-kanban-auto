@@ -28,6 +28,27 @@ RAIL_JSON = os.path.join(BASE, "data", "rail_items.json")
 WEB = os.path.join(BASE, "web")
 STATIC_SRC = os.path.join(BASE, "static_src")
 
+# 2026-12-30 用户要求：六个平台的看板列表只展示还能参与的公告，已过投标/报价截止的一律不上站。
+# 例外：中化/中煤的「中标结果/候选人公示/中选/终止/异常」属结果类情报，用户明确要求保留。
+# 源数据 data/*_items.json 仍存全量，只在导出层过滤，历史回测与中标喜报不受影响。
+RESULT_NOTICE_KEYS = ("中标", "候选", "中选", "成交", "结果", "终止", "异常", "流标", "废标")
+
+
+def is_result_notice(it):
+    """结果类公告（中标/候选/中选/终止/异常等），按公告类型名判定，不按截止时间。"""
+    name = "%s %s" % (it.get("notice_type_name") or "", it.get("column") or "")
+    return bool(it.get("is_result")) or any(k in name for k in RESULT_NOTICE_KEYS)
+
+
+def drop_expired(items):
+    """只留未截止项与结果类公告；空列表是合法结果（如欣奕华当前无在办询价）。"""
+    return [it for it in items if it.get("is_end") == 0 or is_result_notice(it)]
+
+
+def _now_ms():
+    return int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
+
+
 LIST_FIELDS = ["id", "title", "enquiry_name", "org_name", "purchase_company",
                "budget_amount", "budget_num", "end_time", "publish_date",
                "category", "brands", "is_end", "enquiry_no", "platform"]
@@ -232,13 +253,8 @@ def export_zycg(out):
     # 2026-11-23 起：官网列表 = 当前进行中询价集合（发标日期分散）。
     # 进行中（is_end=0）全部展示，与官网口径一致；已结束沿用"最近 3 个发标日期"（2026-11-17 轮换规则）。
     # 窗口只取已结束项的实际发标日期（publish_date），进行中项全量展示不占窗口槽位。
-    days = sorted({(it["publish_date"] or "")[:10] for it in items
-                   if it.get("is_end") != 0 and it.get("publish_date")}
-                 , reverse=True)
-    keep_days = set(days[:3])
-    items = [it for it in items
-             if it.get("is_end") == 0
-             or (it["publish_date"] or "")[:10] in keep_days]
+    # 2026-12-30 起：已截止询价不再上站（用户要求），原「已结束项保留最近 3 个发标日期」的滚动窗口作废。
+    # 注意：单独委托在下方 extend 进来，统一过滤放在合并之后，否则委托项漏过滤。
 
     # 「新」标注：以 fetcher 写入的 data/new_ids.json 为准（进行中集合与上次快照的差集=新出现的项目，
     # 当日累积、整天有效）；兜底并入原始发标日期(publish_date)=今天的条目。
@@ -263,6 +279,8 @@ def export_zycg(out):
 
     # 单独委托项目（央采主站 www.zycg.gov.cn 招标采购公告，IT 硬件已筛）并入央采子来源。
     items.extend(_load_weituo_items())
+    # 询价 + 委托合并后统一过滤：只留在办；委托的中标公告按结果类保留（与中化/中煤口径一致）。
+    items = drop_expired(items)
 
     for it in items:
         if it.get("source") == "委托":
@@ -476,7 +494,11 @@ def export_zh(out):
     with open(ZH_JSON, "rb") as f:
         data = json.loads(f.read().decode("utf-8"))
     items = []
+    now_ms_zh = _now_ms()
     for d in (data.get("items") or []):
+        # is_end 是抓取时点的快照，导出时按当前时间复核一次，避免旧快照把已过期项目当成在办
+        ems_zh = _zh_ms(d.get("bid_end"))
+        zh_live = bool(ems_zh and ems_zh > now_ms_zh)
         it = {
             "id": str(d["id"]), "platform": "zh",
             "title": d.get("title") or "",
@@ -491,7 +513,7 @@ def export_zh(out):
             "pub_date": d.get("pub_date") or "",
             "category": d.get("category") or "",
             "brands": "",
-            "is_end": d.get("is_end", 1),
+            "is_end": 0 if zh_live else 1,
             "enquiry_no": d.get("project_code") or "",
             "has_pdf": False,
             "pdf_path": None,
@@ -528,6 +550,7 @@ def export_zh(out):
     def zday(it):
         return (it["publish_date"] or "")[:10]
 
+    items = drop_expired(items)
     new_zh = {it["id"] for it in items if zday(it) == today_bj}
     for it in items:
         it["is_new"] = it["id"] in new_zh
@@ -610,6 +633,7 @@ def export_zm(out):
         ))
     today_bj = (datetime.datetime.now(datetime.timezone.utc)
                 + datetime.timedelta(hours=8)).strftime("%Y-%m-%d")
+    items = drop_expired(items)
     new_zm = {it["id"] for it in items if it["publish_date"] == today_bj}
     for it in items:
         it["is_new"] = it["id"] in new_zm
@@ -655,6 +679,7 @@ def export_sy(out):
         return 0, 0
     data = json.loads(open(SY_JSON, encoding="utf-8").read())
     items = []
+    now_ms_sy = _now_ms()
     for d in (data.get("items") or []):
         mats = d.get("materials") or []
         brands = ",".join(sorted({m.get("brand") for m in mats if m.get("brand")}))
@@ -672,7 +697,8 @@ def export_sy(out):
             "pub_date": d.get("pub_date") or "",
             "category": d.get("category") or "",
             "brands": brands,
-            "is_end": d.get("is_end", 1),
+            # 与中化同理：按当前时间复核，快照里的 is_end 不作数
+            "is_end": 0 if (isinstance(d.get("end_ms"), (int, float)) and d["end_ms"] > now_ms_sy) else 1,
             "enquiry_no": d.get("sourcing_no") or "",
             "has_pdf": False, "pdf_path": None,
             "it_hint": True,
@@ -699,6 +725,7 @@ def export_sy(out):
     def sday(it):
         return (it["publish_date"] or "")[:10]
 
+    items = drop_expired(items)
     new_sy = {it["id"] for it in items if sday(it) == today_bj}
     for it in items:
         it["is_new"] = it["id"] in new_sy

@@ -423,9 +423,16 @@
       // 表头行按 Jiaye-Notices 规范：窄屏自动隐藏，宽屏与五列对齐
       var headRow = '<div class="jr jh"><span></span><span>项目公告</span>' +
         "<span>项目预算</span><span>投标截止</span><span>操作</span></div>";
+      // 无筛选条件却一条不剩：说明该平台当前确实没有在办公告（已截止项按口径不上站），
+      // 与「筛选后无匹配」区分开，避免用户误以为数据没抓到。
+      var noFilter = !f.keyword && !f.category && !f.status && !f.date && !f.it;
+      var emptyMsg = noFilter
+        ? (plat === "sy" ? "当前没有进行中的询价。已截止询价不再展示，有新询价会自动出现。"
+           : "当前没有进行中的公告。已截止公告不再展示，有新公告会自动出现。")
+        : "没有符合条件的项目";
       list.innerHTML = slice.length
         ? headRow + slice.map(cardHtml).join("")
-        : '<div class="empty">没有符合条件的项目</div>';
+        : '<div class="empty">' + emptyMsg + "</div>";
       $("result-count").textContent = "共 " + all.length + " 条";
       $("pg-info").textContent = state.page + " / " + pages;
       $("pg-prev").disabled = state.page <= 1;
@@ -2412,6 +2419,8 @@
     var cat = $("pick-notice-cat").value;
     var kw = $("pick-notice-key") ? $("pick-notice-key").value.trim().toLowerCase() : "";
     var items = picker.zycgList.slice().filter(function (it) {
+      // 2026-12-30 用户要求：选型助手也只选在办公告，已截止的历史询价不再进选型列表
+      if (it.is_end !== 0) return false;
       if (cat && (it.category || "") !== cat) return false;
       if (kw) {
         var hay = [it.title, it.enquiry_name, it.org_name, it.purchase_company, it.brands, it.category, it.enquiry_no].join(" ").toLowerCase();

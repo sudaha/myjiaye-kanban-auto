@@ -144,7 +144,9 @@ if os.path.isdir(syd):
 	sl=json.load(open(os.path.join(syd,'list.json'),encoding='utf-8'))
 	ss=json.load(open(os.path.join(syd,'status.json'),encoding='utf-8'))
 	sc=json.load(open(os.path.join(syd,'categories.json'),encoding='utf-8'))
-	T('sy list exported',sl.get('total')==len(sl['items']) and len(sl['items'])>0,'total=%s'%sl.get('total'))
+	# 2026-12-30 口径变更：已截止询价不上站，欣奕华当前 0 在办属合法空态，
+	# 故只校验结构自洽与「全部在办」，不再要求条数>0。
+	T('sy list exported',sl.get('total')==len(sl['items']) and all(x.get('is_end')==0 for x in sl['items']),'total=%s'%sl.get('total'))
 	T('sy items tagged platform sy',all(x.get('platform')=='sy' for x in sl['items']))
 	leak=[]
 	for x in sl['items']:
@@ -158,7 +160,7 @@ if os.path.isdir(syd):
 	nospec=[x['id'] for x in sl['items'] if not (json.load(open(os.path.join(syd,'detail','%s.json'%x['id']),encoding='utf-8')).get('specs_len') or 0)]
 	T('sy every notice carries tech requirement text',not nospec,'%d missing: %s'%(len(nospec),','.join(nospec[:4])))
 	T('sy status marks selection not ready',ss.get('selection_ready') is False and bool(ss.get('selection_note')))
-	T('sy categories exported',isinstance(sc.get('categories'),list) and len(sc['categories'])>0)
+	T('sy categories exported',isinstance(sc.get('categories'),list) and (not sl['items'] or len(sc['categories'])>0))
 	bud=[x['id'] for x in sl['items'] if x.get('budget_num')]
 	T('sy never fabricates a budget',not bud,','.join(bud[:4]))
 
