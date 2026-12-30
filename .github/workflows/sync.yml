@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: write  # 允许把新 PDF/数据库/基线回写仓库
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
