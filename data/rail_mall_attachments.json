@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-23T16:39:18+08:00",
+ "updated_at": "2026-12-30T16:18:29+08:00",
  "items": {
   "432a9fe24eda442a87319420a144bf5c": {
    "title": "中国铁路武汉局集团有限公司物资设备采购供应所信创办公计算机批量采购项目公告",
@@ -1170,6 +1170,21 @@
      "name": "附件2.8T企业级机械硬盘技术规格书.pdf",
      "local": "data/rail_mall_files/83a876aee589/02_附件2.8T企业级机械硬盘技术规格书.pdf",
      "size": 193916
+    }
+   ]
+  },
+  "73d2a78d3b354460841d998f434d560e": {
+   "bulletinUuid": "73d2a78d3b354460841d998f434d560e",
+   "projId": "a1c2fbc0a41fc9ca1011",
+   "title": "中国铁路武汉局集团有限公司武汉桥工段2026年信创电脑批量采购（第二批）批量采购项目公告",
+   "attachments": [
+    {
+     "fileId": "1890006",
+     "associationId": "421111",
+     "attachmentType": "10",
+     "name": "电商采购资格审核申请文件格式（所有资料扫描至一张PDF上）.docx",
+     "local": "data/rail_mall_files/a1c2fbc0a41f/1_电商采购资格审核申请文件格式（所有资料扫描至一张PDF上）.docx",
+     "size": 29701
     }
    ]
   }

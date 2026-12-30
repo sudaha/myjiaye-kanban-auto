@@ -1,10 +1,262 @@
 {
- "updated_at": "2026-12-28 09:31",
+ "updated_at": "2026-12-30 16:18",
  "platform": "zh",
  "platform_name": "中化招投标",
  "window_days": 180,
- "total": 256,
+ "total": 262,
  "items": [
+  {
+   "id": "1587834753828093953",
+   "platform": "zh",
+   "title": "中国银保信办公笔记本电脑采购项目招标公告",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "中国银保信办公笔记本电脑采购项目",
+   "section_name": "中国银保信办公笔记本电脑采购项目",
+   "project_code": "0747-2660SCCZNE53",
+   "tenderer": "中国银行保险信息技术管理有限公司",
+   "agency": "中化商务有限公司",
+   "publish_date": "2026-12-30 09:00",
+   "pub_date": "2026-12-30",
+   "bid_end": "2027-01-20 09:30",
+   "doc_get_end": "2027-01-07 17:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1587834753828093953&noticeType=1&publishStatus=1",
+   "is_end": 0,
+   "category": "终端整机",
+   "it_hint": true,
+   "kw": [
+    "笔记本",
+    "信创",
+    "信息化"
+   ],
+   "detail_ready": true,
+   "organize_form": "委托代理",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "2027-01-08 16:00",
+   "doc_get_start": "2026-12-30 09:00",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [
+    {
+     "name": "中国银保信办公笔记本电脑采购项目招标公告.pdf"
+    }
+   ],
+   "sections": [
+    "中国银保信办公笔记本电脑采购项目"
+   ]
+  },
+  {
+   "id": "1587616787882672129",
+   "platform": "zh",
+   "title": "广西农村商业联合银行股份有限公司2027年服务器框架采购项目招标公告",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "广西农村商业联合银行股份有限公司2027年服务器框架采购项目",
+   "section_name": "包一：第四代内存通用服务器",
+   "project_code": "0747--2660SCCGX184",
+   "tenderer": "广西农村商业联合银行股份有限公司",
+   "agency": "中化商务有限公司",
+   "publish_date": "2026-12-29 23:05",
+   "pub_date": "2026-12-29",
+   "bid_end": "2027-01-21 09:30",
+   "doc_get_end": "2027-01-21 09:30",
+   "registration_end": "2027-01-21 09:30",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1587616787882672129&noticeType=1&publishStatus=1",
+   "is_end": 0,
+   "category": "服务器",
+   "it_hint": true,
+   "kw": [
+    "服务器",
+    "路由器"
+   ],
+   "detail_ready": true,
+   "organize_form": "委托代理",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "2027-01-21 09:30",
+   "doc_get_start": "2026-12-29 23:05",
+   "registration_start": "2026-12-29 23:05",
+   "budget": null,
+   "attachments": [
+    {
+     "name": "广西农村商业联合银行股份有限公司2027年服务器框架采购项目招标公告.pdf"
+    }
+   ],
+   "sections": [
+    "包一：第四代内存通用服务器"
+   ]
+  },
+  {
+   "id": "1587428403553861632",
+   "platform": "zh",
+   "title": "中化商务有限公司关于云平台硬件设备采购项目-计算类服务器（项目编号：0747-2660SCCJX402/02）公开招标的中标候选人公示",
+   "notice_type": 3,
+   "notice_type_name": "中标候选人公示",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "云平台硬件设备采购项目",
+   "section_name": "计算类服务器",
+   "project_code": "0747-2660SCCJX402",
+   "tenderer": "上饶银行股份有限公司",
+   "agency": "",
+   "publish_date": "2026-12-29 10:00",
+   "pub_date": "2026-12-29",
+   "bid_end": "2027-01-04 17:00",
+   "doc_get_end": "2026-12-23 23:59",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1587428403553861632&noticeType=3&publishStatus=1",
+   "is_end": 0,
+   "category": "服务器",
+   "it_hint": true,
+   "kw": [
+    "服务器",
+    "路由器",
+    "计算机",
+    "台式机",
+    "信息化"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "计算类服务器"
+   ]
+  },
+  {
+   "id": "1587426039131721729",
+   "platform": "zh",
+   "title": "中化商务有限公司关于云平台硬件设备采购项目-底座、存储类服务器（项目编号：0747-2660SCCJX402/01）公开招标的中标候选人公示",
+   "notice_type": 3,
+   "notice_type_name": "中标候选人公示",
+   "column": "企业采购",
+   "project_type": "货物",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "云平台硬件设备采购项目",
+   "section_name": "底座、存储类服务器",
+   "project_code": "0747-2660SCCJX402",
+   "tenderer": "上饶银行股份有限公司",
+   "agency": "",
+   "publish_date": "2026-12-29 10:00",
+   "pub_date": "2026-12-29",
+   "bid_end": "2027-01-04 17:00",
+   "doc_get_end": "2026-12-23 23:59",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1587426039131721729&noticeType=3&publishStatus=1",
+   "is_end": 0,
+   "category": "服务器",
+   "it_hint": true,
+   "kw": [
+    "服务器",
+    "路由器",
+    "台式机",
+    "存储",
+    "信息化"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "底座、存储类服务器"
+   ]
+  },
+  {
+   "id": "1587522458768240640",
+   "platform": "zh",
+   "title": "北京银行2026年TiDB数据库原厂维保服务采购项目中标结果公告",
+   "notice_type": 4,
+   "notice_type_name": "中标结果公告",
+   "column": "企业采购",
+   "project_type": "服务",
+   "purchase_mode": "公开招标（非依法）",
+   "project_name": "北京银行2026年TiDB数据库原厂维保服务采购项目",
+   "section_name": "北京银行2026年TiDB数据库原厂维保服务采购项目",
+   "project_code": "0747-2660SCCZNE08",
+   "tenderer": "北京银行股份有限公司",
+   "agency": "",
+   "publish_date": "2026-12-29 10:00",
+   "pub_date": "2026-12-29",
+   "bid_end": "",
+   "doc_get_end": "2026-12-08 17:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1587522458768240640&noticeType=4&publishStatus=1",
+   "is_end": 1,
+   "category": "基础软件",
+   "it_hint": true,
+   "kw": [
+    "服务器",
+    "数据库"
+   ],
+   "detail_ready": true,
+   "organize_form": "",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "",
+   "doc_get_start": "",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [],
+   "sections": [
+    "北京银行2026年TiDB数据库原厂维保服务采购项目"
+   ]
+  },
+  {
+   "id": "1587187010893873152",
+   "platform": "zh",
+   "title": "北银理财反洗钱名单监控数据库采购项目竞争性磋商公告",
+   "notice_type": 1,
+   "notice_type_name": "采购公告",
+   "column": "企业采购",
+   "project_type": "服务",
+   "purchase_mode": "谈判采购（竞谈、竞磋）",
+   "project_name": "北银理财反洗钱名单监控数据库采购项目",
+   "section_name": "北银理财反洗钱名单监控数据库采购项目",
+   "project_code": "0747-2660SCCZND83",
+   "tenderer": "北银理财有限责任公司",
+   "agency": "中化商务有限公司",
+   "publish_date": "2026-12-28 17:00",
+   "pub_date": "2026-12-28",
+   "bid_end": "2027-01-08 14:30",
+   "doc_get_end": "2027-01-04 17:00",
+   "registration_end": "",
+   "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1587187010893873152&noticeType=1&publishStatus=1",
+   "is_end": 0,
+   "category": "基础软件",
+   "it_hint": true,
+   "kw": [
+    "数据库"
+   ],
+   "detail_ready": true,
+   "organize_form": "委托代理",
+   "purchase_pattern": "分散采购",
+   "clarify_end": "2027-01-08 14:30",
+   "doc_get_start": "2026-12-28 17:00",
+   "registration_start": "",
+   "budget": null,
+   "attachments": [
+    {
+     "name": "北银理财反洗钱名单监控数据库采购项目竞争性磋商公告.pdf"
+    }
+   ],
+   "sections": [
+    "北银理财反洗钱名单监控数据库采购项目"
+   ]
+  },
   {
    "id": "1586149767167258624",
    "platform": "zh",
@@ -156,7 +408,7 @@
    "doc_get_end": "2026-12-08 17:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1585737949684199425&noticeType=3&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "基础软件",
    "it_hint": true,
    "kw": [
@@ -459,7 +711,7 @@
    "doc_get_end": "2026-12-23 17:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1583560650214518785&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "网络",
    "it_hint": true,
    "kw": [
@@ -753,7 +1005,7 @@
    "doc_get_end": "2026-12-14 17:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1582102236348850176&noticeType=5&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "基础软件",
    "it_hint": true,
    "kw": [
@@ -1301,7 +1553,7 @@
    "doc_get_end": "2026-12-14 17:00",
    "registration_end": "",
    "source_url": "https://ebid.sinochemitc.com/web-portal/#/trade-info-detail?id=1580280979288993792&noticeType=1&publishStatus=1",
-   "is_end": 0,
+   "is_end": 1,
    "category": "基础软件",
    "it_hint": true,
    "kw": [
