@@ -46,8 +46,6 @@ const YEAR_GOAL_DEFAULT = {
   ],
 };
 const KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
-const DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
-const DRIVE_MAX_B64 = 40 * 1024 * 1024; // ≈30MB 二进制
 
 // 档案归属：旧数据无 owner 视为管理员创建
 function ownerOf(rec) { return (rec && rec.owner) || "admin"; }
@@ -306,41 +304,6 @@ async function ossReq(cfg, method, key, body, contentType, subresources) {
     throw new Error("OSS " + res.status + "：" + t.slice(0, 140));
   }
   return res;
-}
-
-// 签名直链（V1 presign）。OSS 默认域名会强制返回 Content-Disposition: attachment，
-// 所以浏览器原生下载就能落盘：不必把文件读成 base64 再塞进 JSON。
-// 25MB 的文件走 base64 会变成约 35MB 响应，既撞 Workers 体积/CPU 限制，
-// 前端 atob + 逐字节循环也会把主线程卡死，用户侧表现就是"点下载没反应"。
-async function ossPresignGet(cfg, key, ttlSec, fileName) {
-  const exp = Math.floor(Date.now() / 1000) + ttlSec;
-  let resource = "/" + cfg.bucket + "/" + key;
-  let qs = "OSSAccessKeyId=" + encodeURIComponent(cfg.ak) + "&Expires=" + exp;
-  if (fileName) {
-    // 签名用未编码原值，URL 里再编码；中文文件名走 RFC 5987
-    const disp = "attachment; filename*=UTF-8''" + encodeURIComponent(fileName);
-    resource += "?response-content-disposition=" + disp;
-    qs += "&response-content-disposition=" + encodeURIComponent(disp);
-  }
-  const sig = await hmacRawB64(cfg.sk, "GET\n\n\n" + exp + "\n" + resource);
-  return "https://" + cfg.bucket + "." + cfg.endpoint + "/" +
-    key.split("/").map(encodeURIComponent).join("/") +
-    "?" + qs + "&Signature=" + encodeURIComponent(sig);
-}
-
-function b64ToBytes(b64) {
-  const bin = atob(b64);
-  const arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return arr;
-}
-
-function bytesToB64(bytes) {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 0x8000)));
-  }
-  return btoa(bin);
 }
 
 // 回收站：删除的档案先入 crm:trash，7 天内可恢复，超期惰性清除（含其附件）
@@ -862,77 +825,30 @@ export async function onRequestPost(context) {
     return json({ ok: true, id });
   }
 
-  // ---- 公司云盘：文件内容存 OSS，元数据存 KV crm:drive ----
-  if (action === "drive_list") {
-    const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
-    const files = Object.values(map).sort((a, b) =>
-      String(b.at || "").localeCompare(String(a.at || "")));
-    return json({ ok: true, files, identity });
-  }
-
-  if (action === "drive_upload") {
-    const cfg = (await env.ABANDONED.get("crm:ossconfig", "json")) || {};
-    if (!cfg.ak) return json({ ok: false, error: "云盘未配置，请联系管理员" }, 503);
-    const cat = DRIVE_CATS.indexOf(body.cat) >= 0 ? body.cat : "其他";
-    const name = String(body.name || "未命名").slice(0, 120);
-    const b64 = String(body.b64 || "");
-    if (!b64) return json({ ok: false, error: "empty file" }, 400);
-    if (b64.length > DRIVE_MAX_B64) return json({ ok: false, error: "文件超过 30MB，请压缩后上传" }, 413);
-    const id = crypto.randomUUID();
-    const safeName = name.replace(/[\\\/\s]+/g, "_").slice(0, 60);
-    const key = cat + "/" + id + "_" + safeName;
-    const bytes = b64ToBytes(b64);
-    await ossReq(cfg, "PUT", key, bytes, body.mime || "application/octet-stream");
-    const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
-    map[id] = {
-      id, key, name, cat, size: bytes.length,
-      mime: body.mime || "application/octet-stream",
-      by: identity, at: new Date().toISOString().slice(0, 16).replace("T", " "),
-    };
-    await env.ABANDONED.put("crm:drive", JSON.stringify(map));
-    await addLog(env, identity, "上传云盘", name, id);
-    return json({ ok: true, id });
-  }
-
-  // 首选：发一条 3 分钟有效的签名直链，让浏览器自己下载
-  if (action === "drive_url") {
-    const cfg = (await env.ABANDONED.get("crm:ossconfig", "json")) || {};
-    if (!cfg.ak) return json({ ok: false, error: "云盘未配置" }, 503);
-    const id = String(body.id || "").slice(0, 64);
-    const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
-    const f = map[id];
-    if (!f) return json({ ok: false, error: "文件不存在" }, 404);
-    const url = await ossPresignGet(cfg, f.key, 180, f.name);
-    await addLog(env, identity, "下载云盘", f.name, id);
-    return json({ ok: true, url, name: f.name, size: f.size, mime: f.mime });
-  }
-
-  // 兜底：小文件仍可走 base64（大文件前端会主动避开这条路径）
-  if (action === "drive_download") {
-    const cfg = (await env.ABANDONED.get("crm:ossconfig", "json")) || {};
-    if (!cfg.ak) return json({ ok: false, error: "云盘未配置" }, 503);
-    const id = String(body.id || "").slice(0, 64);
-    const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
-    const f = map[id];
-    if (!f) return json({ ok: false, error: "文件不存在" }, 404);
-    const res = await ossReq(cfg, "GET", f.key, null, null);
-    const buf = new Uint8Array(await res.arrayBuffer());
-    return json({ ok: true, b64: bytesToB64(buf), name: f.name, mime: f.mime });
-  }
-
+  // 公司云盘已退役（2026-12-30 用户决定删除全部文件与入口）。
+  // 仅保留本删除动作供一次性清理：OSS 对象删除失败（如欠费停机 UserDisable）
+  // 不阻塞元数据清除；对象本体随欠费释放由阿里云彻底清除，日志如实记录 OSS 结果。
   if (action === "drive_del") {
     const cfg = (await env.ABANDONED.get("crm:ossconfig", "json")) || {};
-    if (!cfg.ak) return json({ ok: false, error: "云盘未配置" }, 503);
     const id = String(body.id || "").slice(0, 64);
     const map = (await env.ABANDONED.get("crm:drive", "json")) || {};
     const f = map[id];
     if (!f) return json({ ok: false, error: "文件不存在" }, 404);
     if (!canTouch(identity, f.by, seeAll)) return json({ ok: false, error: "仅上传者或管理员可删除" }, 403);
-    await ossReq(cfg, "DELETE", f.key, null, null);
+    let ossNote = "OSS 对象已删除";
+    if (cfg.ak) {
+      try {
+        await ossReq(cfg, "DELETE", f.key, null, null);
+      } catch (e) {
+        ossNote = "OSS 删除失败（" + String(e.message).slice(0, 80) + "），对象随欠费释放清除";
+      }
+    } else {
+      ossNote = "云盘未配置，仅清除元数据";
+    }
     delete map[id];
     await env.ABANDONED.put("crm:drive", JSON.stringify(map));
-    await addLog(env, identity, "删除云盘", f.name, id);
-    return json({ ok: true, id });
+    await addLog(env, identity, "删除云盘", f.name + "（" + ossNote + "）", id);
+    return json({ ok: true, id, ossNote });
   }
 
   return json({ ok: false, error: "unknown action" }, 400);

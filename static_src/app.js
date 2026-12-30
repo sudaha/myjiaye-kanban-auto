@@ -3581,7 +3581,7 @@
   // 加权预测用的默认成交概率：只是把阶段折算成期望值，不代表承诺
   var CRM_OPP_W = { 初步接触: 0.1, 需求确认: 0.25, 方案报价: 0.4, 投标中: 0.6, 赢单: 1, 输单: 0, 暂停: 0 };
   var CRM_KB_CATS = ["制度流程", "产品知识", "投标经验", "常用资料", "客户洞察", "其他"];
-  var CRM_DRIVE_CATS = ["报价单", "项目案例", "资质文件", "其他"];
+
   var crmState = { records: [], opps: [], view: "home", editing: null, editingOpp: null,
     calYm: "", calDay: "", sugCache: null, oppFilter: "", oppPre: null, visitFail: false,
     yearGoal: null, yearGoalCanEdit: false, yearGoalEdit: false };
@@ -3701,7 +3701,7 @@
     else if (v === "kb_all") crmRenderKnowledge(box);
     else if (v === "kb_private") crmRenderKB(box, "private");
     else if (v === "kb_edit") crmRenderKBEditor(box, crmState.editingKB);
-    else if (v === "drive") crmRenderDrive(box);
+
     else if (v === "users") crmRenderUsers(box);
     else if (v === "trash") crmRenderTrash(box);
     else crmRenderList(box);
@@ -5669,8 +5669,7 @@
     '.crm-kb-embed iframe{display:block;width:100%;height:calc(100vh - 268px);min-height:520px;border:0;}' +
     '.crm-kb-narrow{padding:24px 18px;border:1px dashed #ccd4cd;border-radius:8px;background:#fff;text-align:center;}' +
     '.crm-kb-narrow p{margin:0 0 14px;font-size:13px;color:#5a6a60;line-height:1.7;}' +
-    '.crm-kb-legacy{margin-top:12px;font-size:12px;color:#7b877f;}' +
-    '.crm-kb-legacy a{color:#4a6b57;}' +
+
     '.crm-kb-open{display:inline-block;padding:7px 14px;border-radius:6px;background:#1f7a4d;color:#fff;text-decoration:none;font-size:13px;}' +
     '.crm-kb-open:hover{background:#18603c;}' +
     '</style>';
@@ -5688,43 +5687,11 @@
     var body = narrow
       ? '<div class="crm-kb-narrow"><p>窄屏下钉钉页面会被挤压截断，这里改为直接打开钉钉知识库。</p>' + openBtn + '</div>'
       : '<div class="crm-kb-embed"><iframe src="' + CRM_KB_URL + '" title="钉钉知识库" referrerpolicy="no-referrer-when-downgrade"></iframe></div>';
-    var legacy = '<div class="crm-kb-legacy">原「公司云盘」的 6 个文件仍在过渡期保留：<a href="#" id="crm-kb-legacy-go">查看原云盘文件</a>（内容迁完后移除此入口）</div>';
-    box.innerHTML = crmFrame("kb_dingtalk", head + tip + body + legacy + CRM_KB_CSS);
+    box.innerHTML = crmFrame("kb_dingtalk", head + tip + body + CRM_KB_CSS);
     crmBindFrame(box);
-    var lg = $("crm-kb-legacy-go");
-    if (lg) {
-      lg.addEventListener("click", function (e) {
-        e.preventDefault();
-        crmState.view = "drive";
-        crmDispatch(box);
-        crmRenderDrive(box);
-      });
-    }
   }
 
-  function crmRenderDrive(box) {
-    crmState.view = "drive";
-    crmApi("drive_list").then(function (d) {
-      if (plat !== "crm") return;
-      crmDriveView(box, d.files || [], d.identity);
-    }).catch(function (e) {
-      box.innerHTML = crmFrame("drive", '<div class="crm-err">云盘加载失败：' + esc(e.message) + "</div>");
-      crmBindFrame(box);
-    });
-  }
-
-  // 超过这个体积绝不走 base64：25MB 文件转码后是 35MB 响应，
-  // atob + 逐字节循环会占死主线程，用户看到的就是"点了下载没反应"
-  var CRM_B64_LIMIT = 2 * 1024 * 1024;
-  function crmNativeDownload(url) {
-    var a = document.createElement("a");
-    a.href = url;
-    a.rel = "noopener";
-    a.style.display = "none";
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { a.remove(); }, 4000);
-  }
+  // 档案附件下载沿用：base64 → Blob → 原生下载
   function crmSaveB64(b64, name, mime) {
     var bin = atob(b64);
     var arr = new Uint8Array(bin.length);
@@ -5734,129 +5701,6 @@
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 3000);
-  }
-
-  function crmDriveView(box, files, me) {
-    var isAdmin = me === "admin" || crmSeeAll();
-    var head = '<div class="crm-view-head">' +
-      '<div><div class="crm-view-title">公司云盘</div>' +
-      '<div class="crm-view-sub">报价单 / 项目案例 / 资质文件，全员共享 · 阿里云 OSS 存储（40GB/年）</div></div>' +
-      '<div class="crm-chips"><span class="crm-chip">文件 <b>' + files.length + "</b></span></div>" +
-      "</div>" +
-      '<div class="crm-drive-bar">' +
-      '<select id="crm-du-cat">' + CRM_DRIVE_CATS.map(function (c) {
-        return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
-      }).join("") + "</select>" +
-      '<button id="crm-du-go" class="crm-btn primary" type="button">＋ 上传文件</button>' +
-      '<input id="crm-du-in" type="file" class="hide">' +
-      '<span id="crm-du-status" class="crm-file-status"></span>' +
-      "</div>" +
-      '<div class="crm-drive-cats">' + ["全部"].concat(CRM_DRIVE_CATS).map(function (c, i) {
-        return '<button type="button" class="crm-cat-btn' + (i === 0 ? " on" : "") + '" data-cat="' + esc(c) + '">' + esc(c) + "</button>";
-      }).join("") + "</div>" +
-      '<div id="crm-drive-list" class="crm-drive-list"></div>';
-    box.innerHTML = crmFrame("drive", head);
-    crmBindFrame(box);
-
-    function status(msg) {
-      var el = $("crm-du-status");
-      if (el) el.textContent = msg;
-    }
-    function drawList(cat) {
-      var list = cat === "全部" ? files : files.filter(function (f) { return f.cat === cat; });
-      var el = $("crm-drive-list");
-      if (!el) return;
-      if (!list.length) {
-        el.innerHTML = '<div class="crm-none">该分类暂无文件</div>';
-        return;
-      }
-      el.innerHTML = list.map(function (f) {
-        var canDel = isAdmin || f.by === me;
-        return '<div class="crm-drive-row">' +
-          '<span class="crm-kb-cat">' + esc(f.cat) + "</span>" +
-          '<span class="crm-file-name" title="' + esc(f.name) + '">' + esc(f.name) + "</span>" +
-          '<span class="crm-file-meta">' + crmSizeTxt(f.size) + " · " + esc(f.by === "admin" ? "管理员" : (f.by || "")) + " · " + esc(f.at || "") + "</span>" +
-          '<button type="button" class="crm-u-act" data-dl="' + esc(f.id) + '">下载</button>' +
-          (canDel ? '<button type="button" class="crm-u-act no" data-ddel="' + esc(f.id) + '">删除</button>' : "") +
-          "</div>";
-      }).join("");
-      el.querySelectorAll("[data-dl]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          var f = files.filter(function (x) { return x.id === b.dataset.dl; })[0];
-          if (!f) return;
-          b.disabled = true;
-          status("正在取下载链接：" + f.name);
-          var slow = setTimeout(function () {
-            status("取链接超过 15 秒未返回（可能被网络或浏览器插件挂住），准备改走兜底通道…");
-          }, 15000);
-          crmApi("drive_url", { id: f.id }).then(function (d) {
-            clearTimeout(slow);
-            if (!d.url) throw new Error("接口未返回下载链接");
-            crmNativeDownload(d.url);
-            status("已开始下载 ✓ 请到浏览器下载面板查看（" + crmSizeTxt(f.size) + "）");
-            b.disabled = false;
-          }).catch(function (e) {
-            clearTimeout(slow);
-            if ((Number(f.size) || 0) > CRM_B64_LIMIT) {
-              // 大文件绝不回退到 base64：那会把标签页主线程卡死
-              status("取下载链接失败：" + e.message);
-              alert("下载失败：" + e.message +
-                "\n\n这个文件 " + crmSizeTxt(f.size) + "，不再走页面内转码下载" +
-                "（25MB 级文件转 base64 会卡死页面）。请稍后重试。");
-              b.disabled = false;
-              return;
-            }
-            status("直链失败，改走页面内下载…");
-            crmApi("drive_download", { id: f.id }).then(function (d) {
-              crmSaveB64(d.b64, d.name || f.name, d.mime || "application/octet-stream");
-              status("已下载 ✓");
-            }).catch(function (e2) {
-              status("下载失败：" + e2.message);
-              alert("下载失败：" + e2.message);
-            }).then(function () { b.disabled = false; });
-          });
-        });
-      });
-      el.querySelectorAll("[data-ddel]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          var f = files.filter(function (x) { return x.id === b.dataset.ddel; })[0];
-          if (!f || !confirm("确认删除「" + f.name + "」？删除后不可恢复。")) return;
-          crmApi("drive_del", { id: f.id }).then(function () {
-            crmApi("drive_list").then(function (d) {
-              if (plat !== "crm") return;
-              crmDriveView(box, d.files || [], d.identity);
-            });
-          }).catch(function (e) { alert("删除失败：" + e.message); });
-        });
-      });
-    }
-    drawList("全部");
-    box.querySelectorAll(".crm-cat-btn").forEach(function (b) {
-      b.addEventListener("click", function () {
-        box.querySelectorAll(".crm-cat-btn").forEach(function (x) { x.classList.remove("on"); });
-        b.classList.add("on");
-        drawList(b.dataset.cat);
-      });
-    });
-    $("crm-du-go").addEventListener("click", function () { $("crm-du-in").click(); });
-    $("crm-du-in").addEventListener("change", function () {
-      var f = $("crm-du-in").files && $("crm-du-in").files[0];
-      if (!f) return;
-      if (f.size > 30 * 1024 * 1024) { status("文件超过 30MB，请压缩后上传"); return; }
-      status("上传中：" + f.name);
-      var reader = new FileReader();
-      reader.onload = function () {
-        var b64 = String(reader.result || "").split(",")[1] || "";
-        crmApi("drive_upload", { cat: $("crm-du-cat").value, name: f.name, b64: b64, mime: f.type || "" }).then(function () {
-          status("已上传 ✓");
-          return crmApi("drive_list").then(function (d) {
-            if (plat !== "crm") return;
-            crmDriveView(box, d.files || [], d.identity);
-          });
-        }).catch(function (e) { status("上传失败：" + e.message); });
-      };
-      reader.readAsDataURL(f);
-    });
   }
 
   function crmRenderKB(box, scope) {
