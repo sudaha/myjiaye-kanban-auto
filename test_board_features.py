@@ -514,7 +514,7 @@ T('narrow screens fall back to horizontal scroll nav',
 
 # 图2/图3 对齐（2026-12-30：侧栏加宽加深、满宽统计横幅带机房图、登录页 JY 矢量标识，规格取自设计包）
 T('rail uses package dark palette and wider clamp',
-  '#101f39' in blue and '#2568ee' in blue and 'clamp(280px, 17vw, 330px)' in blue)
+  '#101f39' in blue and '#2568ee' in blue and 'clamp(300px, 17vw, 330px)' in blue)
 T('stats moved into full-width gradient banner with hall image',
   'class="summary"' in html and 'class="rackmark"' in html
   and 'url("/hall.jpg")' in blue and 'linear-gradient(115deg, #102c67, #2062df 68%)' in blue)
@@ -528,12 +528,15 @@ T('gate logo is the package JY vector mark',
 T('top bar shows crumb and date per prototype',
   'class="crumb"' in html and 'id="top-date"' in html and 'class="top-avatar"' in html)
 T('rail is fixed full-height so long dialogs never expose light background',
-  'position: fixed; inset: 0 auto 0 0' in blue and 'margin-left: clamp(280px, 17vw, 330px)' in blue)
-T('type scale back to package sizes',
-  '.side-name { font-weight: 700; font-size: 19px' in blue
-  and 'font-size: 14px; color: #bac9e1' in blue
+  'position: fixed; inset: 0 auto 0 0' in blue and 'margin-left: clamp(300px, 17vw, 330px)' in blue)
+T('rail type scale per user red-box instructions',
+  '.side-name { font-weight: 700; font-size: 26px' in blue
+  and 'font-size: 16px; color: #bac9e1' in blue
+  and '.side-group { font-size: 16px' in blue
   and '.page-head h1 { font-size: 25px' in blue
   and '.summary .stat .num { display: block; margin-top: 5px; font-size: 33px' in blue)
+T('rail spacing widened for even rhythm',
+  'gap: 6px' in blue and 'padding: 26px 16px 12px' in blue and 'padding: 14px 14px; margin: 6px 0' in blue)
 T('crm login uses team package two-column template',
   'class="teamLogin"' in app and 'class="teamBox"' in app and 'class="teamLeft"' in app
   and 'class="teamRight"' in app and 'url(\'/hall.jpg\')' in blue)
