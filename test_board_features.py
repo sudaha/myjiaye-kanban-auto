@@ -512,5 +512,24 @@ T('vertical layout css present','.shell { display: flex' in blue and 'flex-direc
 T('narrow screens fall back to horizontal scroll nav',
   '@media (max-width: 760px)' in blue and 'flex-direction: row' in blue and 'overflow-x: auto' in blue)
 
+# 图2/图3 对齐（2026-12-30：侧栏加宽加深、满宽统计横幅带机房图、登录页 JY 矢量标识，规格取自设计包）
+T('rail uses package dark palette and wider clamp',
+  '#101f39' in blue and '#2568ee' in blue and 'clamp(280px, 17vw, 330px)' in blue)
+T('stats moved into full-width gradient banner with hall image',
+  'class="summary"' in html and 'class="rackmark"' in html
+  and 'url("/hall.jpg")' in blue and 'linear-gradient(115deg, #102c67, #2062df 68%)' in blue)
+T('banner keeps every stat id and label the app binds',
+  all(('id="st-%s"' % k) in html for k in ['total','active','latest','wins'])
+  and all(('id="st-%s-lab"' % k) in html for k in ['total','active','latest','wins'])
+  and 'class="brand page-head"' in html and 'class="sub"' in html)
+T('gate logo is the package JY vector mark',
+  'class="gate-logo" width="43"' in html and 'M3 8h23v19L16 37H2l7-8h8V16H3Z' in html
+  and '#74cbff' in html)
+T('top bar shows crumb and date per prototype',
+  'class="crumb"' in html and 'id="top-date"' in html and 'class="top-avatar"' in html)
+T('crm full-screen still hides board banner and page head',
+  'body.crm-app-on .summary' in open(os.path.join(ROOT,'web','extra.css'),encoding='utf-8').read()
+  and 'body.crm-app-on .page-head' in open(os.path.join(ROOT,'web','extra.css'),encoding='utf-8').read())
+
 if not all(x[1] for x in checks):raise SystemExit(1)
 print('%d/%d PASSED'%(len(checks),len(checks)))

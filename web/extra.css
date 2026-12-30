@@ -539,6 +539,7 @@
 
 /* ---------- 内部协作 CRM：全屏独立应用（与主站看板视觉完全分离） ---------- */
 body.crm-app-on .top, body.crm-app-on #win-ticker, body.crm-app-on .plats,
+body.crm-app-on .summary, body.crm-app-on .page-head,
 body.crm-app-on .rail-source-status, body.crm-app-on .filterbar, body.crm-app-on .batchbar,
 body.crm-app-on .meta-line, body.crm-app-on #pickerbox, body.crm-app-on #docsbox,
 body.crm-app-on #recordsbox, body.crm-app-on #list, body.crm-app-on #pager,

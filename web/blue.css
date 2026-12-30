@@ -35,7 +35,7 @@
 #gate .mast, #gate .desk, #gate .base { display: flex; align-items: center; justify-content: space-between; }
 #gate .mast { padding: 4.4vh 0; gap: 16px; }
 #gate .signature { display: flex; align-items: center; gap: 13px; font-size: 22px; font-weight: 660; letter-spacing: .1em; line-height: 1.3; }
-#gate .gate-logo { height: 44px; width: auto; border-radius: 8px; background: #fff; padding: 4px; }
+#gate .gate-logo { height: 43px; width: 43px; }
 #gate .signature small { display: block; margin-top: 4px; font-size: 10px; letter-spacing: .19em; color: #dce8f9; font-weight: 500; }
 #gate .mast > span { font-size: 13px; letter-spacing: .12em; color: #dce8f9; }
 #gate .desk { flex: 1; padding: 5vh 3vw; gap: 32px; }
@@ -157,34 +157,56 @@ table.items th { background: var(--light); }
 .crm-cal-dot { background: #235fe0; }
 /* 7. 竖版布局（GPT 排版建议：导航从顶部横排改为左侧竖排） */
 .shell { display: flex; align-items: flex-start; min-height: 100vh; }
+/* 规格取自设计包 Jiaye-Blue/assets/blue.css：aside #101f39 / 选中 #2568ee / 分组 #879dbf，
+   字号按图2 观感在包内基准上放大；栏宽随视口 17%（1280 时≈包内 214px，宽屏到红框位置） */
 .plats {
-  flex: 0 0 218px; width: 218px; position: sticky; top: 0; height: 100vh;
+  flex: 0 0 clamp(280px, 17vw, 330px); width: clamp(280px, 17vw, 330px);
+  position: sticky; top: 0; height: 100vh; margin: 0; align-items: stretch;
   overflow-y: auto; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 4px;
-  padding: 16px 12px 12px; background: #fff; border-right: 1px solid var(--line);
+  padding: 26px 14px 16px; background: #101f39; color: #bac9e1;
 }
-.side-brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
-.side-brand .logo { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
-.side-name { font-weight: 700; font-size: 15px; color: var(--ink); letter-spacing: .02em; }
-.side-name small { display: block; margin-top: 3px; font-size: 9.5px; letter-spacing: .14em; color: var(--muted); font-weight: 400; }
-.side-group { font-size: 11px; color: var(--muted); padding: 10px 6px 2px; letter-spacing: .08em; }
+.side-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 30px; }
+.side-brand .side-mark { flex: 0 0 auto; }
+.side-name { font-weight: 700; font-size: clamp(19px, 1.45vw, 28px); color: #fff; letter-spacing: .04em; }
+.side-group { font-size: clamp(12px, .9vw, 17px); color: #879dbf; padding: 20px 14px 8px; letter-spacing: 2px; text-align: left; }
 .plats .plat {
-  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
-  padding: 9px 10px; border: 1px solid transparent; border-radius: 10px;
-  background: transparent; font-size: 13.5px; color: var(--ink-2); cursor: pointer;
+  display: flex; align-items: center; gap: 13px; width: 100%; text-align: left;
+  padding: 12px 14px; margin: 4px 0; border: none; border-radius: 10px;
+  background: transparent; font-size: clamp(14.5px, 1.05vw, 20px); color: #bac9e1; cursor: pointer;
 }
-.plats .plat svg { flex: 0 0 auto; color: var(--muted); }
-.plats .plat:hover { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
-.plats .plat:hover svg { color: var(--brand); }
-.plats .plat.on { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; }
-.plats .plat.on svg { color: #cfe6ff; }
-.plats .plat .badge-n { margin-left: auto; background: var(--bg); color: var(--ink-2); }
+.plats .plat svg { flex: 0 0 auto; width: 19px; height: 19px; color: #8fa3c4; }
+.plats .plat:hover { background: #203555; color: #fff; }
+.plats .plat:hover svg { color: #cfe0f5; }
+.plats .plat.on { background: #2568ee; color: #fff; font-weight: 600; }
+.plats .plat.on svg { color: #dbeafe; }
+.plats .plat .badge-n { margin-left: auto; background: rgba(255,255,255,.12); color: #cfe0f5; font-size: 12px; }
 .plats .plat.on .badge-n { background: rgba(255,255,255,.22); color: #fff; }
-.plats .plat-hint { font-size: 12px; color: var(--muted); padding: 10px 6px 0; line-height: 1.7; margin-left: 0; }
-.maincol { flex: 1 1 auto; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
-.maincol .top { background: linear-gradient(135deg, #ffffff 0%, #f6f9ff 100%); }
+.plats .plat-hint { font-size: 12px; color: #879dbf; padding: 16px 14px 0; line-height: 1.8; margin-left: 0; }
+.maincol { flex: 1 1 auto; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f3f6fb; }
+/* 顶栏：包内 header 白底细线，左面包屑右日期+头像 */
+.maincol .top { background: #fff; border-bottom: 1px solid #e3eaf4; }
+.top-in { padding: 16px 3%; }
+.crumb { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #52637f; }
+.crumb b { color: #172943; font-weight: 600; }
+.crumb-sep { color: #b6c2d4; }
+.top-meta { display: flex; align-items: center; gap: 14px; font-size: 13px; color: #61738b; }
+.top-avatar { width: 32px; height: 32px; border-radius: 50%; background: #deebff; color: #165cd5; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+/* 页头 + 满宽统计横幅：包内 summary 渐变 + 右侧 32% 机房图（hall） */
+.page-head { margin: 24px 0 19px; }
+.page-head h1 { font-size: clamp(24px, 1.9vw, 36px); margin: 0; font-weight: 700; color: #172943; }
+.page-head .sub { margin: 6px 0 0; font-size: 13px; color: #61738b; }
+.summary { position: relative; overflow: hidden; border-radius: 15px; margin-bottom: 22px;
+  background: linear-gradient(115deg, #102c67, #2062df 68%);
+  box-shadow: 0 4px 14px rgba(24,57,113,.08); }
+.summary .statusbox { position: relative; z-index: 1; display: flex; padding: 34px 3%; }
+.summary .stat { flex: 1 1 25%; min-width: 0; background: none; border: none; box-shadow: none; border-radius: 0; padding: 0 12px; text-align: left; }
+.summary .stat .lab { display: block; font-size: clamp(13px, 1.05vw, 20px); color: #daebff; }
+.summary .stat .num { display: block; margin-top: 6px; font-size: clamp(30px, 2.5vw, 48px); font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+.summary .rackmark { position: absolute; right: 0; top: 0; bottom: 0; width: 32%;
+  background: linear-gradient(90deg, #2062df, transparent), url("/hall.jpg") center/cover; }
 /* 纵向 flex 里 .wrap 的 margin:auto 会按内容收缩宽度（窄屏被内部内容撑破），显式 width:100% 锁回容器宽度 */
-.maincol > .wrap { width: 100%; min-width: 0; }
+.maincol > .wrap { width: 100%; min-width: 0; max-width: 1560px; }
 .maincol > * { min-width: 0; }
 /* 窄屏：竖栏回落为顶部横向滚动导航，避免 8 个入口在小屏放不下 */
 @media (max-width: 760px) {
@@ -192,12 +214,19 @@ table.items th { background: var(--light); }
   .plats {
     position: sticky; top: 0; z-index: 80; width: auto; height: auto;
     flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
-    border-right: none; border-bottom: 1px solid var(--line);
-    padding: 8px; gap: 6px; background: #fff;
+    border-bottom: 1px solid #203555; padding: 8px; gap: 6px; margin: 0; align-items: center; background: #101f39;
   }
   .side-brand, .side-group, .plats .plat-hint { display: none; }
-  .plats .plat { width: auto; white-space: nowrap; padding: 8px 12px; border: 1px solid var(--line); }
-  .plats .plat.on { border-color: var(--brand); }
+  .plats .plat { width: auto; white-space: nowrap; padding: 8px 12px; margin: 0; font-size: 14px; }
+  .plats .plat.on { background: #2568ee; }
   .maincol { min-height: auto; display: block; }
   .maincol > .wrap { width: auto; max-width: none; }
+  .top-meta #top-date { display: none; }
+  .page-head { margin: 14px 0 10px; }
+  .page-head h1 { font-size: 20px; }
+  .summary .statusbox { padding: 16px 10px; }
+  .summary .stat { padding: 0 6px; }
+  .summary .stat .lab { font-size: 12px; }
+  .summary .stat .num { font-size: 22px; }
+  .summary .rackmark { display: none; }
 }
