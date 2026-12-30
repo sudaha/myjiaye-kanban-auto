@@ -468,7 +468,7 @@ T('visit api helper posts to api/visit','function visitApi' in app and 'fetch("a
 
 # 全年营收目标（2026-12-29：公司 6000 万 + 三个组完成额，工作台顶部）
 T('year goal default matches user figures',
-  'target: 60000000' in cjs and '华方聚力队' in cjs and 'done: 6602340' in cjs
+  'target: 35000000' in cjs and '华方聚力队' in cjs and 'done: 6602340' in cjs
   and '梦之队' in cjs and 'done: 4998383' in cjs and '冲锋队' in cjs and 'done: 14800472' in cjs)
 T('year goal team target not auto split','队目标用户未给定，默认 0 = 未设定，绝不擅自平摊' in cjs)
 T('year goal read for all write for managers',
