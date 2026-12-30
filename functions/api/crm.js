@@ -765,14 +765,14 @@ export async function onRequestPost(context) {
     return json({ ok: true });
   }
 
-  // ---- 全年营收目标：全员可看，改数限主管理员与子管理员 ----
+  // ---- 全年营收目标：全员可看，改数只限主管理员（2026-12-30 用户收紧权限） ----
   if (action === "year_goal") {
     const g = (await env.ABANDONED.get(YEAR_GOAL_KEY, "json")) || YEAR_GOAL_DEFAULT;
     const goal = cleanYearGoal(g) || YEAR_GOAL_DEFAULT;
-    return json({ ok: true, goal, done: yearGoalDone(goal.teams), can_edit: seeAll });
+    return json({ ok: true, goal, done: yearGoalDone(goal.teams), can_edit: identity === "admin" });
   }
   if (action === "year_goal_set") {
-    if (!seeAll) return json({ ok: false, error: "仅管理员可修改全年目标" }, 403);
+    if (identity !== "admin") return json({ ok: false, error: "仅主管理员可修改全年目标" }, 403);
     const goal = cleanYearGoal(body.goal);
     if (!goal) return json({ ok: false, error: "bad goal" }, 400);
     if (!goal.teams.length) return json({ ok: false, error: "至少保留一个组" }, 400);

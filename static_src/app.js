@@ -4206,7 +4206,7 @@
     }).join("");
     return '<div class="crm-app">' +
       '<aside class="crm-side">' +
-      '<div class="crm-side-brand"><img src="/jiaye_logo.jpg" alt=""></div>' +
+      '<div class="crm-side-brand"><img src="/jiaye_logo.jpg" alt=""><span class="crm-side-bname">佳业科技</span></div>' +
       '<nav class="crm-nav">' + rail + "</nav>" +
       '<div class="crm-side-foot">' +
       '<div class="crm-side-user"><span class="crm-side-avatar">' + esc(String(who).charAt(0)) + "</span>" +
@@ -4523,6 +4523,8 @@
   // ===== 全年营收目标（2026-12-29）：公司总目标 + 三个组的完成额 =====
   // 数据存服务端 KV，全员可看；改数限主管理员与子管理员。队目标未设定就显示「未设定」，
   // 不替用户平摊，也不用商机金额倒推——这里的数字只认管理员填的成交口径。
+  // 团队配色沿用 Jiaye-Workspace 包 work.js 的三色（冲锋队/华方聚力队/梦之队）
+  var WB_TEAM_COLORS = ["#2266ef", "#14b5ab", "#8263e7"];
   function ygMoney(n) {
     return "¥" + (Number(n) || 0).toLocaleString("zh-CN");
   }
@@ -4583,42 +4585,78 @@
     var ti = ygTimeInfo(g.year);
     var gap = Math.max(0, target - done);
     var barW = Math.min(100, rate);
-    var lead = ti ? Math.round((rate - ti.pct) * 10) / 10 : 0;
+    // 双环与进度差一律用未舍入比例：外圈=完成/目标，内圈=已过天数/全年天数
+    var rawRate = target ? done / target : 0;
+    var rawTime = ti && ti.total ? ti.day / ti.total : 0;
+    var diff = (rawRate - rawTime) * 100;
     var daily = ti && ti.left > 0 ? Math.ceil(gap / ti.left) : 0;
+    var over = target > 0 && done > target;
     var ranked = teams.slice().sort(function (a, b) { return (Number(b.done) || 0) - (Number(a.done) || 0); });
     var rows = ranked.map(function (t, i) {
       var tt = Number(t.target) || 0;
-      var teamRate = tt ? ygPct(Number(t.done) || 0, tt) : "未设定";
-      return '<tr><td><span class="crm-yg-rank">' + (i + 1) + "</span>" + esc(t.name) + "</td>" +
-        "<td>" + ygMoney(t.done) + "</td>" +
-        "<td>" + (target ? ygPct(Number(t.done) || 0, target) : "—") + "</td>" +
-        "<td>" + (done ? ygPct(Number(t.done) || 0, done) : "—") + "</td>" +
-        "<td>" + (tt ? ygMoney(tt) + " · " + teamRate : "未设定") + "</td></tr>";
+      var v = Number(t.done) || 0;
+      var share = done ? v / done : 0;
+      return '<tr><td><span class="rank">' + (i + 1) + "</span>" + esc(t.name) + "</td>" +
+        "<td><b>" + ygMoney(v) + "</b></td>" +
+        "<td>" + (target ? ygPct(v, target) : "—") + "</td>" +
+        '<td><span class="track"><i style="width:' + (Math.min(1, share) * 100).toFixed(1) +
+        "%;--c:" + WB_TEAM_COLORS[i % WB_TEAM_COLORS.length] + '"></i></span>' +
+        (done ? ygPct(v, done) : "—") + "</td>" +
+        "<td>" + (tt ? ygMoney(tt) + " / " + ygPct(v, tt) : "<small>未设定</small>") + "</td></tr>";
     }).join("");
-    var canEdit = !!crmState.yearGoalCanEdit;
+    var stack = ranked.map(function (t, i) {
+      return '<i style="flex:' + (Number(t.done) || 0) + ";background:" +
+        WB_TEAM_COLORS[i % WB_TEAM_COLORS.length] + '"></i>';
+    }).join("");
+    // 编辑目标只给主管理员：后端 can_edit 已按 identity==="admin" 下发，前端再兜一层
+    var canEdit = !!crmState.yearGoalCanEdit && crmRole() === "admin";
     var upd = g.updated ? '<span class="crm-yg-upd">更新 ' + esc(g.updated) +
       (g.by ? " · " + esc(g.by === "admin" ? "管理员" : g.by) : "") + "</span>" : "";
-    var timeHtml = ti
-      ? '<div class="crm-yg-legend"><span>时间进度 ' + ti.pct + "%（第 " + ti.day + "/" + ti.total + " 天）</span>" +
-        "<span>进度差 " + (lead >= 0 ? "+" : "") + lead + " 个百分点</span>" +
-        "<span>剩余 " + ti.left + " 天</span>" +
-        "<span>日均需完成 " + (ti.left > 0 ? ygMoney(daily) : "已到除夕") + "</span></div>" +
-        '<div class="crm-yg-legend"><span>农历年度 ' + ti.start + " 春节 → " + ti.end + " 除夕</span>" +
-        "<span>共 " + ti.total + " 天</span><span>" + esc(lunarLabel(g.year)) + "</span></div>"
-      : '<div class="crm-yg-legend"><span>该农历年的春节日期未配置（' + esc(String(g.year)) +
-        "），时间进度与日均需完成暂不可算</span></div>";
-    return '<section class="crm-panel crm-yg"><h4>' + esc(String(g.year)) + " 农历年目标" + upd +
-      (canEdit ? '<button type="button" class="crm-btn ghost crm-yg-edit" id="yg-edit">编辑目标</button>' : "") + "</h4>" +
-      '<div class="crm-yg-main"><div class="crm-yg-num">' + ygMoney(done) + "</div>" +
-      '<div class="crm-yg-sub">目标 ' + ygMoney(target) + " · 完成 <b>" + ygPct(done, target) + "</b></div>" +
-      '<div class="crm-yg-bar"><i style="width:' + barW + '%"></i>' +
-      (ti ? '<u style="left:' + Math.min(100, ti.pct) + '%"></u>' : "") + "</div>" +
-      '<div class="crm-yg-legend"><span>已完成 ' + ygMoney(done) + "</span><span>缺口 " + ygMoney(gap) + "</span>" +
-      "<span>年度口径 农历（春节 → 除夕）</span></div>" + timeHtml +
-      // 窄屏下 5 列表格会撑破卡片（375px 实测溢出 17.5px），故放进横向滚动容器
+    var paceText = !ti ? "春节日期未配置，时间进度不可算"
+      : Math.abs(diff) < 0.05 ? "与时间进度持平"
+      : (diff < 0 ? "落后" : "领先") + "时间进度 " + Math.abs(diff).toFixed(1) + " 个百分点";
+    var dailyText = !ti ? "暂不可算"
+      : ti.left > 0 ? "剩余 " + ti.left + " 天 · 日均需完成" : "已到除夕 · 日均需完成";
+    var ringRate = Math.min(1, rawRate) * 100;
+    var ringTime = Math.min(1, rawTime) * 100;
+    var mesh = "";
+    for (var mi = 0; mi < 25; mi++) {
+      mesh += '<path d="M0 ' + (230 + mi * 5) + " Q220 " + (50 + mi * 10) + " 400 " + (197 + mi * 2) +
+        " T650 " + (mi * 7) + '"/>';
+    }
+    var rings = [ringRate, ringTime].map(function (v, i) {
+      return '<g stroke-width="' + (i ? 6 : 12) + '"><circle cx="100" cy="100" r="' + (i ? 72 : 88) +
+        '" stroke="#ffffff26"/><circle cx="100" cy="100" r="' + (i ? 72 : 88) +
+        '" pathLength="100" stroke="' + (i ? "#ffdd98" : "#67f2d8") +
+        '" stroke-linecap="round" stroke-dasharray="' + v.toFixed(2) + ' 100"/></g>';
+    }).join("");
+    var dialHtml = '<div class="dial"><svg viewBox="0 0 200 200" fill="none" transform="rotate(-90)" ' +
+      'aria-label="业绩和时间进度双环">' + rings + "</svg>" +
+      '<div class="inside"><b>' + (target ? (rawRate * 100).toFixed(1) + "%" : "—") + "</b>" +
+      "<small>目标完成率</small></div></div>";
+    var numsHtml = '<div class="numbers"><div><small>' + (over ? "超额完成" : "目标缺口") + "</small><b>" +
+      ygMoney(Math.abs(target - done)) + "</b></div>" +
+      "<div><small>" + dailyText + "</small><b>" + (ti && ti.left > 0 ? ygMoney(daily) : "—") + "</b></div>" +
+      '<div class="legend"><i></i>业绩 ' + (target ? (rawRate * 100).toFixed(1) + "%" : "—") +
+      "<i></i>时间 " + (ti ? (rawTime * 100).toFixed(1) + "%" : "—") + "</div></div>";
+    var paceHtml = '<div class="pace"><span>' + esc(lunarLabel(g.year)) + "　农历年度 " +
+      (ti ? ti.start + " 春节 → " + ti.end + " 除夕" : "口径（春节 → 除夕），春节日期未配置") + "</span>" +
+      (ti ? "<span>共 " + ti.total + " 天</span><span>第 " + ti.day + " / " + ti.total + " 天</span>" : "") +
+      "<b>" + paceText + "</b></div>";
+    return '<section class="crm-panel crm-yg wb-yg"><div class="hero">' +
+      '<svg class="mesh" viewBox="0 0 600 240" fill="none" stroke="#bce7ff">' + mesh + "</svg>" +
+      '<div class="flex"><h3>' + esc(String(g.year)) + " 农历年目标" + upd + "</h3>" +
+      (canEdit ? '<button type="button" class="crm-btn edit" id="yg-edit">编辑目标</button>' : "") + "</div>" +
+      '<div class="heroGrid"><div><small>累计已完成（元）</small><b class="total">' + ygMoney(done) + "</b>" +
+      "年度目标　" + (target ? ygMoney(target) : "未设定") + "</div>" +
+      dialHtml + numsHtml + "</div>" + paceHtml + "</div>" +
+      '<div class="block"><div class="flex"><h3>团队业绩排名</h3><small>按已完成金额排序 · 共 ' +
+      teams.length + " 组</small></div>" +
+      (teams.length ? '<div class="stack">' + stack + "</div>" : "") +
+      // 窄屏下 5 列表格会撑破卡片，故保留横向滚动容器
       '<div class="crm-yg-tablewrap"><table class="verify-table crm-yg-table"><thead><tr><th>组</th><th>已完成</th>' +
       "<th>占公司目标</th><th>占已完成</th><th>队目标 / 完成率</th></tr></thead><tbody>" +
-      (rows || '<tr><td colspan="5">还没有配置组</td></tr>') + "</tbody></table></div></section>";
+      (rows || '<tr><td colspan="5">还没有配置组</td></tr>') + "</tbody></table></div></div></section>";
   }
   function yearGoalFormHtml() {
     var g = crmState.yearGoal || { year: new Date().getFullYear(), target: 0, teams: [] };
@@ -4784,19 +4822,19 @@
     });
     feedAll.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
 
-    var html = '<div class="crm-hi"><span class="crm-hi-wave">你好</span> <b>' + esc(who) + "</b>" +
-      '<span class="crm-hi-date">' + today + " · 进行中档案 " + recs.length + " 个</span></div>" +
+    var html = '<div class="wb"><div class="hello flex"><b>你好，' + esc(who) + "</b>" +
+      "<small>" + today + "　·　进行中档案 " + recs.length + " 个</small></div>" +
       '<div id="crm-yg-wrap">' + (crmState.yearGoalEdit ? yearGoalFormHtml() : yearGoalCardHtml()) + "</div>" +
-      '<div class="crm-home-grid">' +
-      '<section class="crm-panel"><h4>日程</h4>' + cal + pickedHtml + "</section>" +
-      '<section class="crm-panel"><h4>跟进任务</h4>' +
+      '<div class="pair">' +
+      '<section class="crm-panel block"><h3>日程</h3>' + cal + pickedHtml + "</section>" +
+      '<section class="crm-panel block"><h3>跟进任务</h3>' +
       '<div class="crm-task-grp">逾期 ' + overdue.length + " 条 · 待跟进 " + upcoming.length + " 条</div>" +
       rowList(overdue.slice(0, 6), function (r) { return '<span class="tag dl-soon">逾期</span> 原定 ' + r.next_at; }) +
       '<div class="crm-task-grp">接下来</div>' +
       rowList(upcoming, function (r) { return '<span class="tag dl-ok">' + String(r.next_at).slice(5) + "</span>"; }) +
       "</section></div>" +
-      '<div class="crm-home-grid">' +
-      '<section class="crm-panel"><h4>销售漏斗</h4>' + stageBar +
+      '<div class="pair">' +
+      '<section class="crm-panel block"><h3>销售漏斗</h3>' + stageBar +
       '<div class="crm-kv"><span>中标率（中标 / 已出结果）</span><b>' + winRate + "</b></div>" +
       '<div class="crm-kv"><span>已设下次跟进</span><b>档案 ' + recTasks.length + " / " + recs.length +
       " 单 · 商机 " + oppTasks.length + " / " + crmState.opps.length + " 单</b></div>" +
@@ -4806,13 +4844,13 @@
       '<button type="button" class="crm-btn primary" data-go="oppnew">＋ 新建商机</button>' +
       '<button type="button" class="crm-btn ghost" data-go="suggest">建档建议</button>' +
       '<button type="button" class="crm-btn ghost" data-go="dup">客户查重</button></div></section>' +
-      '<section class="crm-panel"><h4>最近跟进</h4>' +
+      '<section class="crm-panel block"><h3>最近跟进</h3>' +
       (feedAll.length ? feedAll.slice(0, 6).map(function (f) {
         return '<div class="crm-feed-row"><span class="crm-follow-at">' + esc(f.at) + "</span>" +
           '<span class="crm-feed-who">' + esc(f.r.name) + "</span>" +
           '<span class="crm-feed-txt">' + esc(f.text) + "</span></div>";
       }).join("") : '<div class="crm-none">还没有跟进记录</div>') +
-      "</section></div>";
+      "</section></div></div>";
     box.innerHTML = crmFrame("home", '<div class="crm-view-head"><div><div class="crm-view-title">工作台</div>' +
       '<div class="crm-view-sub">日程、待跟进与团队概况 · 跟进时间在各档案「下次跟进」里设定</div></div></div>' + html);
     crmBindFrame(box);

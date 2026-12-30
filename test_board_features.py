@@ -34,6 +34,20 @@ T('picker badge no longer fetched','n-picker' not in app)
 T('picker code kept for rollback','function parseReq(text)' in app and 'PICK_CAT_RULES' in app)
 T('official notice route verified string','https://mkt.zycg.gov.cn/mall-view/information/detail?noticeId=' in app)
 T('no plaintext http mall link remains','http://mkt.zycg.gov.cn' not in app)
+# 工作台装修（Jiaye-Workspace.zip）：双环 + 英雄区 + 团队排名，保留原农历/权限/编辑接线
+T('workbench uses package wb shell','class="wb"' in app and 'class="hello flex"' in app and 'class="pair"' in app)
+T('workbench goal hero with dual ring','class="hero"' in app and 'class="dial"' in app and
+  'aria-label="业绩和时间进度双环"' in app and 'pathLength="100"' in app and 'class="mesh"' in app)
+T('goal ring uses unrounded ratios and guards zero','var rawRate = target ? done / target : 0;' in app and
+  'var rawTime = ti && ti.total ? ti.day / ti.total : 0;' in app and 'var diff = (rawRate - rawTime) * 100;' in app)
+T('daily gap ceils by remaining days','var daily = ti && ti.left > 0 ? Math.ceil(gap / ti.left) : 0;' in app)
+T('over target keeps real rate and full outer ring','var over = target > 0 && done > target;' in app and
+  'var ringRate = Math.min(1, rawRate) * 100;' in app and '(rawRate * 100).toFixed(1)' in app)
+T('team goal unset still shows unset','<small>未设定</small>' in app and 'WB_TEAM_COLORS' in app)
+T('workbench keeps original edit and quick actions','id="yg-edit"' in app and 'data-go="new"' in app and
+  'data-go="oppnew"' in app and 'data-go="suggest"' in app and 'data-go="dup"' in app and 'data-cal="prev"' in app)
+T('package css ported and sidebar untouched','workbench skin: Jiaye-Workspace.zip' in css and
+  'body.collab:has(.wb)' not in css and '.wb .hero{' in css and '.wb .dial{' in css)
 
 T('official notice click binds and fallback','bindOriginalNoticeLinks' in app and 'window.location.href = url' in app)
 T('poly cards pickable','plat === "zycg" || plat === "poly"' in app)
@@ -476,7 +490,7 @@ T('year goal default matches user figures',
 T('year goal team target not auto split','队目标用户未给定，默认 0 = 未设定，绝不擅自平摊' in cjs)
 T('year goal read for all write for managers',
   'action === "year_goal"' in cjs and 'action === "year_goal_set"' in cjs
-  and 'if (!seeAll) return json({ ok: false, error: "仅管理员可修改全年目标" }' in cjs)
+  and 'if (identity !== "admin") return json({ ok: false, error: "仅主管理员可修改全年目标" }' in cjs)
 T('year goal money sanitized','function moneyNum(' in cjs and 'Math.min(Math.round(n), 1e12)' in cjs)
 T('year goal done is sum of teams','function yearGoalDone(' in cjs and 's + (Number(t.done) || 0)' in cjs)
 T('year goal home card wired','id="crm-yg-wrap"' in app and 'function crmLoadYearGoal' in app and 'crmLoadYearGoal(box)' in app)
@@ -485,6 +499,12 @@ T('year goal card shows rate gap and time progress',
 T('year goal edit form and save','function yearGoalFormHtml' in app and 'yg-save' in app and 'yg-add' in app
   and 'crmApi("year_goal_set"' in app)
 T('year goal edit button only for managers','crmState.yearGoalCanEdit' in app and 'id="yg-edit"' in app)
+T('year goal edit restricted to master admin','can_edit: identity === "admin"' in cjs and
+  'if (identity !== "admin") return json({ ok: false, error: "仅主管理员可修改全年目标" }, 403);' in cjs and
+  'crmState.yearGoalCanEdit && crmRole() === "admin"' in app)
+T('collab sidebar follows package aside spec','.crm-side { width: 214px; background: #101f39;' in css and
+  '.crm-rail-item.on { background: #2568ee;' in css and 'flex-direction: row; align-items: center;' in css and
+  '.crm-side-bname' in app and '@media (max-width: 940px)' in css)
 T('year goal styles present','crm-yg-bar' in css and 'crm-yg-num' in css and 'crm-yg-table' in css)
 T('year goal uses lunar year from spring festival',
   'var CNY_DATES' in app and '2026: "02-17"' in app and '2027: "02-06"' in app
