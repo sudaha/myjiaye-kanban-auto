@@ -527,6 +527,20 @@ T('gate logo is the package JY vector mark',
   and '#74cbff' in html)
 T('top bar shows crumb and date per prototype',
   'class="crumb"' in html and 'id="top-date"' in html and 'class="top-avatar"' in html)
+T('rail is fixed full-height so long dialogs never expose light background',
+  'position: fixed; inset: 0 auto 0 0' in blue and 'margin-left: clamp(280px, 17vw, 330px)' in blue)
+T('type scale back to package sizes',
+  '.side-name { font-weight: 700; font-size: 19px' in blue
+  and 'font-size: 14px; color: #bac9e1' in blue
+  and '.page-head h1 { font-size: 25px' in blue
+  and '.summary .stat .num { display: block; margin-top: 5px; font-size: 33px' in blue)
+T('crm login uses team package two-column template',
+  'class="teamLogin"' in app and 'class="teamBox"' in app and 'class="teamLeft"' in app
+  and 'class="teamRight"' in app and 'url(\'/hall.jpg\')' in blue)
+T('crm login keeps every original id and wires new quiet buttons',
+  all(('id="crm-%s"' % k) in app for k in ['li-email','li-pw','li-go','li-reg','li-fg','fg-email','fg-send','fg-code','fg-pw','fg-go','fg-back','reg-name','reg-email','reg-pw','reg-go','reg-back','pw-err'])
+  and 'id="crm-li-home"' in app and 'id="crm-li-eye"' in app
+  and '$("crm-li-home").addEventListener' in app and '$("crm-li-eye").addEventListener' in app)
 T('crm full-screen still hides board banner and page head',
   'body.crm-app-on .summary' in open(os.path.join(ROOT,'web','extra.css'),encoding='utf-8').read()
   and 'body.crm-app-on .page-head' in open(os.path.join(ROOT,'web','extra.css'),encoding='utf-8').read())

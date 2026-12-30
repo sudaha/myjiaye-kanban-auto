@@ -159,21 +159,22 @@ table.items th { background: var(--light); }
 .shell { display: flex; align-items: flex-start; min-height: 100vh; }
 /* 规格取自设计包 Jiaye-Blue/assets/blue.css：aside #101f39 / 选中 #2568ee / 分组 #879dbf，
    字号按图2 观感在包内基准上放大；栏宽随视口 17%（1280 时≈包内 214px，宽屏到红框位置） */
+/* 侧栏改 fixed 全高（包内 aside 为 position:fixed;inset:0 auto 0 0）：长弹窗/滚动时深蓝背景不再露底 */
 .plats {
-  flex: 0 0 clamp(280px, 17vw, 330px); width: clamp(280px, 17vw, 330px);
-  position: sticky; top: 0; height: 100vh; margin: 0; align-items: stretch;
+  position: fixed; inset: 0 auto 0 0; width: clamp(280px, 17vw, 330px); height: 100vh;
+  margin: 0; align-items: stretch; z-index: 60;
   overflow-y: auto; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 4px;
   padding: 26px 14px 16px; background: #101f39; color: #bac9e1;
 }
 .side-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 30px; }
 .side-brand .side-mark { flex: 0 0 auto; }
-.side-name { font-weight: 700; font-size: clamp(19px, 1.45vw, 28px); color: #fff; letter-spacing: .04em; }
-.side-group { font-size: clamp(12px, .9vw, 17px); color: #879dbf; padding: 20px 14px 8px; letter-spacing: 2px; text-align: left; }
+.side-name { font-weight: 700; font-size: 19px; color: #fff; letter-spacing: .04em; }
+.side-group { font-size: 12px; color: #879dbf; padding: 20px 14px 8px; letter-spacing: 2px; text-align: left; }
 .plats .plat {
   display: flex; align-items: center; gap: 13px; width: 100%; text-align: left;
   padding: 12px 14px; margin: 4px 0; border: none; border-radius: 10px;
-  background: transparent; font-size: clamp(14.5px, 1.05vw, 20px); color: #bac9e1; cursor: pointer;
+  background: transparent; font-size: 14px; color: #bac9e1; cursor: pointer;
 }
 .plats .plat svg { flex: 0 0 auto; width: 19px; height: 19px; color: #8fa3c4; }
 .plats .plat:hover { background: #203555; color: #fff; }
@@ -183,26 +184,26 @@ table.items th { background: var(--light); }
 .plats .plat .badge-n { margin-left: auto; background: rgba(255,255,255,.12); color: #cfe0f5; font-size: 12px; }
 .plats .plat.on .badge-n { background: rgba(255,255,255,.22); color: #fff; }
 .plats .plat-hint { font-size: 12px; color: #879dbf; padding: 16px 14px 0; line-height: 1.8; margin-left: 0; }
-.maincol { flex: 1 1 auto; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f3f6fb; }
+.maincol { flex: 1 1 auto; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f3f6fb; margin-left: clamp(280px, 17vw, 330px); }
 /* 顶栏：包内 header 白底细线，左面包屑右日期+头像 */
 .maincol .top { background: #fff; border-bottom: 1px solid #e3eaf4; }
 .top-in { padding: 16px 3%; }
-.crumb { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #52637f; }
+.crumb { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #52637f; }
 .crumb b { color: #172943; font-weight: 600; }
 .crumb-sep { color: #b6c2d4; }
 .top-meta { display: flex; align-items: center; gap: 14px; font-size: 13px; color: #61738b; }
 .top-avatar { width: 32px; height: 32px; border-radius: 50%; background: #deebff; color: #165cd5; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
 /* 页头 + 满宽统计横幅：包内 summary 渐变 + 右侧 32% 机房图（hall） */
 .page-head { margin: 24px 0 19px; }
-.page-head h1 { font-size: clamp(24px, 1.9vw, 36px); margin: 0; font-weight: 700; color: #172943; }
+.page-head h1 { font-size: 25px; margin: 0; font-weight: 700; color: #172943; }
 .page-head .sub { margin: 6px 0 0; font-size: 13px; color: #61738b; }
 .summary { position: relative; overflow: hidden; border-radius: 15px; margin-bottom: 22px;
   background: linear-gradient(115deg, #102c67, #2062df 68%);
   box-shadow: 0 4px 14px rgba(24,57,113,.08); }
-.summary .statusbox { position: relative; z-index: 1; display: flex; padding: 34px 3%; }
+.summary .statusbox { position: relative; z-index: 1; display: flex; padding: 27px 3%; }
 .summary .stat { flex: 1 1 25%; min-width: 0; background: none; border: none; box-shadow: none; border-radius: 0; padding: 0 12px; text-align: left; }
-.summary .stat .lab { display: block; font-size: clamp(13px, 1.05vw, 20px); color: #daebff; }
-.summary .stat .num { display: block; margin-top: 6px; font-size: clamp(30px, 2.5vw, 48px); font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+.summary .stat .lab { display: block; font-size: 14px; color: #daebff; }
+.summary .stat .num { display: block; margin-top: 5px; font-size: 33px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
 .summary .rackmark { position: absolute; right: 0; top: 0; bottom: 0; width: 32%;
   background: linear-gradient(90deg, #2062df, transparent), url("/hall.jpg") center/cover; }
 /* 纵向 flex 里 .wrap 的 margin:auto 会按内容收缩宽度（窄屏被内部内容撑破），显式 width:100% 锁回容器宽度 */
@@ -212,10 +213,11 @@ table.items th { background: var(--light); }
 @media (max-width: 760px) {
   .shell { display: block; }
   .plats {
-    position: sticky; top: 0; z-index: 80; width: auto; height: auto;
+    position: sticky; inset: auto; top: 0; z-index: 80; width: auto; height: auto;
     flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
     border-bottom: 1px solid #203555; padding: 8px; gap: 6px; margin: 0; align-items: center; background: #101f39;
   }
+  .maincol { margin-left: 0; }
   .side-brand, .side-group, .plats .plat-hint { display: none; }
   .plats .plat { width: auto; white-space: nowrap; padding: 8px 12px; margin: 0; font-size: 14px; }
   .plats .plat.on { background: #2568ee; }
@@ -230,3 +232,18 @@ table.items th { background: var(--light); }
   .summary .stat .num { font-size: 22px; }
   .summary .rackmark { display: none; }
 }
+/* ===== 8. 内部协作登录页：Jiaye-Team-Login.zip/team.css 原样移植（机房背景复用 /hall.jpg，两包 hall.png 哈希一致） ===== */
+.teamLogin{min-height:100svh;background:radial-gradient(ellipse at 4% 0%,#1b4077,transparent 53%),linear-gradient(145deg,#0d203f,#061225);display:grid;grid-template-rows:auto 1fr auto;align-items:center;padding:4vh 6vw;color:white}
+.teamLogin *{box-sizing:border-box}.topTeam,.rowTeam,.bottomTeam{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.teamLogin button{font:inherit;cursor:pointer}.teamLogin .quiet{border:0;background:transparent;color:#195ad3;padding:6px 0;font-size:14px}.teamLogin .quiet:hover{text-decoration:underline}.topTeam .quiet{color:#dfedff}.wordmark{display:flex;align-items:center;gap:11px;font-weight:650;font-size:20px;letter-spacing:2px}.wordmark small{display:block;font:10px system-ui;letter-spacing:1.8px;color:#bbd3fa}
+.teamBox{width:min(100%,970px);margin:36px auto;display:grid;grid-template-columns:49% 51%;border-radius:22px;overflow:hidden;background:white;box-shadow:0 32px 86px #0005}
+.teamLeft{display:flex;flex-direction:column;justify-content:space-between;gap:32px;background:linear-gradient(180deg,#092453ed,#0d419f6b 55%,#041637f5),url('/hall.jpg') 34% center/cover;padding:clamp(32px,4vw,58px)}
+.teamLeft small{color:#addbff;letter-spacing:3px;font:600 12px system-ui;letter-spacing:3px}.teamLeft h1{font-size:clamp(32px,3vw,46px);font-weight:650;letter-spacing:2px;margin:14px 0}.teamLeft p{color:#e5f0ff;font-size:15px;line-height:1.9;margin:0}.values{display:flex;justify-content:space-between;border-top:1px solid #ffffff55;padding-top:20px;letter-spacing:2px;font-size:15px}
+.teamRight{color:#102647;padding:clamp(34px,4vw,60px);align-self:center}.teamRight h2{font-size:28px;margin:0 0 6px}.teamRight p{margin:0 0 26px;font-size:14px;color:#516680;line-height:1.8}.teamRight label{display:block;font-weight:550;margin:16px 0 8px}.teamField{display:flex;align-items:center;gap:11px;padding:0 14px;border-radius:9px;border:1px solid #cbd7e9;color:#627b9c;background:#f8faff}.teamField:focus-within{box-shadow:0 0 0 3px #236dee1a;border-color:#2166ee}.teamField input{width:100%;min-width:0;border:0;padding:15px 0;font-size:16px;color:#1b3255;outline:0;background:none;cursor:text}.teamField .quiet{display:flex;color:inherit}.teamRight .submitTeam{background:linear-gradient(110deg,#226cef,#124fc5);color:white;border:none;border-radius:9px;width:100%;padding:14px;font-size:16px;font-weight:600;margin:24px 0 14px;box-shadow:0 6px 16px #235dcc2b}.teamRight .submitTeam:hover{filter:brightness(1.1)}.teamNote{font-size:12px;color:#61738b;margin-top:18px}.bottomTeam{color:#a9bedb;font-size:12px;letter-spacing:1px}.teamRight .helpText{background:#f0f6ff;padding:20px;border-radius:12px;line-height:2}
+@media(max-width:800px){.teamLogin{padding:22px 5vw}.teamBox{grid-template-columns:1fr;max-width:470px;margin:24px auto}.teamLeft{padding:23px;gap:16px}.teamLeft h1{font-size:26px;margin:5px 0}.teamLeft p{font-size:13px}.values{font-size:12px;padding-top:10px}.teamRight{padding:24px}.teamRight h2{font-size:23px}.teamRight p{margin-bottom:12px}.wordmark{font-size:16px}.bottomTeam{font-size:10px}.rowTeam{flex-wrap:wrap;gap:4px}.teamRight .quiet{font-size:13px}}
+/* 登录页处于 CRM 全屏模式：侧栏隐藏，内容列不再留侧栏宽度 */
+body.crm-app-on .maincol { margin-left: 0; }
+.teamRight .crm-pw-err { margin-top: 14px; }
+.teamRight .crm-file-status { margin-top: 10px; font-size: 13px; color: #516680; }
+.teamField input::placeholder { color: #93a3b8; }
+.teamRight .submitTeam:disabled { opacity: .6; cursor: default; filter: none; }
