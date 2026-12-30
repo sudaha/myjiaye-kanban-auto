@@ -537,6 +537,9 @@ T('rail type scale per user red-box instructions',
   and '.summary .stat .num { display: block; margin-top: 5px; font-size: 33px' in blue)
 T('rail spacing widened for even rhythm',
   'gap: 6px' in blue and 'padding: 26px 16px 12px' in blue and 'padding: 14px 14px; margin: 6px 0' in blue)
+T('gate apply note fits one line and shifts down one line',
+  '内部协作账号：进入看板后在「内部协作」提交申请' in html
+  and '#gate .muted-note { color: #7b8ba1; margin-top: 25px; }' in blue)
 T('crm login uses team package two-column template',
   'class="teamLogin"' in app and 'class="teamBox"' in app and 'class="teamLeft"' in app
   and 'class="teamRight"' in app and 'url(\'/hall.jpg\')' in blue)

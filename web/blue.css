@@ -67,7 +67,7 @@
 }
 #gate .gate-main:hover { filter: brightness(1.12); }
 #gate .gate-note { font-size: 12.5px; color: #596a81; line-height: 1.7; }
-#gate .muted-note { color: #7b8ba1; margin-top: 4px; }
+#gate .muted-note { color: #7b8ba1; margin-top: 25px; }
 #gate .base { border-top: 1px solid rgba(255,255,255,.25); padding: 3.6vh 0; gap: 20px; }
 #gate .sectors { display: flex; align-items: center; gap: 3vw; }
 #gate .sectors span { display: flex; align-items: center; gap: 9px; color: #eaf2ff; font-size: 13px; }
