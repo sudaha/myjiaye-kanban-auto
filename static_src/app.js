@@ -756,7 +756,7 @@
           return '<span class="tag" style="margin:0 6px 6px 0">' + esc(b) + "</span>";
         }).join("") + "</div>" : "") +
       '<div class="d-actions">' + pdfBtn +
-        '<a class="btn ghost" href="http://mkt.zycg.gov.cn/mall-view/information/detail?noticeId=' + d.id + '" target="_blank" rel="noopener noreferrer">打开央采原页</a>' +
+        '<a class="btn ghost" href="https://mkt.zycg.gov.cn/mall-view/information/detail?noticeId=' + d.id + '" target="_blank" rel="noopener noreferrer">打开央采原页</a>' +
       "</div>";
   }
 

@@ -33,6 +33,8 @@ T('picker init guarded so site still boots','if ($("pick-run")) bindPicker();' i
 T('picker badge no longer fetched','n-picker' not in app)
 T('picker code kept for rollback','function parseReq(text)' in app and 'PICK_CAT_RULES' in app)
 T('official notice route verified string','https://mkt.zycg.gov.cn/mall-view/information/detail?noticeId=' in app)
+T('no plaintext http mall link remains','http://mkt.zycg.gov.cn' not in app)
+
 T('official notice click binds and fallback','bindOriginalNoticeLinks' in app and 'window.location.href = url' in app)
 T('poly cards pickable','plat === "zycg" || plat === "poly"' in app)
 T('poly list exports pdf_path',all('pdf_path' in x for x in po['items']))
@@ -498,6 +500,8 @@ T('year goal table scrolls inside card on narrow screens',
 
 # 竖版布局（2026-12-29 按 GPT 排版建议：导航由顶部横排改为左侧竖排）
 blue=open(os.path.join(DIST,'blue.css'),encoding='utf-8').read()
+T('narrow summary numbers stay on one line','.summary .stat .num { font-size: 22px; white-space: nowrap; }' in blue and
+  '@media (max-width: 420px)' in blue and '.summary .stat .num { font-size: 19px; }' in blue)
 T('nav restructured into left vertical rail',
   '<div class="shell">' in html and '<nav class="plats" id="plats">' in html
   and 'side-group' in html and '采购平台' in html and '业务管理' in html)

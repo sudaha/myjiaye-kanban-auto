@@ -229,8 +229,12 @@ table.items th { background: var(--light); }
   .summary .statusbox { padding: 16px 10px; }
   .summary .stat { padding: 0 6px; }
   .summary .stat .lab { font-size: 12px; }
-  .summary .stat .num { font-size: 22px; }
+  .summary .stat .num { font-size: 22px; white-space: nowrap; }
   .summary .rackmark { display: none; }
+}
+/* 极窄屏：概览数字再降一档，保证日期等 5 字符数值单行不折 */
+@media (max-width: 420px) {
+  .summary .stat .num { font-size: 19px; }
 }
 /* ===== 8. 内部协作登录页：Jiaye-Team-Login.zip/team.css 原样移植（机房背景复用 /hall.jpg，两包 hall.png 哈希一致） ===== */
 .teamLogin{min-height:100svh;background:radial-gradient(ellipse at 4% 0%,#1b4077,transparent 53%),linear-gradient(145deg,#0d203f,#061225);display:grid;grid-template-rows:auto 1fr auto;align-items:center;padding:4vh 6vw;color:white}
