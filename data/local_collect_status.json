@@ -1,16 +1,16 @@
 {
-  "date": "2026-12-30",
-  "slot": "09:30",
-  "items": {
-    "rail_mall": "skipped_no_ukey",
-    "rail_public": "ok",
-    "poly": "ok",
-    "win_news": "none_new",
-    "zycg_mkt": "none_new",
-    "zycgmain": "ok",
-    "zm": "partial"
-  },
-  "note": "09:30 本机晨抓（2026-12-30，工作日）：rail_mall=skipped_no_ukey —— 用户 Chrome 只读复核：localStorage.jdcloud 存在（token 位于 loginData.token，32 位 hex，未回显），同源只读探测 queryProjectPageList?pageNo=1（裸 token，无 Bearer）HTTP 200、code=0-0004「您未登录或已退出登录」、data=null，按红线立即停止：未翻页、未调 queryContent/downloadAttachment、未写 rail_mall_items.json 与 rail_mall_attachments.json（沿用 12-23 存量，本轮新增附件 0）。rail_public=ok —— cg.95306.cn 14 天窗口刷新：本次窗口命中 26 条，与上版快照按 id 合并后 128 条、在投 15 条（+6 条新公告：信创服务器/识别服务器/交换机光模块/服务器扩容可研/钦州电务段仿真平台/智能算力服务器），其中新公告里 2 条仍在投（截止 2026-12-30 13:10、2027-01-04 17:00）；限流 0-0203 共 4 次均按 25 秒退避，未提速绕过。poly=ok —— 892 条原始公告归并 649 个项目，新增 5 条（12-29 发布：宣传物料设计、劳务外包、乳化炸药、酒店住宿、混装车维修），均非 IT 品类，在投标期 23 条。win_news=none_new —— 只读核查：央采主站中标公告 IT 候选 84 条已核详情 40 条、精确命中 0；保利结果公告窗口 12-27 起 19 条全部核过、命中 0；国铁公开中标类关键词窗口 12-26~12-30 候选 30 条已核 14 条（16 条取详情失败）、命中 0；国铁商城因登录失效无法核。zycg_mkt=none_new —— fetcher.py 列表候选 26 条、新增入库 0 条，new_ids.json 置为 2026-12-30 空集（与 CI 9/13/17/22 双通道冗余）。zycgmain=ok —— zycgmain_hunter.py 30 分钟（09:34~10:04）每 3 分钟探测一次、窗口始终未开（被拒）；随即改用用户 Chrome 只读浏览器通道（selectInfoMore.do，pageSize=12，3 页、间隔 1.5s，详情 URL 取接口 pageurl）成功取到 36 条，去重后新增 32 条，库内 457→489 条（最新 2026-12-30 09:57:57）。zm=partial —— zhongmei_fetcher.py --days 3 --max-seconds 900 双板块九子栏目：列表 1389 条，900 秒预算内取详情 191/1389 后停止（truncated=True，剩余下次继续），命中 IT 类 1 条新入库（2026-12-29 机电安装一公司（裕丰）交换机12询价通知，截止 2027-01-04 14:30），库内 10→11 条（在投 8），详情缓存 data/zhongmei_details.json 保留。部署：本地提交 163961a（作者 kanban-sync-bot，仅 data/ 业务文件）→ 令牌直连 + 代理 127.0.0.1:7890 推送成功，ls-remote==HEAD=163961a；export_static 自检通过（央采 567 条/78 份 PDF、保利 23 项、中化 256 条、欣奕华 96 条、国铁批采 15 项、中煤 11 条、喜报 13 条）；wrangler pages deploy --branch=main 生产部署成功（3b00ef7b）；线上核验：index/app.js ?v=202612301002，data/zycg/status.json total=567/active=404/last_fetch=2026-12-30 09:34:09，data/zm/status.json total=11/active=8/last_fetch=2026-12-30 09:33:46，data/rail/status.json total=15/active=15/last_fetch=2026-12-30 09:56:22；浏览器实开验收 #rail 卡片 15 张、#zm 卡片 11 张（全部公告 11 / 招标采购 0 / 非招采购 11），console 无报错。post_collect_check VERDICT=PASS（央采 PDF 引用 78，修复 0、失败 0、命名隐患 0，无需重部署）。待 14:00 重试：国铁商城批采（需插 UKey 并登录）、中煤剩余 1198 条详情（预算截断续抓）。",
-  "finished_at": "10:07:39",
-  "deployed": true
+ "date": "2026-12-30",
+ "slot": "14:00",
+ "items": {
+  "rail_mall": "skipped_no_ukey",
+  "rail_public": "ok",
+  "poly": "ok",
+  "win_news": "none_new",
+  "zycg_mkt": "none_new",
+  "zycgmain": "ok",
+  "zm": "partial"
+ },
+ "note": "14:00 本机下午重试：读 09:30 状态（date=2026-12-30、finished_at=10:07:39、deployed=true），rail_mall=skipped_no_ukey、zm=partial 属未完成，故本槽只补这两项；其余 5 项（rail_public=ok、poly=ok、win_news=none_new、zycg_mkt=none_new、zycgmain=ok）按要求一律不重跑。rail_mall 仍 skipped_no_ukey —— 用户 Chrome 只读复核（同源页面内操作，未翻页、未下载）：localStorage 键 jdcloud 存在、loginData.token 为 32 位小写 hex（未回显），旧键 layui_jdcloud 不存在；同源 GET queryProjectPageList?pageNo=1（Authorization 裸 token，无 Bearer，带 Accept/Referer）HTTP 200，code=0-0004，msg「您未登录或已退出登录，请重新登录后再进行操作」，data=null。按红线立即停止：未调 queryContent / downloadAttachment、未翻页，rail_mall_items.json 与 rail_mall_attachments.json 均未改动，本轮商城新增公告 0、新增附件 0（沿用存量）。zm=partial —— zhongmei_fetcher.py --days 3 --max-seconds 900（招标采购+非招采购双板块九子栏目，5 秒间隔+25 秒退避未改动）：14:01:58 启动、耗时 907s，列表 1551 条（标题排除 93 / 工程服务 168），900s 预算内取详情 602/1551 后停止（truncated=True，剩余下次继续）；命中 IT 类 2 条经比对均已在库（12-29 机电安装一公司（裕丰）交换机12询价通知、12-28 靖远发电信息化设备采购项目询价通知），新增入库 0 条，库内仍 11 条（在投 7），最新 2026-12-29，仅 fetched_at/updated_at/elapsed_seconds 刷新，详情缓存 data/zhongmei_details.json 保留（本轮累计 1116 条）。",
+ "finished_at": "14:19:18",
+ "deployed": false
 }
