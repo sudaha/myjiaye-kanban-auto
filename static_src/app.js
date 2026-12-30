@@ -420,8 +420,11 @@
       var pages = Math.max(1, Math.ceil(all.length / state.pageSize));
       if (state.page > pages) state.page = pages;
       var slice = all.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
+      // 表头行按 Jiaye-Notices 规范：窄屏自动隐藏，宽屏与五列对齐
+      var headRow = '<div class="jr jh"><span></span><span>项目公告</span>' +
+        "<span>项目预算</span><span>投标截止</span><span>操作</span></div>";
       list.innerHTML = slice.length
-        ? slice.map(cardHtml).join("")
+        ? headRow + slice.map(cardHtml).join("")
         : '<div class="empty">没有符合条件的项目</div>';
       $("result-count").textContent = "共 " + all.length + " 条";
       $("pg-info").textContent = state.page + " / " + pages;
@@ -507,6 +510,7 @@
     }
     // 中化/欣奕华的卡片以「还能不能赶得上」为第一信息：给剩余时间，临期 3 天内高亮
     var zhDeadline = "";
+    var zhSoon = false;
     if (plat === "zh" || plat === "sy" || plat === "zm") {
       var ms = it.end_ms;
       if (typeof ms !== "number") { zhDeadline = '<span class="tag">截止未公示</span>'; }
@@ -517,7 +521,8 @@
           var d = Math.floor(left / 86400000), h = Math.floor(left % 86400000 / 3600000);
           var txt = d >= 1 ? ("还剩 " + d + " 天" + (h ? " " + h + " 小时" : ""))
                            : ("仅剩 " + Math.max(1, Math.floor(left / 3600000)) + " 小时");
-          zhDeadline = '<span class="tag ' + (left <= 3 * 86400000 ? "dl-soon" : "dl-ok") + '">' + txt + "</span>";
+          zhSoon = left <= 3 * 86400000;
+          zhDeadline = '<span class="tag ' + (zhSoon ? "dl-soon" : "dl-ok") + '">' + txt + "</span>";
         }
       }
     }
@@ -532,41 +537,56 @@
       : "";
     var zycgSourceTag = plat === "zycg" && it.source === "委托"
       ? '<span class="tag rail-mall-tag">单独委托项目</span>' : "";
-    return '<div class="card' + (pickable ? " pickable" : "") + (checked ? " picked" : "") + (abandoned ? " abandoned" : "") + '" data-id="' + it.id + '">' +
-      (pickable ? '<input type="checkbox" class="pick" data-id="' + it.id + '"' + (checked ? " checked" : "") + ">" : "") +
-      '<div class="row1">' +
-         '<div class="title">' + esc(it.title || it.enquiry_name) +
-           ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy" || plat === "zm") && it.is_new ? '<span class="newtag">新</span>' : "") + "</div>" +
-         (isBid ? "" : '<div class="budget">' + budgetText(it) + "</div>") +
-       "</div>" +
-       specLine +
-      '<div class="row2">' +
-        '<span><b>' + (isBid ? "采购人" : "采购方") + '</b> ' + esc(it.org_name || it.purchase_company || "—") + "</span>" +
-         '<span><b>发布</b> ' + esc(((it.pub_date || it.publish_date) || "—").slice(0, 16)) + "</span>" +
-        (isBid
-          ? '<span class="tag cat">' + esc(it.source || "") + "</span>" +
-            (it.notice_type ? '<span class="tag">' + esc(it.notice_type) + "</span>" : "") +
-            (it.region ? '<span class="tag">' + esc(it.region) + "</span>" : "")
-          : '<span><b>' + (plat === "zycg" ? "投标截止" : "截止") + '</b> ' + esc((it.end_time && it.end_time !== "null" ? it.end_time : "未公示").slice(0, 16)) + "</span>" +
-             (it.category ? '<span class="tag cat">' + esc(it.category) + "</span>" : "") +
-             ((plat === "rail" && it.attachments && it.attachments.length)
-               ? '<span class="tag att-tag" title="站内已缓存附件，点开可在线浏览/下载">附件×' + it.attachments.length + "</span>" : "") +
-              ((plat === "poly" || plat === "rail" || plat === "zh" || plat === "zm") && it.notice_type_name ? '<span class="tag">' + esc(it.notice_type_name) + "</span>" : "") +
-              (plat === "zh" && it.column ? '<span class="tag">' + esc(it.column) + "</span>" : "") +
-              (plat === "sy" && it.qty ? '<span class="tag">共 ' + esc(String(it.qty)) + " 项/台</span>" : "") +
-              zhDeadline +
-            railSource +
-            zmSourceTag +
-            zycgSourceTag +
-            '<span class="badge ' + (on ? "on" : "off") + '">' + (on ? "进行中" : "已截止") + "</span>" +
-            (joined ? '<span class="join-tag">已参与投标</span>' : "")) +
-         (participatable
-           ? '<button type="button" class="join-btn' + (joined ? " joined" : "") + '" data-id="' + esc(it.id) + '" title="' + (joined ? "点击取消参与" : "点击参与投标") + '">' + (joined ? "取消参与" : "＋ 参与投标") + "</button>" : "") +
-
-         // 放弃项目按钮：央采询价招投标（询价+委托）、国铁商城批采招投标（批采+公招）、保利集团招标 全覆盖（2026-11-20 用户要求）
-         (participatable
-           ? '<button type="button" class="abandon-btn' + (abandoned ? " off" : "") + '" data-id="' + esc(it.id) + '" title="' + (abandoned ? "点击恢复（云端同步）" : "核查后不适合参与，标记放弃并同步云端，其他成员刷新后同样可见") + '">' + (abandoned ? "已放弃·点击恢复" : "放弃项目") + "</button>" : "") +
-       "</div>" +
+    // 公告行按 Jiaye-Notices.zip 规范渲染：选择框 / 公告 / 预算 / 截止 / 操作 五列，
+    // 标题全文换行且可点开原公告；字段一律取原值，无值显示未公示，状态与类型互不推断。
+    var kindTag = isBid
+      ? (it.source ? '<span class="kind">' + esc(it.source) + "</span>" : "")
+      : ((plat === "poly" || plat === "rail" || plat === "zh" || plat === "zm") && it.notice_type_name
+          ? '<span class="kind' + (it.is_result ? " result" : "") + '">' + esc(it.notice_type_name) + "</span>" : "");
+    var infoTags = (isBid ? (it.region ? '<span class="tag">' + esc(it.region) + "</span>" : "") : "") +
+      (it.category ? '<span class="classify">' + esc(it.category) + "</span>" : "") +
+      railSource + zmSourceTag + zycgSourceTag +
+      (plat === "zh" && it.column ? '<span class="tag">' + esc(it.column) + "</span>" : "") +
+      (plat === "sy" && it.qty ? '<span class="tag">共 ' + esc(String(it.qty)) + " 项/台</span>" : "") +
+      ((plat === "rail" && it.attachments && it.attachments.length)
+        ? '<span class="tag att-tag" title="站内已缓存附件，点开可在线浏览/下载">附件×' + it.attachments.length + "</span>" : "") +
+      (joined ? '<span class="join-tag">已参与投标</span>' : "");
+    var stateHtml = '<span class="state' + (on ? "" : " ended") + '">' + (on ? "进行中" : "已截止") + "</span>";
+    // 无预算一律「未公示」，不用破折号也不推测金额（Jiaye-Notices 规范）
+    var bt = budgetText(it);
+    var budgetVal = (isBid || bt === "—" || !bt) ? '<span class="muted">未公示</span>' : bt;
+    var dueRaw = (it.end_time && it.end_time !== "null") ? String(it.end_time).slice(0, 16) : "";
+    var dueCell = dueRaw
+      ? '<div class="deadline' + (zhSoon ? " soon" : "") + '">' + esc(dueRaw.slice(0, 10)) +
+        "<small>" + esc(dueRaw.slice(11)) + "</small></div>"
+      : '<span class="muted">未公示</span>';
+    var ctlHtml = participatable
+      ? '<button type="button" class="join-btn main' + (joined ? " joined" : "") + '" data-id="' + esc(it.id) +
+        '" title="' + (joined ? "点击取消参与" : "点击参与投标") + '">' + (joined ? "取消参与" : "＋ 参与投标") + "</button>" +
+        // 放弃项目：央采（询价+委托）、国铁（批采+公招）、保利全覆盖，可用性与撤销流程沿用原规则
+        '<button type="button" class="abandon-btn minor' + (abandoned ? " off" : "") + '" data-id="' + esc(it.id) +
+        '" title="' + (abandoned ? "点击恢复（云端同步）" : "核查后不适合参与，标记放弃并同步云端，其他成员刷新后同样可见") +
+        '">' + (abandoned ? "已放弃·点击恢复" : "放弃项目") + "</button>"
+      : "";
+    return '<div class="card jr' + (pickable ? " pickable" : "") + (checked ? " picked" : "") +
+      (abandoned ? " abandoned" : "") + '" data-id="' + it.id + '">' +
+      (pickable ? '<input type="checkbox" class="pick" data-id="' + it.id + '"' + (checked ? " checked" : "") + ">"
+                : '<span class="pick-slot"></span>') +
+      '<div class="description">' +
+        '<div class="info">' + infoTags + kindTag + stateHtml + "</div>" +
+        '<button type="button" class="heading" data-id="' + esc(it.id) + '">' +
+          esc(it.title || it.enquiry_name) +
+          ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy" || plat === "zm") && it.is_new
+            ? '<span class="newtag">新</span>' : "") + "</button>" +
+        '<div class="by">' +
+          '<span><small>' + (isBid ? "采购人" : "采购方") + "</small>" + esc(it.org_name || it.purchase_company || "未公示") + "</span>" +
+          '<span><small>发布</small>' + esc(((it.pub_date || it.publish_date) || "未公示").slice(0, 16)) + "</span>" +
+        "</div>" + specLine +
+      "</div>" +
+      '<div class="sumcell"><span class="mobilelabel">项目预算</span>' + budgetVal + "</div>" +
+      '<div class="duecell"><span class="mobilelabel">' + (plat === "zycg" ? "投标截止" : "截止") + "</span>" +
+        dueCell + zhDeadline + "</div>" +
+      '<div class="ctl">' + ctlHtml + "</div>" +
     "</div>";
   }
 

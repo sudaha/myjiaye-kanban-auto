@@ -34,6 +34,19 @@ T('picker badge no longer fetched','n-picker' not in app)
 T('picker code kept for rollback','function parseReq(text)' in app and 'PICK_CAT_RULES' in app)
 T('official notice route verified string','https://mkt.zycg.gov.cn/mall-view/information/detail?noticeId=' in app)
 T('no plaintext http mall link remains','http://mkt.zycg.gov.cn' not in app)
+# 公告列表装修（Jiaye-Notices.zip）：五列行 + 表头 + 批量条，原控件与规则不变
+T('notice rows follow package grid','class="card jr' in app and 'class="description"' in app and
+  'class="sumcell"' in app and 'class="duecell"' in app and 'class="ctl"' in app)
+T('notice row keeps original controls','class="heading" data-id=' in app and 'join-btn main' in app and
+  'abandon-btn minor' in app and 'class="pick" data-id=' in app)
+T('notice header row and batch bar styled','class="jr jh"' in app and 'notice rows: Jiaye-Notices.zip' in css and
+  '.batchbar' in css and '#list { container-type: inline-size;' in css)
+T('notice row never invents values','esc(it.org_name || it.purchase_company || "未公示")' in app and
+  'esc(((it.pub_date || it.publish_date) || "未公示").slice(0, 16))' in app and
+  'bt === "—" || !bt' in app and 'class="muted">未公示</span>' in app)
+T('pickable checkbox stays in grid flow','#list .jr .pick { position: static !important;' in css)
+T('notice state independent from kind','class="state' in app and 'class="kind' in app and
+  'badge ' not in app.split('function cardHtml')[1].split('function showDetail')[0])
 # 工作台装修（Jiaye-Workspace.zip）：双环 + 英雄区 + 团队排名，保留原农历/权限/编辑接线
 T('workbench uses package wb shell','class="wb"' in app and 'class="hello flex"' in app and 'class="pair"' in app)
 T('workbench top intro removed','日程、待跟进与团队概况' not in app and 'crmFrame("home", html)' in app)

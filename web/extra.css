@@ -1074,3 +1074,60 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
   .crm-side-user { padding: 0 4px 10px; }
   .crm-side-btns { flex-direction: column; gap: 6px; }
 }
+
+/* ===== notice rows: Jiaye-Notices.zip ===== */
+#list{container-type:inline-size}
+#list .batchbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 20px;background:#fff;border-top:1px solid #edf1f7;color:#58708d;font-size:13px}
+.batchbar button{padding:6px 10px;font-size:13px}.batchbar .compare{margin-left:auto;color:#225dd4;border-color:#cddffb}
+#list input[type=checkbox]{width:16px;height:16px;vertical-align:middle;margin:0;cursor:pointer}
+#list .jr{display:grid;grid-template-columns:18px minmax(0,1fr) 145px 155px 112px;gap:18px;align-items:center;padding:19px 21px;border-top:1px solid #e6ecf6;background:#fff;font-variant-numeric:tabular-nums;transition:background .15s}
+#list .jr:hover{background:#f7faff;box-shadow:inset 3px 0 #4178f7}
+#list .jr:has(input:checked){background:#eef5ff;box-shadow:inset 3px 0 #2465ea}
+#list .jh{padding-block:10px;background:#f3f6fb;color:#536985;font-size:13px;font-weight:550}
+.jr .info{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:#61738f}
+.jr .info svg{margin-right:4px;vertical-align:-3px}.jr .classify{color:#2058b9;font-weight:550}
+.jr .state{display:inline-flex;gap:6px;align-items:center;font-weight:550;color:#078061}.jr .state:before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
+.jr .ended,.jr .muted{color:#73859f;font-weight:400;font-size:13px}.jr .soon{color:#bd510e}
+.jr .heading{font:600 16px/1.6 system-ui;color:#122c50;white-space:normal;overflow-wrap:anywhere;text-align:left;padding:0;margin:6px 0;background:none;border:0}.jr .heading:hover{color:#145edf;text-decoration:underline;text-underline-offset:3px}
+.jr .by{display:flex;gap:6px 18px;flex-wrap:wrap;color:#5f7390;font-size:13px}.jr .by span{overflow-wrap:anywhere}.jr .by small{margin-right:6px}
+.jr .sum{font-size:17px;color:#124bb2;font-weight:650}.jr .deadline{font-size:14px;font-weight:600}.jr .deadline small{display:block;margin-top:4px}.jr .ctl{display:grid;justify-items:stretch;gap:5px;text-align:center}
+.jr .ctl button{font-size:13px;padding:7px 6px}.jr .ctl .minor{background:transparent;color:#657793;border-color:transparent;padding:3px}.jr .ctl .minor:hover{color:#bc3829;background:#fff0ef}
+.jr .ctl .open{color:#175ad6;background:#f1f6ff;border-color:#d9e7ff}.jr .ctl .open:hover{background:#dfecff}.jr .ctl .main:hover{background:#144ab9;color:white}
+.jr .mobilelabel{display:none}.jr .kind{color:#465f83}.jr .kind.result{color:#805a22;background:#fff4df;border-radius:4px;padding:2px 6px}
+@container(max-width:930px){#list .jr{grid-template-columns:16px 1fr 1fr 105px;gap:10px;padding:15px}#list .jh{display:none}.jr .description{grid-column:2/5}.jr .sumcell{grid-column:2}.jr .mobilelabel{display:block;font-size:12px;color:#7789a3}.jr .ctl{grid-column:4}.jr .by{gap:4px 12px}}
+@container(max-width:540px){#list .jr{grid-template-columns:16px 1fr 1fr;align-items:start;padding:13px 10px}.jr .description{grid-column:2/4}.jr .ctl{grid-column:2/4;display:flex;gap:16px}.jr .ctl button{padding:8px 16px}.jr .sum,.jr .heading{font-size:15px}.jr .deadline{font-size:13px}#list .batchbar{padding:12px;gap:8px}.batchbar .compare{margin-left:0}}
+
+/* ===== notice rows: keep original controls, apply package visuals ===== */
+#list { container-type: inline-size; background: #fff; border: 1px solid #e6ecf6; border-radius: 14px; overflow: hidden; }
+/* 旧卡片把复选框绝对定位，脱离网格会让公告正文挤进 18px 首列（保利/央采询价竖排错乱）。
+   新行内复选框必须回到网格流内，占第一列。 */
+#list .jr .pick { position: static !important; left: auto; top: auto; margin: 0; width: 16px; height: 16px;
+  align-self: center; justify-self: center; cursor: pointer; }
+#list .jr .pick-slot { display: block; width: 16px; height: 16px; }
+#list .jr .tag { font-size: 12px; background: #eef3fb; color: #465f83; border-radius: 5px; padding: 2px 7px; }
+#list .jr .tag.att-tag { background: #eaf7f0; color: #1c6b45; }
+#list .jr .tag.dl-soon { background: #fff1e6; color: #bd510e; }
+#list .jr .tag.dl-ok { background: #eaf3ff; color: #1c57be; }
+#list .jr .tag.dl-off { background: #f1f3f7; color: #73859f; }
+#list .jr .join-tag { font-size: 12px; color: #078061; background: #e6f6f0; border-radius: 5px; padding: 2px 7px; }
+#list .jr .newtag { margin-left: 8px; font-size: 11px; background: #ff5a3c; color: #fff; border-radius: 4px; padding: 1px 6px; vertical-align: 2px; }
+#list .jr .spec-line { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12.5px; color: #5f7390; }
+#list .jr .spec-line b { color: #122c50; margin-right: 5px; font-weight: 600; }
+#list .jr .spec-line .spec-brief { flex-basis: 100%; color: #6b7f9c; }
+#list .jr .spec-line .focus-hit { color: #078061; font-style: normal; }
+#list .jr .spec-line .focus-miss { color: #a06a2c; font-style: normal; }
+#list .jr .duecell { display: grid; gap: 6px; align-content: start; }
+#list .jr .ctl .join-btn { font-size: 13px; padding: 7px 6px; border-radius: 8px; border: 1px solid #2465ea;
+  background: #2465ea; color: #fff; cursor: pointer; }
+#list .jr .ctl .join-btn:hover { background: #144ab9; border-color: #144ab9; }
+#list .jr .ctl .join-btn.joined { background: #f1f6ff; color: #175ad6; border-color: #d9e7ff; }
+#list .jr .ctl .abandon-btn { font-size: 13px; padding: 3px; border: 1px solid transparent; background: transparent;
+  color: #657793; border-radius: 8px; cursor: pointer; }
+#list .jr .ctl .abandon-btn:hover { color: #bc3829; background: #fff0ef; }
+#list .jr .ctl .abandon-btn.off { color: #bc3829; }
+#list .jr.abandoned { opacity: .62; }
+#list .jr.picked { background: #eef5ff; box-shadow: inset 3px 0 #2465ea; }
+.batchbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 20px;
+  background: #fff; border: 1px solid #e6ecf6; border-radius: 12px; color: #58708d; font-size: 13px; }
+.batchbar button { padding: 6px 10px; font-size: 13px; }
+@media (max-width: 540px) { .batchbar { padding: 12px; gap: 8px; } }
