@@ -243,13 +243,24 @@ body.side-collapsed .plats .plat .badge-n:empty { display: none; }
 .head-meta { display: flex; align-items: center; gap: 10px; font-size: 12px;
   color: #61738b; flex: 0 0 auto; padding-top: 2px; }
 .head-meta .top-avatar { width: 26px; height: 26px; font-size: 12px; }
-.summary { position: relative; overflow: hidden; border-radius: 15px; margin-bottom: 22px;
+/* 2026-12-31 用户要求：统计横幅再压扁，日期移到横幅右上角，首屏更快看到项目 */
+.summary { position: relative; overflow: hidden; border-radius: 12px; margin-bottom: 14px;
   background: linear-gradient(115deg, #102c67, #2062df 68%);
   box-shadow: 0 4px 14px rgba(24,57,113,.08); }
-.summary .statusbox { position: relative; z-index: 1; display: flex; padding: 27px 3%; }
+.summary .statusbox { position: relative; z-index: 1; display: flex; padding: 12px 3%; }
 .summary .stat { flex: 1 1 25%; min-width: 0; background: none; border: none; box-shadow: none; border-radius: 0; padding: 0 12px; text-align: left; }
-.summary .stat .lab { display: block; font-size: 14px; color: #daebff; }
-.summary .stat .num { display: block; margin-top: 5px; font-size: 33px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+.summary .stat .lab { display: block; font-size: 12px; color: #daebff; }
+.summary .stat .num { display: block; margin-top: 2px; font-size: 25px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+/* 日期挂横幅右上角：白色半透明，压在机房底图上仍清晰可读。
+   第四统计项右侧留出日期宽度，避免容器矩形与日期重叠（实测曾重叠 4243px²，
+   虽字形未相交，但日期一旦变长就有压字风险）。 */
+.summary .head-meta { position: absolute; right: 18px; top: 10px; z-index: 2;
+  padding-top: 0; color: #e8f1ff; }
+/* 日期独占横幅顶部一行，统计四项整体下移，垂直分离而非水平避让：
+   收窄末列会让它右移进日期区（实测反而压字），故改为抬高日期位置。 */
+.summary .head-meta { top: 6px; }
+.summary .statusbox { padding-top: 34px; }
+.summary .head-meta .top-avatar { background: rgba(255,255,255,.22); color: #fff; }
 .summary .rackmark { position: absolute; right: 0; top: 0; bottom: 0; width: 32%;
   background: linear-gradient(90deg, #2062df, transparent), url("/hall.jpg") center/cover; }
 /* 纵向 flex 里 .wrap 的 margin:auto 会按内容收缩宽度（窄屏被内部内容撑破），显式 width:100% 锁回容器宽度 */
@@ -281,10 +292,13 @@ body.side-collapsed .plats .plat .badge-n:empty { display: none; }
   .head-meta #top-date { display: none; }
   .page-head { margin: 10px 0 8px; flex-wrap: wrap; gap: 8px; }
   .page-head h1 { font-size: 18px; }
-  .summary .statusbox { padding: 16px 10px; }
+  .summary .statusbox { padding: 10px 10px; }
   .summary .stat { padding: 0 6px; }
-  .summary .stat .lab { font-size: 12px; }
-  .summary .stat .num { font-size: 22px; white-space: nowrap; }
+  .summary .stat .lab { font-size: 11px; }
+  .summary .stat .num { font-size: 20px; white-space: nowrap; }
+  /* 窄屏机房底图隐藏，日期回到横幅内常规流，避免压住统计数字 */
+  .summary .head-meta { position: static; justify-content: flex-end; padding: 0 10px 6px; }
+  .summary .statusbox { padding-top: 10px; }
   .summary .rackmark { display: none; }
 }
 /* 极窄屏：概览数字再降一档，保证日期等 5 字符数值单行不折 */

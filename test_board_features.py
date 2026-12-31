@@ -536,7 +536,7 @@ T('year goal table scrolls inside card on narrow screens',
 
 # 竖版布局（2026-12-29 按 GPT 排版建议：导航由顶部横排改为左侧竖排）
 blue=open(os.path.join(DIST,'blue.css'),encoding='utf-8').read()
-T('narrow summary numbers stay on one line','.summary .stat .num { font-size: 22px; white-space: nowrap; }' in blue and
+T('narrow summary numbers stay on one line','.summary .stat .num { font-size: 20px; white-space: nowrap; }' in blue and
   '@media (max-width: 420px)' in blue and '.summary .stat .num { font-size: 19px; }' in blue)
 T('nav restructured into left vertical rail',
   '<div class="shell">' in html and '<nav class="plats" id="plats">' in html
@@ -577,7 +577,7 @@ T('rail type scale per plan D slim sidebar',
   and 'font-size: 14px; color: #bac9e1' in blue
   and '.side-group { font-size: 12px' in blue
   and '.page-head h1 { font-size: 21px' in blue
-  and '.summary .stat .num { display: block; margin-top: 5px; font-size: 33px' in blue)
+  and '.summary .stat .num { display: block; margin-top: 2px; font-size: 25px' in blue)
 T('rail spacing tightened for plan D',
   'gap: 2px' in blue and 'padding: 16px 10px 6px' in blue and 'padding: 9px 8px; margin: 2px 0' in blue)
 # 折叠交互必须存在且状态可持久化，窄屏必须屏蔽折叠态。
