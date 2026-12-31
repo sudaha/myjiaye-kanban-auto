@@ -28,8 +28,11 @@ RAIL_JSON = os.path.join(BASE, "data", "rail_items.json")
 WEB = os.path.join(BASE, "web")
 STATIC_SRC = os.path.join(BASE, "static_src")
 
-# 2026-12-30 用户要求：六个平台的看板列表只展示还能参与的公告，已过投标/报价截止的一律不上站。
-# 例外：中化/中煤的「中标结果/候选人公示/中选/终止/异常」属结果类情报，用户明确要求保留。
+# 全站统一口径（2026-12-31 用户确认，适用于所有现有及未来新增平台）：
+#   看板只展示「还能参与」的在办公告。两类一律不上站：
+#     1. 已过投标/报价/响应截止的
+#     2. 结果类公告（中标/候选人/中选/成交/终止/异常/流标/废标）——无可参与窗口
+#   新平台接入时只要复用 drop_expired()，即自动继承该口径，无需各写一套。
 # 源数据 data/*_items.json 仍存全量，只在导出层过滤，历史回测与中标喜报不受影响。
 RESULT_NOTICE_KEYS = ("中标", "候选", "中选", "成交", "结果", "终止", "异常", "流标", "废标")
 
@@ -41,8 +44,12 @@ def is_result_notice(it):
 
 
 def drop_expired(items):
-    """只留未截止项与结果类公告；空列表是合法结果（如欣奕华当前无在办询价）。"""
-    return [it for it in items if it.get("is_end") == 0 or is_result_notice(it)]
+    """只留在办公告：已截止的、结果类的一律剔除。
+
+    空列表是合法结果（如欣奕华/铁塔当前无在办项目）。
+    这是全站唯一过滤入口，新平台接上即自动生效。
+    """
+    return [it for it in items if it.get("is_end") == 0 and not is_result_notice(it)]
 
 
 def _now_ms():
