@@ -320,3 +320,34 @@ body.crm-app-on .maincol { margin-left: 0; }
 .teamRight .crm-file-status { margin-top: 10px; font-size: 13px; color: #516680; }
 .teamField input::placeholder { color: #93a3b8; }
 .teamRight .submitTeam:disabled { opacity: .6; cursor: default; filter: none; }
+/* ===== 顶部紧凑化 v2（2026-12-31 用户要求：主要空间留给采购公告） =====
+   页头与蓝色横幅的规则必须放在 blue.css：加载顺序是 style → extra → blue，
+   放在 extra.css 会被同特异性的 blue.css 覆盖（实测 h1 仍 21px、横幅仍 103.5px）。 */
+.page-head { margin: 8px 0 6px; }
+.page-head h1 { font-size: 18px; line-height: 1.25; }
+.page-head .sub { margin: 2px 0 0; font-size: 10px; }
+
+.summary { margin-bottom: 8px; border-radius: 10px; }
+.summary .statusbox { padding: 9px 3%; }
+.summary .stat .lab { font-size: 11px; }
+.summary .stat .num { margin-top: 1px; font-size: 21px; }
+/* 日期垂直居中挂右侧；末列内容右对齐并留白让位，确保字形不相交 */
+.summary .head-meta { position: absolute; right: 14px; top: 50%;
+  transform: translateY(-50%); color: #e8f1ff; padding-top: 0; }
+.summary .stat:last-child { text-align: right; padding-right: 190px; }
+.summary .stat:last-child .lab,
+.summary .stat:last-child .num { text-align: right; }
+
+@media (max-width: 760px) {
+  .page-head h1 { font-size: 16px; }
+  .summary .statusbox { padding: 8px 10px; }
+  .summary .stat .num { font-size: 18px; white-space: nowrap; }
+  .summary .stat:last-child { text-align: left; padding-right: 6px; }
+  .summary .stat:last-child .lab,
+  .summary .stat:last-child .num { text-align: left; }
+  .summary .head-meta { position: static; transform: none; justify-content: flex-end;
+    padding: 0 10px 4px; }
+}
+@media (max-width: 420px) {
+  .summary .stat .num { font-size: 17px; }
+}

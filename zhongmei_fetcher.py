@@ -258,14 +258,13 @@ def norm_item(row, detail, section="feizhao", col_name="采购公告"):
         })
     title = row.get("articleName") or d.get("articleName") or ""
     cat = categorize(title, items)
-    # 杂货单里混一两项 IT 物资就整条收进来会污染分区，要求 IT 物资占比达标或标题直接点名设备
-    if cat in IT_CATS and items:
+    # 2026-12-31 用户口径：宁可不匹配也要抓进来。杂货单里只要有一项 IT 物资就整条保留，
+    # 不再因 IT 占比低而降级丢弃（此前 <30% 直接丢，会漏掉混在长清单里的真实商机）。
+    if cat not in IT_CATS and items:
         hit = sum(1 for it in items
                   if categorize("", [it]) in IT_CATS)
-        if hit == 0:
-            cat = "其他"
-        elif len(items) > 10 and hit / len(items) < 0.3:
-            cat = "其他"
+        if hit > 0:
+            cat = "待确认"
     content = d.get("articleContent") or ""
     return {
         "id": str(row.get("id") or d.get("id") or ""),
@@ -392,13 +391,11 @@ def main():
                 args.max_seconds, i, len(rows)))
             break
         rid = str(r.get("id"))
-        # 无损前置过滤：标题已命中排除词时，无论物资清单是什么判类都必为「其他」，
-        # 取详情纯属浪费（该站详情限流严格）。2 天窗口 774 条里这类占大头。
-        if not args.no_detail and any(k in (r.get("articleName") or "") for k in NOT_IT):
-            skipped_by_title += 1
-            continue
-        # 标的类型 0=工程 1=货物 2=服务。设备类采购只可能是货物，
-        # 跳过工程/服务能省掉大量详情请求（该站详情接口限流敏感）。
+        # 2026-12-31 用户口径：宁可不匹配也要抓进来，避免错过重大商机。
+        # 原「标题命中排除词就跳过详情」会漏掉标题不含设备词的真实 IT 采购
+        # （如「边缘算力…技术研究」），已取消该前置过滤，一律取详情按物资清单复核。
+        # 工程/服务类仍跳过：标的类型是站点结构化字段，与标题措辞无关，
+        # 设备采购不会标成工程，保留此过滤不产生漏单。
         if not args.no_detail and not args.all_types and r.get("itemType") != 1:
             skipped_nongoods += 1
             continue
@@ -417,11 +414,16 @@ def main():
             log("  已达样本上限 %d，停止取详情" % args.limit_details)
             break
 
+    # 判不出品类但取过详情的标「待确认」保留，不再丢弃（用户口径：宁可不匹配也要抓进来）
     for it in kept:
-        if it["category"] in IT_CATS:
+        if it["category"] in IT_CATS or it.get("is_result"):
             continue
-        dropped += 1
-    it_items = [x for x in kept if x["category"] in IT_CATS]
+        if it.get("items"):
+            it["category"] = "待确认"
+        else:
+            dropped += 1
+    it_items = [x for x in kept
+                if x["category"] in IT_CATS or x["category"] == "待确认"]
 
     prev = {}
     if os.path.exists(OUT):

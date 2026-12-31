@@ -111,9 +111,12 @@ def strip_tags(s):
     s = re.sub(r"(?is)<(script|style).*?</\1>", " ", s or "")
     # 检索结果标题带高亮 <em>，直接替换成空格会把词拆断（「算力 服务器」），
     # 必须先无缝剥离行内高亮标签，再处理其余标签。
-    s = re.sub(r"(?i)</?em>", "", s or "")
+    s = re.sub(r"(?i)</?(em|span|font|b|strong)[^>]*>", "", s or "")
     s = re.sub(r"(?s)<[^>]+>", " ", s)
-    return re.sub(r"[ \t\u3000]+", " ", html.unescape(s)).strip()
+    s = re.sub(r"[ \t\u3000]+", " ", html.unescape(s)).strip()
+    # 高亮标签常嵌套（<em><span>算 力</span></em>），剥标签后中文词会被空格拆断，
+    # 落盘前统一合并中文字符之间的空白，避免标题出现「算 力」「信创 服务器」。
+    return re.sub(r"(?<=[\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])", "", s)
 
 
 def search(cat, wd="", pn=0, rn=50, days=90):
@@ -329,10 +332,12 @@ def collect(days=90, max_pages=6, max_detail=120):
         time.sleep(DETAIL_GAP)
         d = parse_detail(h)
         cat2 = categorize(title, d.get("content_text") or "")
-        if cat == "其他" and cat2 in IT_CATS and not is_result:
+        if cat2 in IT_CATS:
             cat = cat2
-        if cat == "其他" and not is_result:
-            continue
+        # 2026-12-31 用户口径：宁可不匹配也要抓进来，避免错过重大商机。
+        # 取过详情仍判不出品类的，标「待确认」保留上站，不再丢弃。
+        if cat not in IT_CATS and not is_result:
+            cat = "待确认"
         key = rid
         if key not in cache and new_detail < max_detail:
             cache[key] = d
@@ -345,7 +350,7 @@ def collect(days=90, max_pages=6, max_detail=120):
             "org_name": d.get("org_name") or r.get("syscategory") or "中国铁塔股份有限公司",
             "publish_date": (r.get("infodate") or "")[:10],
             "publish_time": r.get("infodate") or "",
-            "category": cat if cat in IT_CATS else "其他",
+            "category": cat if cat in IT_CATS else ("其他" if is_result else "待确认"),
             "brands": "",
             "end_time": d.get("end_time") or "",
             "budget_amount": d.get("budget_amount"),

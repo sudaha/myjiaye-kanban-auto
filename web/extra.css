@@ -1144,3 +1144,24 @@ body.crm-app-on .crm-app { height: 100vh; }
   background: #fff; border: 1px solid #e6ecf6; border-radius: 12px; color: #58708d; font-size: 13px; }
 .batchbar button { padding: 6px 10px; font-size: 13px; }
 @media (max-width: 540px) { .batchbar { padding: 12px; gap: 8px; } }
+
+/* ===== 第二排控件紧凑化（2026-12-31）：品类页签 / 筛选栏 / 批量条 ===== */
+.rail-source-status { gap: 8px; margin: 0 0 8px; }
+.rail-source-btn { min-height: 32px; padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+.rail-source-btn span { font-size: 11px; margin-left: 4px; }
+
+.filterbar { margin: 8px 0 6px; padding: 8px 12px; gap: 8px; border-radius: 9px; }
+.filterbar input, .filterbar select { font-size: 12px; padding: 6px 9px; }
+.filterbar .btn { padding: 6px 12px; font-size: 12px; }
+.date-trigger { min-width: 130px; height: 32px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+.itchk { font-size: 12px; }
+
+.batchbar { padding: 7px 14px; gap: 10px; font-size: 12px; border-radius: 9px; }
+.batchbar button { padding: 5px 9px; font-size: 12px; }
+.selall { font-size: 12px; }
+
+@media (max-width: 760px) {
+  .rail-source-btn { min-height: 30px; }
+  .filterbar { padding: 8px 10px; }
+  .batchbar { padding: 7px 10px; }
+}
