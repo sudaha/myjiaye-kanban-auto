@@ -41,6 +41,12 @@ jobs:
       - name: fetch chinacoal notices
         run: python zhongmei_fetcher.py --days 1 --max-seconds 420 || echo "[warn] 中煤抓取失败或超时（限流），沿用库内数据"
 
+      # 中国铁塔电子采购平台：全文检索接口匿名可取（token 空串），CI 可直采。
+      # 站点无结构化金额/截止字段，限价与响应截止由采集器从正文锚点解析。
+      # CI 只拉近 7 天做增量，完整 90 天回溯由本机晨抓承担，避免占用 job 预算。
+      - name: fetch china tower notices
+        run: python tower_fetcher.py --days 7 --max-pages 2 --max-detail 40 || echo "[warn] 铁塔抓取失败（网络），沿用库内数据"
+
       # 国铁公开平台可在 CI 免登录采集；商城批采依赖本机 UKey/SSO 登录态，
       # 由每天10:00的本机计划任务刷新 data/rail_mall_items.json，CI仅沿用已提交快照。
       # 公开接口限流较严，定时CI不重复扫全量，避免0-0203阻断整个部署。

@@ -8,6 +8,7 @@
     zm: { name: "中国中煤供应链平台", sub: "中国中煤供应链平台 · 招标采购 + 非招采购 · 类目口径与央采一致", hint: "可切换招标采购 / 非招采购两个板块；公告类型含招标/采购、变更、中标/中选、候选人公示、终止；站点无预算字段，截止取自公告正文，未公示的显示「截止未公示」，本分区不做选型判定" },
     zh: { name: "中化招投标", sub: "中国中化电子招投标平台（中化商务）· 已筛信创整机与网络设备", hint: "只列公告与投标截止提醒：免登接口不返回技术参数，招标文件需注册缴费下载，本分区不做选型判定" },
     sy: { name: "欣奕华采购", sub: "合肥欣奕华 SRM 寻源大厅 · 邀请本公司参与的询价（已筛 IT 硬件）", hint: "技术要求正文在接口内，可直接查看逐条参数；站点无预算字段；我方报价与投标结果不在本站展示" },
+    tower: { name: "中国铁塔采购", sub: "中国铁塔电子采购平台 · 已筛 IT 硬件（口径同央采/国铁）", hint: "只列公告与响应截止提醒：免登接口无技术参数，采购文件需注册缴费下载，本分区不做选型判定；限价与截止取自公告正文，未公示的显示「未公示」" },
     bid: { name: "招标公告·新源", sub: "央采主站（招标/征求/更正）+ 中国政府采购网（中央/地方）· 已筛 IT 硬件", hint: "点开卡片跳转原公告页查看采购人与预算；关键词/日期筛选可用" },
     docs: { name: "商务单证", sub: "报价单 / 货物签收单 · 整块粘贴信息，一键生成下载", hint: "选择报价单或货物签收单，整块粘贴信息后生成正式文件；支持 PDF / Word / Excel 三种版本（数据不上传）" },
     picker: { name: "选型助手", sub: "基于央采卖场真实成交记录建库 · 需求一键选型 + 成交价参考", hint: "粘贴需求文本或挑一条公告，按品类/CPU/品牌匹配机型库（含真实成交价带）" },
@@ -19,7 +20,7 @@
     // bid（招标公告·新源）2026-11-17 应用户要求暂时下线，#bid 回退到央采
     // 选型助手（picker）与商务单证（docs）2026-12-17 应用户要求下线：选型判定不准，
     // 单证页不再使用。代码与数据保留在库里，旧链接 #picker / #docs 一律回退到央采。
-    return h === "poly" || h === "rail" || h === "zm" || h === "zh" || h === "sy" || h === "records" || h === "crm" ? h : "zycg";
+    return h === "poly" || h === "rail" || h === "zm" || h === "zh" || h === "sy" || h === "tower" || h === "records" || h === "crm" ? h : "zycg";
   }
   var plat = platFromHash();
   var state = { page: 1, pageSize: 20, total: 0, filters: {}, items: [], loaded: false, picked: {}, availableDates: {}, dateBreakdown: {}, dateMonth: null, railSource: "", zycgSource: "", zmSource: "", zmCol: "", abandoned: {} };
@@ -180,7 +181,7 @@
       $("st-latest").textContent = (s.latest_date || "-").slice(5);
       var snap = s.last_fetch || s.updated_at || "-";
       var nt = "";
-      if ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy" || plat === "zm") && s.new_count > 0) {
+      if ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy" || plat === "zm" || plat === "tower") && s.new_count > 0) {
         nt = " · 新增 " + s.new_count + " 条（" + (s.new_days || []).join("、") + "）";
       }
       $("upd-time").textContent = snap !== "-" ? "数据快照 " + snap + nt : "";
@@ -190,7 +191,7 @@
     }).catch(function () { });
   }
   function loadCategoryBadges() {
-      ["zycg", "poly", "rail", "zm", "zh", "sy"].forEach(function (p) {
+      ["zycg", "poly", "rail", "zm", "zh", "sy", "tower"].forEach(function (p) {
       getJSON("data/" + p + "/status.json").then(function (s) {
         $("n-" + p).textContent = s.total;
       }).catch(function () { });
@@ -342,7 +343,7 @@
         if ($("zycg-source-xj")) $("zycg-source-xj").textContent = xjN;
         if ($("zycg-source-wt")) $("zycg-source-wt").textContent = wtN;
       }
-      if (plat === "zycg" || plat === "poly" || plat === "rail" || plat === "zh" || plat === "sy" || plat === "zm") initAvailableDates();
+      if (plat === "zycg" || plat === "poly" || plat === "rail" || plat === "zh" || plat === "sy" || plat === "zm" || plat === "tower") initAvailableDates();
       // 渲染前等云端放弃名单就绪，保证卡片「已放弃」标记与其他成员一致
       return ensureAbandoned();
     });
@@ -518,7 +519,7 @@
     // 中化/欣奕华的卡片以「还能不能赶得上」为第一信息：给剩余时间，临期 3 天内高亮
     var zhDeadline = "";
     var zhSoon = false;
-    if (plat === "zh" || plat === "sy" || plat === "zm") {
+    if (plat === "zh" || plat === "sy" || plat === "zm" || plat === "tower") {
       var ms = it.end_ms;
       if (typeof ms !== "number") { zhDeadline = '<span class="tag">截止未公示</span>'; }
       else {
@@ -548,7 +549,7 @@
     // 标题全文换行且可点开原公告；字段一律取原值，无值显示未公示，状态与类型互不推断。
     var kindTag = isBid
       ? (it.source ? '<span class="kind">' + esc(it.source) + "</span>" : "")
-      : ((plat === "poly" || plat === "rail" || plat === "zh" || plat === "zm") && it.notice_type_name
+      : ((plat === "poly" || plat === "rail" || plat === "zh" || plat === "zm" || plat === "tower") && it.notice_type_name
           ? '<span class="kind' + (it.is_result ? " result" : "") + '">' + esc(it.notice_type_name) + "</span>" : "");
     var infoTags = (isBid ? (it.region ? '<span class="tag">' + esc(it.region) + "</span>" : "") : "") +
       (it.category ? '<span class="classify">' + esc(it.category) + "</span>" : "") +
@@ -583,7 +584,7 @@
         '<div class="info">' + infoTags + kindTag + stateHtml + "</div>" +
         '<button type="button" class="heading" data-id="' + esc(it.id) + '">' +
           esc(it.title || it.enquiry_name) +
-          ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy" || plat === "zm") && it.is_new
+          ((plat === "zycg" || plat === "poly" || plat === "zh" || plat === "sy" || plat === "zm" || plat === "tower") && it.is_new
             ? '<span class="newtag">新</span>' : "") + "</button>" +
         '<div class="by">' +
           '<span><small>' + (isBid ? "采购人" : "采购方") + "</small>" + esc(it.org_name || it.purchase_company || "未公示") + "</span>" +
@@ -625,13 +626,15 @@
       : (plat === "rail" ? "data/rail/detail/"
       : (plat === "zh" ? "data/zh/detail/"
       : (plat === "zm" ? "data/zm/detail/"
-      : (plat === "sy" ? "data/sy/detail/" : "data/zycg/detail/"))));
+      : (plat === "sy" ? "data/sy/detail/"
+      : (plat === "tower" ? "data/tower/detail/" : "data/zycg/detail/")))));
     getJSON(detailBase + id + ".json").then(function (d) {
       $("d-body").innerHTML = plat === "poly" ? detailPoly(d)
         : (plat === "rail" ? detailRail(d)
         : (plat === "zh" ? detailZh(d)
         : (plat === "zm" ? detailZm(d)
-        : (plat === "sy" ? detailSy(d) : detailZycg(d)))));
+        : (plat === "sy" ? detailSy(d)
+        : (plat === "tower" ? detailTower(d) : detailZycg(d))))));
     }).catch(function (e) {
       $("d-body").innerHTML = '<div class="empty">详情加载失败：' + esc(e.message) + "</div>";
     });
@@ -863,6 +866,43 @@
       '<div class="d-actions"><a class="btn primary" href="' + esc(d.source_url) +
       '" target="_blank" rel="noopener noreferrer">打开欣奕华原页</a>' +
       '<span class="muted">原页需登录，链接可直接分享</span></div>';
+  }
+
+  function detailTower(d) {
+    var on = d.is_end === 0;
+    var ddl = "";
+    if (typeof d.end_ms === "number") {
+      var rest = d.end_ms - Date.now();
+      ddl = rest <= 0 ? "响应已截止"
+        : ("还剩 " + Math.floor(rest / 86400000) + " 天 " + Math.floor(rest % 86400000 / 3600000) + " 小时");
+    }
+    var atts = (d.attachments || []).map(function (a) {
+      var nm = typeof a === "string" ? a : (a.name || "公告附件");
+      return "<li>" + esc(nm) + ' <span class="muted">（站内未缓存，点开原页下载）</span></li>';
+    }).join("");
+    var limitTxt = d.budget_amount != null
+      ? money(d.budget_amount) + " 元（最高限价）"
+      : '<span class="muted">未公示</span>';
+    return '<div class="d-title">' + esc(d.title) + "</div>" +
+      '<div class="d-meta">' +
+        metaIt("公告类型", esc(d.column || "—")) +
+        metaIt("采购人", esc(d.org_name || "—")) +
+        metaIt("品类", esc(d.category || "未分类")) +
+        metaIt("发布日期", esc(d.publish_date || "—")) +
+        metaIt("响应截止", esc((d.end_time || "未公示").slice(0, 16)) +
+          (ddl ? ' <span class="tag' + (on && d.end_ms - Date.now() <= 3 * 86400000 ? " dl-soon" : "") + '">' + ddl + "</span>" : "")) +
+        metaIt("预算/限价", limitTxt) +
+        metaIt("状态", '<span class="badge ' + (on ? "on" : "off") + '">' +
+          (d.is_result ? "结果类公示" : (on ? "响应进行中" : "已截止")) + "</span>") +
+      "</div>" +
+      '<div class="d-sec">口径说明</div><div class="scope-box muted">中国铁塔免登接口无技术参数，采购文件需注册缴费下载，本分区不做选型判定；' +
+        '最高限价与响应截止时间取自公告正文锚点解析，未公示的记为「未公示」，不编造。' +
+        '结果类公示（候选人/采购结果）无可参与窗口，作为情报保留。' +
+        '<a href="' + esc(d.source_url) + '" target="_blank" rel="noopener noreferrer">打开铁塔原公告</a></div>' +
+      (atts ? '<div class="d-sec">公告附件</div><ul class="att-list">' + atts + "</ul>" : "") +
+      '<div class="d-actions"><a class="btn primary" href="' + esc(d.source_url) +
+      '" target="_blank" rel="noopener noreferrer">打开铁塔原公告</a>' +
+      '<span class="muted">采购文件需登录平台购买下载</span></div>';
   }
 
   function detailZm(d) {

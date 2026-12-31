@@ -231,9 +231,18 @@ body.side-collapsed .plats .plat .badge-n:empty { display: none; }
 .top-meta { display: flex; align-items: center; gap: 14px; font-size: 13px; color: #61738b; }
 .top-avatar { width: 32px; height: 32px; border-radius: 50%; background: #deebff; color: #165cd5; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
 /* 页头 + 满宽统计横幅：包内 summary 渐变 + 右侧 32% 机房图（hall） */
-.page-head { margin: 24px 0 19px; }
-.page-head h1 { font-size: 25px; margin: 0; font-weight: 700; color: #172943; }
-.page-head .sub { margin: 6px 0 0; font-size: 13px; color: #61738b; }
+/* 2026-12-31 用户要求：删顶栏，日期移入页头右侧，页头文字缩两号并压低高度，
+   让首屏一眼看到项目列表。原 h1 25px→21px、sub 13px→11px、上下留白大幅收紧。 */
+.page-head { margin: 12px 0 10px; display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 16px; }
+/* style.css 的 .brand 是 align-items:center，会把日期挤到垂直居中；
+   这里提高特异性确保日期与标题首行对齐 */
+.brand.page-head { align-items: flex-start; }
+.page-head h1 { font-size: 21px; margin: 0; font-weight: 700; color: #172943; line-height: 1.3; }
+.page-head .sub { margin: 3px 0 0; font-size: 11px; color: #61738b; }
+.head-meta { display: flex; align-items: center; gap: 10px; font-size: 12px;
+  color: #61738b; flex: 0 0 auto; padding-top: 2px; }
+.head-meta .top-avatar { width: 26px; height: 26px; font-size: 12px; }
 .summary { position: relative; overflow: hidden; border-radius: 15px; margin-bottom: 22px;
   background: linear-gradient(115deg, #102c67, #2062df 68%);
   box-shadow: 0 4px 14px rgba(24,57,113,.08); }
@@ -269,9 +278,9 @@ body.side-collapsed .plats .plat .badge-n:empty { display: none; }
   .plats .plat.on { background: #2568ee; }
   .maincol { min-height: auto; display: block; }
   .maincol > .wrap { width: auto; max-width: none; }
-  .top-meta #top-date { display: none; }
-  .page-head { margin: 14px 0 10px; }
-  .page-head h1 { font-size: 20px; }
+  .head-meta #top-date { display: none; }
+  .page-head { margin: 10px 0 8px; flex-wrap: wrap; gap: 8px; }
+  .page-head h1 { font-size: 18px; }
   .summary .statusbox { padding: 16px 10px; }
   .summary .stat { padding: 0 6px; }
   .summary .stat .lab { font-size: 12px; }

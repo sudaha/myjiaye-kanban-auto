@@ -667,6 +667,92 @@ def export_zm(out):
     return len(items), 0
 
 
+# ---------------- 中国铁塔电子采购平台 ----------------
+# 免登全文检索接口（见 tower_fetcher.py）。站点无结构化金额与截止字段，
+# 限价/截止由采集器从正文锚点解析；解析不到留空，不编造。
+TOWER_JSON = os.path.join(BASE, "data", "tower_items.json")
+
+
+def export_tower(out):
+    if not os.path.isfile(TOWER_JSON):
+        return 0, 0
+    with open(TOWER_JSON, "rb") as f:
+        data = json.loads(f.read().decode("utf-8"))
+    items = []
+    now_ms_tw = _now_ms()
+    for d in (data.get("items") or []):
+        end = d.get("end_time") or ""
+        ems = _zh_ms(end)
+        # 结果类公示没有截止时间，按 is_result 保留为情报，不当作已截止丢弃
+        live = bool(ems and ems > now_ms_tw)
+        it = {
+            "id": str(d["id"]), "platform": "tower",
+            "title": d.get("title") or "",
+            "enquiry_name": d.get("title") or "",
+            "org_name": d.get("org_name") or "",
+            "purchase_company": d.get("org_name") or "",
+            "budget_amount": d.get("budget_amount"),
+            "budget_num": d.get("budget_amount"),
+            "end_time": end,
+            "end_ms": ems,
+            "publish_date": d.get("publish_date") or "",
+            "pub_date": d.get("publish_date") or "",
+            "category": d.get("category") or "",
+            "brands": d.get("brands") or "",
+            "is_end": 0 if live else 1,
+            "enquiry_no": d.get("business_code") or "",
+            "has_pdf": False, "pdf_path": None,
+            "it_hint": True,
+            "notice_type_name": d.get("column") or "",
+            "column": d.get("column") or "",
+            "section": "tower",
+            "section_name": "采购公告",
+            "buy_type": "",
+            "is_result": bool(d.get("is_result")),
+            "is_new": False,
+        }
+        items.append(it)
+        write_json(os.path.join(out, "data", "tower", "detail", "%s.json" % d["id"]), dict(
+            it,
+            limit_raw=d.get("limit_raw") or "",
+            publish_time=d.get("publish_time") or "",
+            attachments=d.get("attachments") or [],
+            content_text=d.get("content_text") or "",
+            detail_ready=bool(d.get("has_detail")),
+            source_url=d.get("url") or "",
+        ))
+    today_bj = (datetime.datetime.now(datetime.timezone.utc)
+                + datetime.timedelta(hours=8)).strftime("%Y-%m-%d")
+    items = drop_expired(items)
+    new_tw = {it["id"] for it in items if it["publish_date"] == today_bj}
+    for it in items:
+        it["is_new"] = it["id"] in new_tw
+    cats = sorted({x["category"] for x in items if x["category"]})
+    date_counts = {}
+    for it in items:
+        dd = it["publish_date"]
+        if dd:
+            date_counts[dd] = date_counts.get(dd, 0) + 1
+    write_json(os.path.join(out, "data", "tower", "list.json"),
+               {"total": len(items), "items": items})
+    write_json(os.path.join(out, "data", "tower", "categories.json"), {"categories": cats})
+    write_json(os.path.join(out, "data", "tower", "status.json"), {
+        "platform": "tower", "total": len(items),
+        "active": len([x for x in items if x["is_end"] == 0]),
+        "latest_date": max([x["publish_date"] for x in items if x["publish_date"]] or [""]),
+        "available_dates": date_counts,
+        "new_count": len(new_tw),
+        "new_days": sorted({i["publish_date"] for i in items if i["id"] in new_tw}, reverse=True),
+        "last_fetch": data.get("last_fetch") or "",
+        "window_days": data.get("window_days"),
+        "refresh_seconds": 3600,
+        "selection_ready": False,
+        "columns": sorted({x["column"] for x in items if x["column"]}),
+        "selection_note": "中国铁塔免登接口无技术参数，采购文件需注册缴费下载，本分区只列公告与响应截止提醒，不做选型判定",
+    })
+    return len(items), 0
+
+
 # ---------------- 合肥欣奕华 SRM 寻源大厅 ----------------
 # 接口必须登录态（Bearer + Content-Sign），token 只放本机，不进仓库也不进 CI。
 # 用户 2026-12-17 明确口径：公开分区，但**不显示我方投标结果**（my_status /
@@ -992,6 +1078,7 @@ def main():
     n_zm, p_zm = export_zm(out)
     n_zh, p_zh = export_zh(out)
     n_sy, p_sy = export_sy(out)
+    n_tower, p_tower = export_tower(out)
 
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(build_index_html())
@@ -1091,6 +1178,7 @@ def main():
     print("欣奕华   : %d 条询价（本机登录态采集；不显示我方投标结果）" % n_sy)
     print("国铁批采 : %d 个项目（公开公告；商城批采需登录）" % n_rail)
     print("中煤非招 : %d 条公告（免登接口采集；无预算字段，截止取自公告正文）" % n_zm)
+    print("中国铁塔 : %d 条公告（免登接口采集；限价与截止取自公告正文，不做选型）" % n_tower)
     print("文件总数 : %d，总体积 %.2f MB" % (len(manifest), total_size / 1048576.0))
 
 

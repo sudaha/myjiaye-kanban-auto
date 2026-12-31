@@ -565,8 +565,10 @@ T('banner keeps every stat id and label the app binds',
 T('gate logo is the package JY vector mark',
   'class="gate-logo" width="43"' in html and 'M3 8h23v19L16 37H2l7-8h8V16H3Z' in html
   and '#74cbff' in html)
-T('top bar shows crumb and date per prototype',
-  'class="crumb"' in html and 'id="top-date"' in html and 'class="top-avatar"' in html)
+# 2026-12-31 用户要求删除顶部导航栏，日期与头像移入页头右侧
+T('top bar removed and date moved into page head',
+  'class="crumb"' not in html and 'class="top"' not in html
+  and 'class="head-meta"' in html and 'id="top-date"' in html and 'class="top-avatar"' in html)
 T('rail is fixed full-height so long dialogs never expose light background',
   'position: fixed; inset: 0 auto 0 0' in blue and 'margin-left: var(--side-w, 232px)' in blue)
 # 方案D 瘦身：侧栏字号/间距按 214px 基准下调，正文区页头与统计数字保持原放大规格。
@@ -574,7 +576,7 @@ T('rail type scale per plan D slim sidebar',
   '.side-name { font-weight: 700; font-size: 19px' in blue
   and 'font-size: 14px; color: #bac9e1' in blue
   and '.side-group { font-size: 12px' in blue
-  and '.page-head h1 { font-size: 25px' in blue
+  and '.page-head h1 { font-size: 21px' in blue
   and '.summary .stat .num { display: block; margin-top: 5px; font-size: 33px' in blue)
 T('rail spacing tightened for plan D',
   'gap: 2px' in blue and 'padding: 16px 10px 6px' in blue and 'padding: 9px 8px; margin: 2px 0' in blue)
