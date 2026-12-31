@@ -548,6 +548,13 @@ body.crm-app-on { background: #eef1f6; }
 /* #crmbox 嵌在 .wrap 里，全屏模式必须解除 .wrap 的宽度限制 */
 body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
 .crmbox { max-width: none; margin: 0; padding: 0; }
+/* CRM 全屏时页面不应再有自身滚动：.crm-app 已占满 100vh，
+   外层若仍有高度/滚动条会在底部露出一条可横移的白条。
+   锁住外层滚动并让容器精确贴合视口，滚动只发生在 .crm-mainwrap 内部。 */
+body.crm-app-on { overflow: hidden; }
+body.crm-app-on .maincol > .wrap { height: 100vh; }
+body.crm-app-on .crmbox { height: 100vh; }
+body.crm-app-on .crm-app { height: 100vh; }
 
 /* 登录：全屏深色渐变 + 居中卡片 */
 .crm-login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -1046,7 +1053,13 @@ body.crm-app-on .wrap { max-width: none; margin: 0; padding: 0; }
 }
 
 /* ===== collab sidebar: Jiaye-Workspace.zip aside spec (214px / #101f39 / row buttons / blue active) ===== */
-.crm-side { width: 214px; background: #101f39; color: #bac9e1; padding: 26px 14px; overflow: auto; }
+/* overflow 必须保持 visible：二级菜单 .crm-pop 靠绝对定位溢出到侧栏右侧，
+   一旦这里 auto/hidden，浮层会被整块裁掉（用户看不到子分类）。
+   纵向滚动改由内部 .crm-nav 承担，侧栏本身不滚动也不产生横向滚动条。 */
+.crm-side { width: 214px; background: #101f39; color: #bac9e1; padding: 26px 14px;
+  overflow: visible; }
+/* 分组行本身不滚动；内容超高时整条侧栏随页面滚动，浮层始终能溢出到右侧 */
+.crm-nav { min-height: 0; overflow: visible; }
 .crm-side-brand { justify-content: flex-start; gap: 10px; padding: 0 8px 38px; border-bottom: 0;
   font-size: 19px; font-weight: 600; color: #fff; letter-spacing: 0; }
 .crm-side-brand img { height: 30px; width: auto; border-radius: 8px; }
